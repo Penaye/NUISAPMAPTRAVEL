@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <title>Quản lý - Bản đồ Núi Sập</title>
+    <link rel="stylesheet" href="dashboard.css" />
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
+    />
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="dashboard.js" defer></script>
+  </head>
+  <body>
+    <div class="dashboard-container">
+      <aside class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+          <h3><i class="fa-solid fa-map-location-dot"></i> NÚI SẬP MNG</h3>
+        </div>
+        <ul class="nav-links">
+          <li class="nav-item active" data-target="overview">
+            <i class="fa-solid fa-chart-pie"></i> Tổng quan
+          </li>
+          <li class="nav-item" data-target="manage-locations">
+            <i class="fa-solid fa-location-dot"></i> Quản lý địa điểm
+          </li>
+          <li class="nav-item role-manager-only" data-target="reviews">
+            <i class="fa-solid fa-star"></i> Đánh giá khách
+          </li>
+          <li class="nav-item role-admin-only" data-target="approve-locations">
+            <i class="fa-solid fa-check-to-slot"></i> Duyệt địa điểm
+          </li>
+          <li class="nav-item role-admin-only" data-target="manage-users">
+            <i class="fa-solid fa-users"></i> Quản lý tài khoản
+          </li>
+        </ul>
+      </aside>
+
+      <main class="main-content">
+        <header class="top-header">
+          <div class="header-left"><h2 id="page-title">Tổng quan</h2></div>
+          <div class="header-right">
+            <a
+              href="main.html"
+              class="btn btn-outline"
+              style="margin-right: 15px"
+              ><i class="fa-solid fa-map"></i> Ra Bản Đồ</a
+            >
+            <span class="user-role-badge" id="current-role-badge"
+              >Đang tải...</span
+            >
+            <div class="user-profile">
+              <span id="user-email">Đang tải...</span>
+            </div>
+            <button id="logout-btn" class="btn btn-outline">
+              <i class="fa-solid fa-right-from-bracket"></i>
+            </button>
+          </div>
+        </header>
+
+        <div class="content-wrapper">
+          <section id="view-overview" class="view-section active">
+            <div class="stats-grid">
+              <div class="stat-card">
+                <i class="fa-solid fa-map-pin stat-icon"></i>
+                <div class="stat-info">
+                  <h3 id="stat-location-title">Tổng số địa điểm</h3>
+                  <p class="stat-num" id="stat-location-count">0</p>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <section id="view-manage-locations" class="view-section">
+            <div class="section-header">
+              <h3>Danh sách địa điểm</h3>
+              <button id="add-test-btn" class="btn btn-primary">
+                <i class="fa-solid fa-plus"></i> Thêm (Test Database)
+              </button>
+            </div>
+            <div class="table-container">
+              <table class="data-table" id="location-table">
+                <thead>
+                  <tr>
+                    <th>ID</th>
+                    <th>Tên địa điểm</th>
+                    <th>Phân loại</th>
+                    <th>Trạng thái</th>
+                    <th>Hành động</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <!-- Render bằng JS -->
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <section id="view-manage-users" class="view-section role-admin-only">
+            <div class="section-header">
+              <h3>Quản lý Tài khoản & Phân quyền</h3>
+            </div>
+            <div class="table-container">
+              <table class="data-table" id="users-table">
+                <thead>
+                  <tr>
+                    <th>ID Tài khoản</th>
+                    <th>Chức vụ hiện tại</th>
+                    <th>Hành động (Phân quyền)</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <!-- Render bằng JS -->
+                </tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+      </main>
+    </div>
+  </body>
+</html>
