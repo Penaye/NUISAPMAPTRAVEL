@@ -8,6 +8,12 @@
       rel="stylesheet"
       href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
     />
+    <!-- THÊM THƯ VIỆN MAPBOX VÀO DASHBOARD -->
+    <link
+      href="https://api.mapbox.com/mapbox-gl-js/v3.3.0/mapbox-gl.css"
+      rel="stylesheet"
+    />
+    <script src="https://api.mapbox.com/mapbox-gl-js/v3.3.0/mapbox-gl.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="dashboard.js" defer></script>
   </head>
@@ -44,8 +50,9 @@
               href="main.html"
               class="btn btn-outline"
               style="margin-right: 15px"
-              ><i class="fa-solid fa-map"></i> Ra Bản Đồ</a
             >
+              <i class="fa-solid fa-map"></i> Ra Bản Đồ
+            </a>
             <span class="user-role-badge" id="current-role-badge"
               >Đang tải...</span
             >
@@ -74,8 +81,8 @@
           <section id="view-manage-locations" class="view-section">
             <div class="section-header">
               <h3>Danh sách địa điểm</h3>
-              <button id="add-test-btn" class="btn btn-primary">
-                <i class="fa-solid fa-plus"></i> Thêm (Test Database)
+              <button id="add-location-btn" class="btn btn-primary">
+                <i class="fa-solid fa-plus"></i> Thêm Địa Điểm
               </button>
             </div>
             <div class="table-container">
@@ -87,6 +94,54 @@
                     <th>Phân loại</th>
                     <th>Trạng thái</th>
                     <th>Hành động</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <!-- Render bằng JS -->
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <section
+            id="view-approve-locations"
+            class="view-section role-admin-only"
+          >
+            <div class="section-header">
+              <h3>Duyệt địa điểm (Đang chờ)</h3>
+            </div>
+            <div class="table-container">
+              <table class="data-table" id="approve-table">
+                <thead>
+                  <tr>
+                    <th>ID</th>
+                    <th>Tên địa điểm</th>
+                    <th>Phân loại</th>
+                    <th>ID Người đăng</th>
+                    <th>Hành động</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <!-- Render bằng JS -->
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <section id="view-reviews" class="view-section role-manager-only">
+            <div class="section-header">
+              <h3>Danh sách Đánh giá của khách</h3>
+            </div>
+            <div class="table-container">
+              <table class="data-table" id="reviews-table">
+                <thead>
+                  <tr>
+                    <th>ID</th>
+                    <th>Địa điểm</th>
+                    <th>Khách (Tên)</th>
+                    <th>Chất lượng</th>
+                    <th>Nội dung bình luận</th>
+                    <th>Xóa</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -117,6 +172,104 @@
           </section>
         </div>
       </main>
+    </div>
+
+    <!-- MODAL THÊM / SỬA ĐỊA ĐIỂM -->
+    <div id="location-modal" class="modal">
+      <div class="modal-content" style="max-width: 600px">
+        <!-- Mở rộng form một chút -->
+        <div class="modal-header">
+          <h3 id="modal-title">Thêm Địa Điểm Mới</h3>
+          <button
+            id="close-modal-btn"
+            class="btn-icon"
+            style="font-size: 24px; line-height: 1"
+          >
+            &times;
+          </button>
+        </div>
+        <div class="modal-body">
+          <input type="hidden" id="loc-id" value="" />
+
+          <input
+            type="text"
+            id="loc-name"
+            class="form-input"
+            placeholder="Tên địa điểm (*)"
+            required
+          />
+          <select id="loc-category" class="form-input" required>
+            <option value="1">Du lịch</option>
+            <option value="2">Quán ăn</option>
+            <option value="3">Khách sạn</option>
+          </select>
+
+          <!-- BẢN ĐỒ MINI CHỌN TỌA ĐỘ -->
+          <label
+            style="
+              font-size: 14px;
+              font-weight: 600;
+              color: var(--text-dark);
+              margin-bottom: 8px;
+              display: block;
+            "
+          >
+            Click vào bản đồ để chọn tọa độ (*):
+          </label>
+          <div
+            id="mini-map"
+            style="
+              width: 100%;
+              height: 250px;
+              border-radius: 6px;
+              border: 1px solid #ccc;
+              margin-bottom: 15px;
+            "
+          ></div>
+
+          <div style="display: flex; gap: 10px">
+            <input
+              type="number"
+              id="loc-lat"
+              class="form-input"
+              placeholder="Vĩ độ (Tự điền)"
+              step="any"
+              required
+              readonly
+              style="background-color: #f1f5f9; cursor: not-allowed"
+            />
+            <input
+              type="number"
+              id="loc-lng"
+              class="form-input"
+              placeholder="Kinh độ (Tự điền)"
+              step="any"
+              required
+              readonly
+              style="background-color: #f1f5f9; cursor: not-allowed"
+            />
+          </div>
+
+          <input
+            type="text"
+            id="loc-image"
+            class="form-input"
+            placeholder="Link ảnh (URL)"
+          />
+          <textarea
+            id="loc-desc"
+            class="form-input"
+            placeholder="Mô tả chi tiết..."
+            rows="3"
+          ></textarea>
+        </div>
+        <div class="modal-footer">
+          <button id="cancel-modal-btn" class="btn btn-outline">Hủy</button>
+          <button id="save-location-btn" class="btn btn-primary">
+            Lưu Địa Điểm
+          </button>
+        </div>
+      </div>
     </div>
   </body>
 </html>

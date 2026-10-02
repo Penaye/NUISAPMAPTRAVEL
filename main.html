@@ -7,10 +7,13 @@
       name="viewport"
       content="initial-scale=1,maximum-scale=1,user-scalable=no"
     />
-    <!-- Đổi về phiên bản v3.3.0 siêu ổn định -->
     <link
       href="https://api.mapbox.com/mapbox-gl-js/v3.3.0/mapbox-gl.css"
       rel="stylesheet"
+    />
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
     />
     <script src="https://api.mapbox.com/mapbox-gl-js/v3.3.0/mapbox-gl.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -52,6 +55,20 @@
     <script src="script.js" defer></script>
   </head>
   <body>
+    <!-- THANH TÌM KIẾM MỚI -->
+    <div id="search-container">
+      <div class="search-box">
+        <i class="fa-solid fa-magnifying-glass search-icon"></i>
+        <input
+          type="text"
+          id="search-input"
+          placeholder="Tìm kiếm địa điểm (VD: Quán ăn, Khách sạn...)"
+          autocomplete="off"
+        />
+      </div>
+      <ul id="search-results"></ul>
+    </div>
+
     <div id="filter-menu">
       <button class="filter-btn active" data-filter="all">Tất cả</button>
       <button class="filter-btn" data-filter="Du lịch">Du lịch</button>
@@ -59,7 +76,6 @@
       <button class="filter-btn" data-filter="Khách sạn">Khách sạn</button>
     </div>
 
-    <!-- KHUNG AUTHENTICATION -->
     <div id="auth-section" class="admin-access-btn">
       <a href="auth.html">Đăng nhập / Đăng ký</a>
     </div>
@@ -74,8 +90,46 @@
       <div class="sb-content">
         <h2 id="sb-title">Tên địa điểm</h2>
         <span id="sb-category" class="sb-tag">Phân loại</span>
+
+        <!-- NÚT CHỈ ĐƯỜNG MỚI -->
+        <button id="btn-directions" class="btn-directions">
+          <i class="fa-solid fa-route"></i> Chỉ đường đến đây
+        </button>
+
         <div class="sb-divider"></div>
         <p id="sb-desc">Mô tả chi tiết địa điểm sẽ hiện ở đây...</p>
+
+        <div class="sb-divider" style="margin-top: 20px"></div>
+        <h3 style="font-size: 18px; margin-bottom: 10px">
+          Đánh giá (<span id="review-count">0</span>)
+        </h3>
+        <div id="reviews-list" class="reviews-container"></div>
+
+        <div class="review-form">
+          <h4>Viết đánh giá của bạn</h4>
+          <input
+            type="text"
+            id="reviewer-name"
+            placeholder="Tên của bạn"
+            class="form-input-sm"
+          />
+          <select id="review-rating" class="form-input-sm">
+            <option value="5">⭐⭐⭐⭐⭐ Tuyệt vời</option>
+            <option value="4">⭐⭐⭐⭐ Rất tốt</option>
+            <option value="3">⭐⭐⭐ Bình thường</option>
+            <option value="2">⭐⭐ Tệ</option>
+            <option value="1">⭐ Rất tệ</option>
+          </select>
+          <textarea
+            id="review-text"
+            placeholder="Cảm nhận của bạn..."
+            rows="3"
+            class="form-input-sm"
+          ></textarea>
+          <button id="submit-review-btn" class="btn-primary-sm">
+            Gửi đánh giá
+          </button>
+        </div>
       </div>
     </div>
   </body>

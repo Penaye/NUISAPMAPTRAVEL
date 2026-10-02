@@ -17,6 +17,8 @@ const lngs = regionCoords.map((coord) => coord[0]);
 const lats = regionCoords.map((coord) => coord[1]);
 
 let map;
+let activeLocationId = null;
+window.allLocations = []; // Biến toàn cục lưu dữ liệu để Tìm kiếm
 
 try {
   mapboxgl.accessToken =
@@ -27,9 +29,10 @@ try {
     projection: "globe",
     zoom: 13,
     center: [105.267768, 10.262644],
+    // Mở rộng giới hạn từ 0.05 lên 0.2 để không bị cắt trắng trên màn hình lớn
     maxBounds: [
-      [Math.min(...lngs) - 0.05, Math.min(...lats) - 0.05],
-      [Math.max(...lngs) + 0.05, Math.max(...lats) + 0.05],
+      [Math.min(...lngs) - 0.2, Math.min(...lats) - 0.2],
+      [Math.max(...lngs) + 0.2, Math.max(...lats) + 0.2],
     ],
   });
   map.addControl(new mapboxgl.NavigationControl());
@@ -37,7 +40,6 @@ try {
   console.error("Lỗi khởi tạo Mapbox:", err);
 }
 
-// Các biến giao diện Sidebar
 const sidebar = document.getElementById("info-sidebar");
 const sbImg = document.getElementById("sb-img");
 const sbTitle = document.getElementById("sb-title");
@@ -50,7 +52,7 @@ if (document.getElementById("close-sidebar")) {
 }
 
 // ==========================================
-// 2. KẾT NỐI SUPABASE (Dùng tên supabaseClient để tránh xung đột)
+// 2. KẾT NỐI SUPABASE
 // ==========================================
 const supabaseUrl = "https://whlwyxmergmnnapblurd.supabase.co";
 const supabaseKey =
@@ -58,15 +60,48 @@ const supabaseKey =
 
 let supabaseClient = null;
 try {
-  if (window.supabase) {
+  if (window.supabase)
     supabaseClient = window.supabase.createClient(supabaseUrl, supabaseKey);
-  }
 } catch (error) {
   console.error("Lỗi khởi tạo Supabase:", error);
 }
 
 // ==========================================
-// 3. TẢI DỮ LIỆU & VẼ LÊN MAP
+// 3. HÀM MỞ SIDEBAR CHUNG (Dùng cho click & tìm kiếm)
+// ==========================================
+function openLocationSidebar(feature) {
+  activeLocationId = feature.id;
+  loadLocationReviews(feature.id);
+
+  sbTitle.textContent = feature.properties.name;
+  sbCategory.textContent = feature.properties.category;
+  sbDesc.textContent = feature.properties.description;
+  if (feature.properties.imageUrl) {
+    sbImg.src = feature.properties.imageUrl;
+    sbImg.style.display = "block";
+  } else {
+    sbImg.style.display = "none";
+  }
+
+  // Logic Nút Chỉ Đường
+  const btnDirections = document.getElementById("btn-directions");
+  if (btnDirections) {
+    btnDirections.onclick = () => {
+      const lng = feature.geometry.coordinates[0];
+      const lat = feature.geometry.coordinates[1];
+      // Mở thẻ mới chuyển hướng sang Google Maps Routing
+      window.open(
+        `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`,
+        "_blank",
+      );
+    };
+  }
+
+  sidebar.classList.add("open");
+}
+
+// ==========================================
+// 4. TẢI DỮ LIỆU & VẼ LÊN MAP
 // ==========================================
 async function fetchAndRenderData() {
   if (!supabaseClient || !map) return;
@@ -76,11 +111,7 @@ async function fetchAndRenderData() {
       .from("locations")
       .select("*, categories(name)")
       .eq("status", "active");
-
-    if (error) {
-      console.error("Lỗi kéo dữ liệu:", error);
-      return;
-    }
+    if (error) return console.error("Lỗi kéo dữ liệu:", error);
 
     let features = [];
     if (data && data.length > 0) {
@@ -97,38 +128,103 @@ async function fetchAndRenderData() {
             "https://placehold.co/600x400/ccc/white?text=No+Image",
         },
       }));
-    } else {
-      features = [
-        {
-          id: 999,
-          type: "Feature",
-          geometry: { type: "Point", coordinates: [105.267768, 10.262644] },
-          properties: {
-            name: "Chưa có địa điểm",
-            category: "Du lịch",
-            description:
-              "Database hiện đang trống. Hãy truy cập Dashboard để thêm mới.",
-            imageUrl: "",
-          },
-        },
-      ];
     }
 
-    const geojsonData = {
-      type: "FeatureCollection",
-      features: features,
-    };
+    window.allLocations = features; // Lưu để tìm kiếm
 
-    if (map.getSource("Nuisaptravel-src")) {
+    const geojsonData = { type: "FeatureCollection", features: features };
+    if (map.getSource("Nuisaptravel-src"))
       map.getSource("Nuisaptravel-src").setData(geojsonData);
-    }
   } catch (e) {
     console.error("Lỗi hệ thống khi fetch:", e);
   }
 }
 
 // ==========================================
-// 4. CHỜ MAP LOAD & XỬ LÝ SỰ KIỆN
+// 5. LOGIC ĐÁNH GIÁ (REVIEWS)
+// ==========================================
+async function loadLocationReviews(locId) {
+  const reviewsList = document.getElementById("reviews-list");
+  const reviewCount = document.getElementById("review-count");
+  reviewsList.innerHTML =
+    '<p style="font-size: 14px; color: #666;">Đang tải đánh giá...</p>';
+  reviewCount.textContent = "0";
+
+  if (!supabaseClient) return;
+
+  const { data, error } = await supabaseClient
+    .from("reviews")
+    .select("*")
+    .eq("location_id", locId)
+    .order("created_at", { ascending: false });
+
+  if (error) {
+    reviewsList.innerHTML =
+      '<p style="color: red; font-size: 14px;">Lỗi khi tải đánh giá.</p>';
+    return;
+  }
+
+  reviewCount.textContent = data.length;
+  if (data.length === 0) {
+    reviewsList.innerHTML =
+      '<p style="font-size: 14px; color: #666;">Chưa có đánh giá nào. Hãy là người đầu tiên đánh giá!</p>';
+    return;
+  }
+
+  reviewsList.innerHTML = data
+    .map(
+      (r) => `
+    <div class="review-item">
+      <div class="review-header">
+        <span class="reviewer-name">${r.guest_name}</span>
+        <span class="review-stars">${"⭐".repeat(r.rating)}</span>
+      </div>
+      <p class="review-comment">${r.comment}</p>
+    </div>
+  `,
+    )
+    .join("");
+}
+
+document
+  .getElementById("submit-review-btn")
+  .addEventListener("click", async () => {
+    if (!activeLocationId) return;
+    const btn = document.getElementById("submit-review-btn");
+    const name = document.getElementById("reviewer-name").value.trim();
+    const rating = parseInt(document.getElementById("review-rating").value);
+    const comment = document.getElementById("review-text").value.trim();
+
+    if (!name || !comment)
+      return alert("Vui lòng nhập đầy đủ tên và cảm nhận của bạn!");
+
+    btn.textContent = "Đang gửi...";
+    btn.disabled = true;
+
+    const { error } = await supabaseClient.from("reviews").insert([
+      {
+        location_id: activeLocationId,
+        guest_name: name,
+        rating: rating,
+        comment: comment,
+      },
+    ]);
+
+    btn.textContent = "Gửi đánh giá";
+    btn.disabled = false;
+
+    if (error) {
+      alert("Lỗi khi gửi đánh giá: " + error.message);
+    } else {
+      document.getElementById("reviewer-name").value = "";
+      document.getElementById("review-text").value = "";
+      document.getElementById("review-rating").value = "5";
+      loadLocationReviews(activeLocationId);
+    }
+  });
+
+// ==========================================
+// 6. MAP LOAD & XỬ LÝ SỰ KIỆN TÌM KIẾM
 // ==========================================
 if (map) {
   const maskGeoJSON = {
@@ -163,6 +259,17 @@ if (map) {
   };
 
   map.on("load", () => {
+    const layers = map.getStyle().layers;
+    for (const layer of layers) {
+      // Ẩn các nhãn địa điểm (poi-label) và trạm trung chuyển (transit-label)
+      if (
+        layer.id.includes("poi-label") ||
+        layer.id.includes("transit-label")
+      ) {
+        map.setLayoutProperty(layer.id, "visibility", "none");
+      }
+    }
+
     map.addSource("mask-src", { type: "geojson", data: maskGeoJSON });
     map.addLayer({
       id: "mask-layer",
@@ -257,7 +364,7 @@ if (map) {
     fetchAndRenderData();
   });
 
-  // Logic Lọc địa điểm (Menu)
+  // Lọc theo Category
   document.querySelectorAll(".filter-btn").forEach((btn) => {
     btn.addEventListener("click", (e) => {
       document
@@ -283,33 +390,22 @@ if (map) {
     });
   });
 
-  // Logic Click/Hover hiển thị Sidebar
+  // Hover & Click Map
   let hoveredStateId = null;
   map.on("click", ["Nuisaptravel-location", "Nuisaptravel-name"], (e) => {
     if (!e.features.length) return;
-    const f = e.features[0];
-    sbTitle.textContent = f.properties.name;
-    sbCategory.textContent = f.properties.category;
-    sbDesc.textContent = f.properties.description;
-    if (f.properties.imageUrl) {
-      sbImg.src = f.properties.imageUrl;
-      sbImg.style.display = "block";
-    } else {
-      sbImg.style.display = "none";
-    }
-    sidebar.classList.add("open");
-    map.flyTo({ center: f.geometry.coordinates, zoom: 15.5 });
+    openLocationSidebar(e.features[0]);
+    map.flyTo({ center: e.features[0].geometry.coordinates, zoom: 15.5 });
   });
 
   map.on("mousemove", ["Nuisaptravel-location", "Nuisaptravel-name"], (e) => {
     map.getCanvas().style.cursor = "pointer";
     if (e.features.length > 0) {
-      if (hoveredStateId !== null) {
+      if (hoveredStateId !== null)
         map.setFeatureState(
           { source: "Nuisaptravel-src", id: hoveredStateId },
           { hover: false },
         );
-      }
       hoveredStateId = e.features[0].id;
       map.setFeatureState(
         { source: "Nuisaptravel-src", id: hoveredStateId },
@@ -320,28 +416,70 @@ if (map) {
 
   map.on("mouseleave", ["Nuisaptravel-location", "Nuisaptravel-name"], () => {
     map.getCanvas().style.cursor = "";
-    if (hoveredStateId !== null) {
+    if (hoveredStateId !== null)
       map.setFeatureState(
         { source: "Nuisaptravel-src", id: hoveredStateId },
         { hover: false },
       );
-    }
     hoveredStateId = null;
   });
+
+  // ==========================================
+  // LOGIC THANH TÌM KIẾM
+  // ==========================================
+  const searchInput = document.getElementById("search-input");
+  const searchResults = document.getElementById("search-results");
+
+  if (searchInput && searchResults) {
+    searchInput.addEventListener("input", (e) => {
+      const val = e.target.value.toLowerCase().trim();
+      searchResults.innerHTML = "";
+
+      if (!val || !window.allLocations) {
+        searchResults.style.display = "none";
+        return;
+      }
+
+      // Lọc địa điểm chứa từ khóa
+      const filtered = window.allLocations.filter((loc) =>
+        loc.properties.name.toLowerCase().includes(val),
+      );
+
+      if (filtered.length > 0) {
+        searchResults.style.display = "block";
+        filtered.forEach((loc) => {
+          const li = document.createElement("li");
+          li.innerHTML = `<i class="fa-solid fa-location-dot"></i> ${loc.properties.name}`;
+
+          li.addEventListener("click", () => {
+            map.flyTo({ center: loc.geometry.coordinates, zoom: 15.5 });
+            openLocationSidebar(loc); // Tự động mở sidebar
+            searchResults.style.display = "none";
+            searchInput.value = loc.properties.name;
+          });
+          searchResults.appendChild(li);
+        });
+      } else {
+        searchResults.style.display = "none";
+      }
+    });
+
+    // Ẩn bảng kết quả khi click ra ngoài
+    document.addEventListener("click", (e) => {
+      if (!e.target.closest("#search-container")) {
+        searchResults.style.display = "none";
+      }
+    });
+  }
 }
 
-// ==========================================
-// 5. KIỂM TRA ĐĂNG NHẬP
-// ==========================================
 async function checkGlobalAuth() {
   if (!supabaseClient) return;
-
   try {
     const {
       data: { session },
     } = await supabaseClient.auth.getSession();
     const authSection = document.getElementById("auth-section");
-
     if (session && authSection) {
       authSection.innerHTML = `
         <span style="color: #0052cc; font-weight: 600;">👤 ${session.user.email.split("@")[0]}</span>
