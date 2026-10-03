@@ -18,7 +18,12 @@ const lats = regionCoords.map((coord) => coord[1]);
 
 let map;
 let activeLocationId = null;
-window.allLocations = []; // Biến toàn cục lưu dữ liệu để Tìm kiếm
+window.allLocations = [];
+
+let userLocation = null;
+let userMarker = null;
+let currentAuthUser = null;
+let userBookmarkedIds = [];
 
 try {
   mapboxgl.accessToken =
@@ -29,13 +34,13 @@ try {
     projection: "globe",
     zoom: 13,
     center: [105.267768, 10.262644],
-    // Mở rộng giới hạn từ 0.05 lên 0.2 để không bị cắt trắng trên màn hình lớn
     maxBounds: [
       [Math.min(...lngs) - 0.2, Math.min(...lats) - 0.2],
       [Math.max(...lngs) + 0.2, Math.max(...lats) + 0.2],
     ],
   });
   map.addControl(new mapboxgl.NavigationControl());
+  initGeolocation();
 } catch (err) {
   console.error("Lỗi khởi tạo Mapbox:", err);
 }
@@ -52,22 +57,70 @@ if (document.getElementById("close-sidebar")) {
 }
 
 // ==========================================
-// 2. KẾT NỐI SUPABASE
+// 2. LẤY SUPABASE CLIENT TỪ CONFIG
 // ==========================================
-const supabaseUrl = "https://whlwyxmergmnnapblurd.supabase.co";
-const supabaseKey =
-  "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6IndobHd5eG1lcmdtbm5hcGJsdXJkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTA4MzUwOTYsImV4cCI6MjEwNjQxMTA5Nn0.NZj5Kvh7vLXJr3G9ofc-3O5G9NDUE88hIzacWZQ8sVA";
+const supabaseClient = window.supabaseClient;
 
-let supabaseClient = null;
-try {
-  if (window.supabase)
-    supabaseClient = window.supabase.createClient(supabaseUrl, supabaseKey);
-} catch (error) {
-  console.error("Lỗi khởi tạo Supabase:", error);
+// ==========================================
+// 3. ĐỊNH VỊ VÀ CHỈ ĐƯỜNG
+// ==========================================
+function initGeolocation() {
+  if ("geolocation" in navigator) {
+    navigator.geolocation.watchPosition(
+      (position) => {
+        userLocation = [position.coords.longitude, position.coords.latitude];
+        if (!userMarker && map) {
+          const el = document.createElement("div");
+          el.style.backgroundColor = "#2563eb";
+          el.style.width = "16px";
+          el.style.height = "16px";
+          el.style.borderRadius = "50%";
+          el.style.border = "3px solid white";
+          el.style.boxShadow = "0 0 8px rgba(0,0,0,0.4)";
+
+          userMarker = new mapboxgl.Marker(el)
+            .setLngLat(userLocation)
+            .setPopup(
+              new mapboxgl.Popup({ offset: 15 }).setText("Vị trí của bạn"),
+            )
+            .addTo(map);
+        } else if (userMarker) {
+          userMarker.setLngLat(userLocation);
+        }
+      },
+      (err) =>
+        console.warn(
+          "Không thể lấy vị trí người dùng (bị chặn hoặc lỗi):",
+          err,
+        ),
+      { enableHighAccuracy: true, maximumAge: 10000, timeout: 5000 },
+    );
+  }
+}
+
+async function drawRoute(startCoords, endCoords) {
+  const url = `https://api.mapbox.com/directions/v5/mapbox/driving/${startCoords[0]},${startCoords[1]};${endCoords[0]},${endCoords[1]}?geometries=geojson&access_token=${mapboxgl.accessToken}`;
+  try {
+    const response = await fetch(url);
+    const data = await response.json();
+    if (data.routes && data.routes.length > 0) {
+      const route = data.routes[0].geometry;
+      if (map.getSource("route-src")) map.getSource("route-src").setData(route);
+      const coordinates = route.coordinates;
+      const bounds = coordinates.reduce(
+        (b, coord) => b.extend(coord),
+        new mapboxgl.LngLatBounds(coordinates[0], coordinates[0]),
+      );
+      map.fitBounds(bounds, { padding: 60 });
+    }
+  } catch (error) {
+    console.error("Lỗi vẽ đường:", error);
+    alert("Hệ thống chỉ đường đang gặp sự cố, vui lòng thử lại sau.");
+  }
 }
 
 // ==========================================
-// 3. HÀM MỞ SIDEBAR CHUNG (Dùng cho click & tìm kiếm)
+// 4. HÀM MỞ SIDEBAR CHUNG
 // ==========================================
 function openLocationSidebar(feature) {
   activeLocationId = feature.id;
@@ -83,17 +136,23 @@ function openLocationSidebar(feature) {
     sbImg.style.display = "none";
   }
 
-  // Logic Nút Chỉ Đường
+  updateBookmarkButtonUI();
+
   const btnDirections = document.getElementById("btn-directions");
   if (btnDirections) {
     btnDirections.onclick = () => {
       const lng = feature.geometry.coordinates[0];
       const lat = feature.geometry.coordinates[1];
-      // Mở thẻ mới chuyển hướng sang Google Maps Routing
-      window.open(
-        `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`,
-        "_blank",
-      );
+      if (userLocation) {
+        drawRoute(userLocation, [lng, lat]);
+        if (window.innerWidth <= 768) sidebar.classList.remove("open");
+      } else {
+        alert("Đang tìm vị trí của bạn... Sẽ mở Google Maps dự phòng.");
+        window.open(
+          `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`,
+          "_blank",
+        );
+      }
     };
   }
 
@@ -101,17 +160,103 @@ function openLocationSidebar(feature) {
 }
 
 // ==========================================
-// 4. TẢI DỮ LIỆU & VẼ LÊN MAP
+// LOGIC XỬ LÝ BOOKMARKS
+// ==========================================
+function updateBookmarkButtonUI() {
+  const btn = document.getElementById("btn-bookmark");
+  if (!btn) return;
+
+  if (userBookmarkedIds.includes(activeLocationId)) {
+    btn.classList.add("active");
+    btn.innerHTML = `<i class="fa-solid fa-bookmark"></i> Đã lưu`;
+  } else {
+    btn.classList.remove("active");
+    btn.innerHTML = `<i class="fa-regular fa-bookmark"></i> Lưu`;
+  }
+}
+
+document.getElementById("btn-bookmark").addEventListener("click", async () => {
+  if (!currentAuthUser) {
+    alert("Bạn cần đăng nhập để lưu địa điểm yêu thích!");
+    window.location.href = "auth.html";
+    return;
+  }
+
+  const btn = document.getElementById("btn-bookmark");
+  const isBookmarked = userBookmarkedIds.includes(activeLocationId);
+  btn.disabled = true;
+
+  if (isBookmarked) {
+    const { error } = await supabaseClient
+      .from("user_bookmarks")
+      .delete()
+      .eq("user_id", currentAuthUser.id)
+      .eq("location_id", activeLocationId);
+    if (!error)
+      userBookmarkedIds = userBookmarkedIds.filter(
+        (id) => id !== activeLocationId,
+      );
+  } else {
+    const { error } = await supabaseClient
+      .from("user_bookmarks")
+      .insert([{ user_id: currentAuthUser.id, location_id: activeLocationId }]);
+    if (!error) userBookmarkedIds.push(activeLocationId);
+  }
+
+  btn.disabled = false;
+  updateBookmarkButtonUI();
+});
+
+function renderBookmarksModal() {
+  const listEl = document.getElementById("bookmarks-list");
+  listEl.innerHTML = "";
+  const bookmarkedLocs = window.allLocations.filter((loc) =>
+    userBookmarkedIds.includes(loc.id),
+  );
+
+  if (bookmarkedLocs.length === 0) {
+    listEl.innerHTML =
+      "<p style='text-align:center; color:#666;'>Bạn chưa lưu địa điểm nào.</p>";
+    return;
+  }
+
+  bookmarkedLocs.forEach((loc) => {
+    const li = document.createElement("li");
+    li.className = "bm-item";
+    li.innerHTML = `
+      <img src="${loc.properties.imageUrl}" alt="${loc.properties.name}">
+      <div class="bm-item-info">
+        <h4>${loc.properties.name}</h4>
+        <p>${loc.properties.category}</p>
+      </div>
+    `;
+    li.addEventListener("click", () => {
+      document.getElementById("bookmarks-modal").classList.remove("active");
+      map.flyTo({ center: loc.geometry.coordinates, zoom: 15.5 });
+      openLocationSidebar(loc);
+    });
+    listEl.appendChild(li);
+  });
+}
+
+document.getElementById("close-bm-modal").addEventListener("click", () => {
+  document.getElementById("bookmarks-modal").classList.remove("active");
+});
+
+// ==========================================
+// 5. TẢI DỮ LIỆU & VẼ LÊN MAP
 // ==========================================
 async function fetchAndRenderData() {
   if (!supabaseClient || !map) return;
+  const loader = document.getElementById("global-loader");
+  if (loader) loader.style.display = "flex";
 
   try {
     const { data, error } = await supabaseClient
       .from("locations")
       .select("*, categories(name)")
       .eq("status", "active");
-    if (error) return console.error("Lỗi kéo dữ liệu:", error);
+    if (error) throw error;
 
     let features = [];
     if (data && data.length > 0) {
@@ -129,29 +274,33 @@ async function fetchAndRenderData() {
         },
       }));
     }
-
-    window.allLocations = features; // Lưu để tìm kiếm
+    window.allLocations = features;
 
     const geojsonData = { type: "FeatureCollection", features: features };
     if (map.getSource("Nuisaptravel-src"))
       map.getSource("Nuisaptravel-src").setData(geojsonData);
   } catch (e) {
     console.error("Lỗi hệ thống khi fetch:", e);
+  } finally {
+    // Ẩn mượt mà màn hình Loading
+    if (loader) {
+      loader.style.opacity = "0";
+      setTimeout(() => (loader.style.display = "none"), 300);
+    }
   }
 }
 
 // ==========================================
-// 5. LOGIC ĐÁNH GIÁ (REVIEWS)
+// 6. LOGIC ĐÁNH GIÁ (REVIEWS)
 // ==========================================
 async function loadLocationReviews(locId) {
   const reviewsList = document.getElementById("reviews-list");
   const reviewCount = document.getElementById("review-count");
   reviewsList.innerHTML =
-    '<p style="font-size: 14px; color: #666;">Đang tải đánh giá...</p>';
+    '<div style="text-align:center; padding: 20px;"><i class="fa-solid fa-spinner fa-spin" style="font-size:20px; color:#0052cc;"></i><br><span style="font-size: 13px; color: #666;">Đang tải...</span></div>';
   reviewCount.textContent = "0";
 
   if (!supabaseClient) return;
-
   const { data, error } = await supabaseClient
     .from("reviews")
     .select("*")
@@ -163,11 +312,10 @@ async function loadLocationReviews(locId) {
       '<p style="color: red; font-size: 14px;">Lỗi khi tải đánh giá.</p>';
     return;
   }
-
   reviewCount.textContent = data.length;
   if (data.length === 0) {
     reviewsList.innerHTML =
-      '<p style="font-size: 14px; color: #666;">Chưa có đánh giá nào. Hãy là người đầu tiên đánh giá!</p>';
+      '<p style="font-size: 14px; color: #666;">Chưa có đánh giá nào.</p>';
     return;
   }
 
@@ -198,18 +346,22 @@ document
     if (!name || !comment)
       return alert("Vui lòng nhập đầy đủ tên và cảm nhận của bạn!");
 
-    btn.textContent = "Đang gửi...";
+    // Đổi nút thành Loading
+    btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Đang gửi...';
     btn.disabled = true;
 
-    const { error } = await supabaseClient.from("reviews").insert([
-      {
-        location_id: activeLocationId,
-        guest_name: name,
-        rating: rating,
-        comment: comment,
-      },
-    ]);
+    const { error } = await supabaseClient
+      .from("reviews")
+      .insert([
+        {
+          location_id: activeLocationId,
+          guest_name: name,
+          rating: rating,
+          comment: comment,
+        },
+      ]);
 
+    // Phục hồi nút
     btn.textContent = "Gửi đánh giá";
     btn.disabled = false;
 
@@ -224,7 +376,7 @@ document
   });
 
 // ==========================================
-// 6. MAP LOAD & XỬ LÝ SỰ KIỆN TÌM KIẾM
+// 7. MAP LOAD & XỬ LÝ SỰ KIỆN TÌM KIẾM
 // ==========================================
 if (map) {
   const maskGeoJSON = {
@@ -259,17 +411,10 @@ if (map) {
   };
 
   map.on("load", () => {
-    const layers = map.getStyle().layers;
-    for (const layer of layers) {
-      // Ẩn các nhãn địa điểm (poi-label) và trạm trung chuyển (transit-label)
-      if (
-        layer.id.includes("poi-label") ||
-        layer.id.includes("transit-label")
-      ) {
+    map.getStyle().layers.forEach((layer) => {
+      if (layer.id.includes("poi-label") || layer.id.includes("transit-label"))
         map.setLayoutProperty(layer.id, "visibility", "none");
-      }
-    }
-
+    });
     map.addSource("mask-src", { type: "geojson", data: maskGeoJSON });
     map.addLayer({
       id: "mask-layer",
@@ -278,7 +423,6 @@ if (map) {
       slot: "top",
       paint: { "fill-color": "#000000", "fill-opacity": 0.65 },
     });
-
     map.addSource("boundary-src", { type: "geojson", data: boundaryGeoJSON });
     map.addLayer({
       id: "boundary-line",
@@ -292,11 +436,27 @@ if (map) {
       },
     });
 
+    map.addSource("route-src", {
+      type: "geojson",
+      data: {
+        type: "Feature",
+        properties: {},
+        geometry: { type: "LineString", coordinates: [] },
+      },
+    });
+    map.addLayer({
+      id: "route-line",
+      type: "line",
+      source: "route-src",
+      slot: "top",
+      layout: { "line-join": "round", "line-cap": "round" },
+      paint: { "line-color": "#0052cc", "line-width": 6, "line-opacity": 0.85 },
+    });
+
     map.addSource("Nuisaptravel-src", {
       type: "geojson",
       data: { type: "FeatureCollection", features: [] },
     });
-
     map.addLayer({
       id: "Nuisaptravel-location",
       type: "circle",
@@ -330,7 +490,6 @@ if (map) {
         "circle-stroke-color": "#ffffff",
       },
     });
-
     map.addLayer({
       id: "Nuisaptravel-name",
       type: "symbol",
@@ -359,12 +518,10 @@ if (map) {
         "text-opacity": ["interpolate", ["linear"], ["zoom"], 12, 0, 13, 1],
       },
     });
-
     map.setFog({});
     fetchAndRenderData();
   });
 
-  // Lọc theo Category
   document.querySelectorAll(".filter-btn").forEach((btn) => {
     btn.addEventListener("click", (e) => {
       document
@@ -390,14 +547,12 @@ if (map) {
     });
   });
 
-  // Hover & Click Map
   let hoveredStateId = null;
   map.on("click", ["Nuisaptravel-location", "Nuisaptravel-name"], (e) => {
     if (!e.features.length) return;
     openLocationSidebar(e.features[0]);
     map.flyTo({ center: e.features[0].geometry.coordinates, zoom: 15.5 });
   });
-
   map.on("mousemove", ["Nuisaptravel-location", "Nuisaptravel-name"], (e) => {
     map.getCanvas().style.cursor = "pointer";
     if (e.features.length > 0) {
@@ -413,7 +568,6 @@ if (map) {
       );
     }
   });
-
   map.on("mouseleave", ["Nuisaptravel-location", "Nuisaptravel-name"], () => {
     map.getCanvas().style.cursor = "";
     if (hoveredStateId !== null)
@@ -424,36 +578,28 @@ if (map) {
     hoveredStateId = null;
   });
 
-  // ==========================================
-  // LOGIC THANH TÌM KIẾM
-  // ==========================================
   const searchInput = document.getElementById("search-input");
   const searchResults = document.getElementById("search-results");
-
   if (searchInput && searchResults) {
     searchInput.addEventListener("input", (e) => {
       const val = e.target.value.toLowerCase().trim();
       searchResults.innerHTML = "";
-
       if (!val || !window.allLocations) {
         searchResults.style.display = "none";
         return;
       }
 
-      // Lọc địa điểm chứa từ khóa
       const filtered = window.allLocations.filter((loc) =>
         loc.properties.name.toLowerCase().includes(val),
       );
-
       if (filtered.length > 0) {
         searchResults.style.display = "block";
         filtered.forEach((loc) => {
           const li = document.createElement("li");
           li.innerHTML = `<i class="fa-solid fa-location-dot"></i> ${loc.properties.name}`;
-
           li.addEventListener("click", () => {
             map.flyTo({ center: loc.geometry.coordinates, zoom: 15.5 });
-            openLocationSidebar(loc); // Tự động mở sidebar
+            openLocationSidebar(loc);
             searchResults.style.display = "none";
             searchInput.value = loc.properties.name;
           });
@@ -463,16 +609,16 @@ if (map) {
         searchResults.style.display = "none";
       }
     });
-
-    // Ẩn bảng kết quả khi click ra ngoài
     document.addEventListener("click", (e) => {
-      if (!e.target.closest("#search-container")) {
+      if (!e.target.closest("#search-container"))
         searchResults.style.display = "none";
-      }
     });
   }
 }
 
+// ==========================================
+// 8. GLOBAL AUTH & LOAD BOOKMARKS
+// ==========================================
 async function checkGlobalAuth() {
   if (!supabaseClient) return;
   try {
@@ -480,19 +626,40 @@ async function checkGlobalAuth() {
       data: { session },
     } = await supabaseClient.auth.getSession();
     const authSection = document.getElementById("auth-section");
+
     if (session && authSection) {
+      currentAuthUser = session.user;
+
+      const { data } = await supabaseClient
+        .from("user_bookmarks")
+        .select("location_id")
+        .eq("user_id", currentAuthUser.id);
+      if (data) {
+        userBookmarkedIds = data.map((d) => d.location_id);
+      }
+
       authSection.innerHTML = `
-        <span style="color: #0052cc; font-weight: 600;">👤 ${session.user.email.split("@")[0]}</span>
+        <span style="color: #0052cc; font-weight: 600;">👤 ${currentAuthUser.email.split("@")[0]}</span>
+        <div class="separator"></div>
+        <span id="btn-show-bookmarks" class="action-txt"><i class="fa-solid fa-heart"></i> Đã lưu</span>
         <div class="separator"></div>
         <a href="dashboard.html">⚙️ Quản trị</a>
         <div class="separator"></div>
-        <span id="main-logout-btn" class="logout-txt">Thoát</span>
+        <span id="main-logout-btn" class="logout-txt action-txt">Thoát</span>
       `;
+
       document
         .getElementById("main-logout-btn")
         .addEventListener("click", async () => {
           await supabaseClient.auth.signOut();
           location.reload();
+        });
+
+      document
+        .getElementById("btn-show-bookmarks")
+        .addEventListener("click", () => {
+          renderBookmarksModal();
+          document.getElementById("bookmarks-modal").classList.add("active");
         });
     }
   } catch (error) {

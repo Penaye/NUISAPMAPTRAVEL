@@ -380,3 +380,105 @@ body {
 textarea.form-input {
   resize: vertical;
 }
+
+/* ================= PAGINATION ================= */
+.pagination-controls {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 15px;
+  margin-top: 15px;
+  padding-top: 15px;
+  border-top: 1px solid var(--border-color);
+}
+.pagination-controls .page-info {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-gray);
+}
+.pagination-controls button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  background-color: #f1f5f9;
+}
+
+/* ================= RESPONSIVE DASHBOARD ================= */
+.sidebar-overlay {
+  display: none;
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(0, 0, 0, 0.5);
+  z-index: 99;
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+
+.sidebar-overlay.active {
+  display: block;
+  opacity: 1;
+}
+
+.menu-toggle {
+  display: none;
+  background: none;
+  border: none;
+  font-size: 24px;
+  cursor: pointer;
+  color: var(--text-dark);
+  padding: 5px;
+}
+
+@media (max-width: 768px) {
+  /* Hiển thị nút Hamburger */
+  .menu-toggle {
+    display: block;
+  }
+
+  .header-left {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+  }
+
+  /* Làm sidebar trượt từ ngoài vào */
+  .sidebar {
+    position: fixed;
+    top: 0;
+    left: -260px; /* Ẩn ra ngoài màn hình */
+    height: 100%;
+    z-index: 100;
+    transition: left 0.3s ease;
+    box-shadow: 2px 0 10px rgba(0, 0, 0, 0.1);
+  }
+
+  .sidebar.open {
+    left: 0; /* Trượt vào */
+  }
+
+  /* Thu gọn Header */
+  .top-header {
+    padding: 0 15px;
+  }
+
+  /* Ẩn bớt email trên mobile cho đỡ chật */
+  #user-email {
+    display: none;
+  }
+
+  .header-right {
+    gap: 10px;
+  }
+
+  /* Thu gọn nội dung chính */
+  .content-wrapper {
+    padding: 15px;
+  }
+
+  /* Bảng cho cuộn ngang nếu quá chật */
+  .table-container {
+    overflow-x: auto;
+  }
+}

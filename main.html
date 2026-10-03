@@ -17,6 +17,7 @@
     />
     <script src="https://api.mapbox.com/mapbox-gl-js/v3.3.0/mapbox-gl.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="config.js" defer></script>
     <link rel="stylesheet" href="style.css" />
     <style>
       .admin-access-btn {
@@ -32,14 +33,19 @@
         display: flex;
         align-items: center;
         gap: 12px;
+        flex-wrap: wrap;
+        justify-content: flex-end;
       }
-      .admin-access-btn a {
+      .admin-access-btn a,
+      .admin-access-btn span {
         text-decoration: none;
         color: #333;
         font-weight: 600;
         transition: 0.2s;
+        cursor: pointer;
       }
-      .admin-access-btn a:hover {
+      .admin-access-btn a:hover,
+      .action-txt:hover {
         color: #0052cc;
       }
       .separator {
@@ -47,22 +53,25 @@
         height: 16px;
       }
       .logout-txt {
-        color: #ef4444;
-        font-weight: 600;
-        cursor: pointer;
+        color: #ef4444 !important;
       }
     </style>
     <script src="script.js" defer></script>
   </head>
   <body>
-    <!-- THANH TÌM KIẾM MỚI -->
+    <!-- MÀN HÌNH CHỜ (LOADING MAP) -->
+    <div id="global-loader">
+      <div class="spinner"></div>
+      <p style="font-weight: 600; color: #333">Đang tải dữ liệu bản đồ...</p>
+    </div>
+
     <div id="search-container">
       <div class="search-box">
         <i class="fa-solid fa-magnifying-glass search-icon"></i>
         <input
           type="text"
           id="search-input"
-          placeholder="Tìm kiếm địa điểm (VD: Quán ăn, Khách sạn...)"
+          placeholder="Tìm kiếm địa điểm..."
           autocomplete="off"
         />
       </div>
@@ -91,10 +100,14 @@
         <h2 id="sb-title">Tên địa điểm</h2>
         <span id="sb-category" class="sb-tag">Phân loại</span>
 
-        <!-- NÚT CHỈ ĐƯỜNG MỚI -->
-        <button id="btn-directions" class="btn-directions">
-          <i class="fa-solid fa-route"></i> Chỉ đường đến đây
-        </button>
+        <div class="action-buttons">
+          <button id="btn-directions" class="btn-directions">
+            <i class="fa-solid fa-route"></i> Chỉ đường
+          </button>
+          <button id="btn-bookmark" class="btn-bookmark">
+            <i class="fa-regular fa-bookmark"></i> Lưu
+          </button>
+        </div>
 
         <div class="sb-divider"></div>
         <p id="sb-desc">Mô tả chi tiết địa điểm sẽ hiện ở đây...</p>
@@ -130,6 +143,26 @@
             Gửi đánh giá
           </button>
         </div>
+      </div>
+    </div>
+
+    <!-- MODAL HIỂN THỊ DANH SÁCH YÊU THÍCH -->
+    <div id="bookmarks-modal" class="bm-modal">
+      <div class="bm-content">
+        <div class="bm-header">
+          <h3>
+            <i class="fa-solid fa-heart" style="color: #ef4444"></i> Địa điểm đã
+            lưu
+          </h3>
+          <button
+            id="close-bm-modal"
+            class="close-btn"
+            style="position: static; width: 28px; height: 28px"
+          >
+            &times;
+          </button>
+        </div>
+        <ul id="bookmarks-list" class="bm-list"></ul>
       </div>
     </div>
   </body>

@@ -333,3 +333,563 @@ body {
   background: #94a3b8;
   cursor: not-allowed;
 }
+/* ========================================= */
+/* NÚT LƯU & DANH SÁCH YÊU THÍCH             */
+/* ========================================= */
+.action-buttons {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 20px;
+}
+.btn-directions {
+  margin-bottom: 0 !important;
+  flex: 2;
+}
+.btn-bookmark {
+  flex: 1;
+  background: white;
+  color: #4b5563;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  font-weight: 600;
+  font-size: 14px;
+  cursor: pointer;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  transition: 0.2s;
+}
+.btn-bookmark:hover {
+  background: #f8fafc;
+}
+.btn-bookmark.active {
+  background: #fef3c7;
+  color: #d97706;
+  border-color: #fcd34d;
+}
+
+/* Modal Yêu thích */
+.bm-modal {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(0, 0, 0, 0.5);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 2000;
+  visibility: hidden;
+  opacity: 0;
+  transition: 0.3s;
+}
+.bm-modal.active {
+  visibility: visible;
+  opacity: 1;
+}
+.bm-content {
+  background: white;
+  width: 90%;
+  max-width: 400px;
+  border-radius: 12px;
+  display: flex;
+  flex-direction: column;
+  max-height: 80vh;
+}
+.bm-header {
+  padding: 15px 20px;
+  border-bottom: 1px solid #eee;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.bm-header h3 {
+  margin: 0;
+}
+.bm-list {
+  padding: 15px;
+  overflow-y: auto;
+  flex: 1;
+  list-style: none;
+  margin: 0;
+}
+.bm-item {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  padding: 10px;
+  border-bottom: 1px solid #f1f5f9;
+  cursor: pointer;
+  transition: 0.2s;
+  border-radius: 8px;
+}
+.bm-item:hover {
+  background: #f8fafc;
+}
+.bm-item img {
+  width: 50px;
+  height: 50px;
+  border-radius: 6px;
+  object-fit: cover;
+}
+.bm-item-info h4 {
+  margin: 0 0 5px 0;
+  font-size: 14px;
+  color: #1e293b;
+}
+.bm-item-info p {
+  margin: 0;
+  font-size: 12px;
+  color: #64748b;
+}
+
+/* ========================================= */
+/* BASE & BẢN ĐỒ                             */
+/* ========================================= */
+body {
+  margin: 0;
+  padding: 0;
+  font-family:
+    -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial,
+    sans-serif;
+  overflow: hidden;
+}
+
+#map {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 100%;
+}
+
+/* ========================================= */
+/* GLOBAL LOADING SPINNER (MỚI)              */
+/* ========================================= */
+#global-loader {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(255, 255, 255, 0.9);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  z-index: 9999;
+  transition: opacity 0.3s ease;
+}
+.spinner {
+  width: 40px;
+  height: 40px;
+  border: 4px solid #e2e8f0;
+  border-top: 4px solid #0052cc;
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+  margin-bottom: 15px;
+}
+@keyframes spin {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+/* ========================================= */
+/* MENU LỌC ĐỊA ĐIỂM                         */
+/* ========================================= */
+#filter-menu {
+  position: absolute;
+  top: 15px;
+  left: 15px;
+  z-index: 2;
+  background: white;
+  padding: 10px;
+  border-radius: 8px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.filter-btn {
+  padding: 8px 12px;
+  cursor: pointer;
+  border: 1px solid #ddd;
+  background: #f8f8f8;
+  border-radius: 4px;
+  text-align: left;
+  font-size: 14px;
+  font-weight: 500;
+  transition: all 0.2s ease;
+}
+.filter-btn:hover {
+  background: #e9ecef;
+}
+.filter-btn.active {
+  background: #0052cc;
+  color: white;
+  border-color: #0052cc;
+}
+
+/* ========================================= */
+/* THANH TÌM KIẾM                            */
+/* ========================================= */
+#search-container {
+  position: absolute;
+  top: 15px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 3;
+  width: 90%;
+  max-width: 400px;
+}
+.search-box {
+  position: relative;
+  display: flex;
+  align-items: center;
+  background: white;
+  border-radius: 24px;
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+  overflow: hidden;
+}
+.search-icon {
+  position: absolute;
+  left: 16px;
+  color: #64748b;
+  font-size: 16px;
+}
+#search-input {
+  width: 100%;
+  padding: 14px 16px 14px 40px;
+  border: none;
+  font-size: 15px;
+  outline: none;
+  background: transparent;
+}
+#search-results {
+  list-style: none;
+  margin: 8px 0 0 0;
+  padding: 0;
+  background: white;
+  border-radius: 12px;
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+  max-height: 250px;
+  overflow-y: auto;
+  display: none;
+}
+#search-results li {
+  padding: 12px 16px;
+  cursor: pointer;
+  border-bottom: 1px solid #f1f5f9;
+  font-size: 14px;
+  color: #1e293b;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+#search-results li:hover {
+  background: #f8fafc;
+  color: #0052cc;
+}
+#search-results li:last-child {
+  border-bottom: none;
+}
+
+/* ========================================= */
+/* SIDEBAR (THANH THÔNG TIN BÊN PHẢI)        */
+/* ========================================= */
+.sidebar {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 100%;
+  max-width: 380px;
+  height: 100vh;
+  background: #ffffff;
+  z-index: 10;
+  box-shadow: -4px 0 24px rgba(0, 0, 0, 0.15);
+  display: flex;
+  flex-direction: column;
+  transform: translateX(100%);
+  transition: transform 0.5s cubic-bezier(0.25, 1, 0.5, 1);
+}
+.sidebar.open {
+  transform: translateX(0);
+}
+.close-btn {
+  position: absolute;
+  top: 15px;
+  right: 15px;
+  background: rgba(255, 255, 255, 0.8);
+  border: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  font-size: 24px;
+  line-height: 24px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #333;
+  backdrop-filter: blur(4px);
+  z-index: 11;
+  transition: background 0.2s;
+}
+.close-btn:hover {
+  background: #fff;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+}
+.sb-header {
+  width: 100%;
+  height: 240px;
+  background: #f0f0f0;
+}
+#sb-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.sb-content {
+  padding: 24px;
+  overflow-y: auto;
+}
+#sb-title {
+  margin: 0 0 12px 0;
+  font-size: 22px;
+  color: #1a1a1a;
+}
+.sb-tag {
+  display: inline-block;
+  background: #eef2ff;
+  color: #4f46e5;
+  padding: 4px 12px;
+  border-radius: 16px;
+  font-size: 13px;
+  font-weight: 600;
+  margin-bottom: 20px;
+}
+.sb-divider {
+  height: 1px;
+  background: #eaeaea;
+  margin-bottom: 20px;
+}
+#sb-desc {
+  font-size: 15px;
+  line-height: 1.6;
+  color: #4a4a4a;
+  margin: 0;
+}
+
+/* ========================================= */
+/* KHU VỰC ĐÁNH GIÁ (REVIEWS)                */
+/* ========================================= */
+.reviews-container {
+  max-height: 250px;
+  overflow-y: auto;
+  margin-bottom: 20px;
+  padding-right: 5px;
+}
+.review-item {
+  background: #f8fafc;
+  padding: 12px;
+  border-radius: 8px;
+  margin-bottom: 10px;
+  border: 1px solid #f1f5f9;
+}
+.review-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 6px;
+}
+.reviewer-name {
+  font-weight: 600;
+  color: #1e293b;
+  font-size: 14px;
+}
+.review-stars {
+  color: #f59e0b;
+  font-size: 12px;
+}
+.review-comment {
+  font-size: 14px;
+  color: #475569;
+  margin: 0;
+  line-height: 1.4;
+}
+.review-form {
+  background: #f4f7fe;
+  padding: 15px;
+  border-radius: 10px;
+  border: 1px solid #e2e8f0;
+}
+.review-form h4 {
+  margin: 0 0 12px 0;
+  font-size: 15px;
+  color: #1e293b;
+}
+.form-input-sm {
+  width: 100%;
+  padding: 10px;
+  margin-bottom: 10px;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  font-size: 14px;
+  box-sizing: border-box;
+}
+.form-input-sm:focus {
+  outline: none;
+  border-color: #0052cc;
+}
+.btn-primary-sm {
+  width: 100%;
+  padding: 10px;
+  background: #0052cc;
+  color: white;
+  border: none;
+  border-radius: 6px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: 0.2s;
+}
+.btn-primary-sm:hover {
+  background: #003d99;
+}
+.btn-primary-sm:disabled {
+  background: #94a3b8;
+  cursor: not-allowed;
+}
+
+/* ========================================= */
+/* NÚT LƯU & DANH SÁCH YÊU THÍCH             */
+/* ========================================= */
+.action-buttons {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 20px;
+}
+.btn-directions {
+  flex: 2;
+  margin-bottom: 0 !important;
+  background: #10b981;
+  color: white;
+  border: none;
+  padding: 12px;
+  border-radius: 8px;
+  font-weight: 600;
+  font-size: 14px;
+  cursor: pointer;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  transition: 0.2s;
+  box-shadow: 0 4px 10px rgba(16, 185, 129, 0.3);
+}
+.btn-directions:hover {
+  background: #059669;
+  transform: translateY(-2px);
+}
+.btn-bookmark {
+  flex: 1;
+  background: white;
+  color: #4b5563;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  font-weight: 600;
+  font-size: 14px;
+  cursor: pointer;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  transition: 0.2s;
+}
+.btn-bookmark:hover {
+  background: #f8fafc;
+}
+.btn-bookmark.active {
+  background: #fef3c7;
+  color: #d97706;
+  border-color: #fcd34d;
+}
+
+.bm-modal {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(0, 0, 0, 0.5);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 2000;
+  visibility: hidden;
+  opacity: 0;
+  transition: 0.3s;
+}
+.bm-modal.active {
+  visibility: visible;
+  opacity: 1;
+}
+.bm-content {
+  background: white;
+  width: 90%;
+  max-width: 400px;
+  border-radius: 12px;
+  display: flex;
+  flex-direction: column;
+  max-height: 80vh;
+}
+.bm-header {
+  padding: 15px 20px;
+  border-bottom: 1px solid #eee;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.bm-header h3 {
+  margin: 0;
+}
+.bm-list {
+  padding: 15px;
+  overflow-y: auto;
+  flex: 1;
+  list-style: none;
+  margin: 0;
+}
+.bm-item {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  padding: 10px;
+  border-bottom: 1px solid #f1f5f9;
+  cursor: pointer;
+  transition: 0.2s;
+  border-radius: 8px;
+}
+.bm-item:hover {
+  background: #f8fafc;
+}
+.bm-item img {
+  width: 50px;
+  height: 50px;
+  border-radius: 6px;
+  object-fit: cover;
+}
+.bm-item-info h4 {
+  margin: 0 0 5px 0;
+  font-size: 14px;
+  color: #1e293b;
+}
+.bm-item-info p {
+  margin: 0;
+  font-size: 12px;
+  color: #64748b;
+}

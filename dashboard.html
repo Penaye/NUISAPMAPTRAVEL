@@ -8,13 +8,19 @@
       rel="stylesheet"
       href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
     />
-    <!-- THÊM THƯ VIỆN MAPBOX VÀO DASHBOARD -->
     <link
       href="https://api.mapbox.com/mapbox-gl-js/v3.3.0/mapbox-gl.css"
       rel="stylesheet"
     />
     <script src="https://api.mapbox.com/mapbox-gl-js/v3.3.0/mapbox-gl.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+    <!-- CẤU HÌNH & CÁC MODULE CHỨC NĂNG -->
+    <script src="config.js" defer></script>
+    <script src="dashboardMap.js" defer></script>
+    <script src="dashboardLocations.js" defer></script>
+    <script src="dashboardReviews.js" defer></script>
+    <script src="dashboardUsers.js" defer></script>
     <script src="dashboard.js" defer></script>
   </head>
   <body>
@@ -42,9 +48,19 @@
         </ul>
       </aside>
 
+      <!-- LỚP PHỦ OVERLAY CHO MOBILE -->
+      <div class="sidebar-overlay" id="sidebar-overlay"></div>
+
       <main class="main-content">
         <header class="top-header">
-          <div class="header-left"><h2 id="page-title">Tổng quan</h2></div>
+          <div class="header-left">
+            <!-- NÚT HAMBURGER MENU CHO MOBILE -->
+            <button id="mobile-menu-btn" class="menu-toggle">
+              <i class="fa-solid fa-bars"></i>
+            </button>
+            <h2 id="page-title">Tổng quan</h2>
+          </div>
+
           <div class="header-right">
             <a
               href="main.html"
@@ -66,6 +82,7 @@
         </header>
 
         <div class="content-wrapper">
+          <!-- TỔNG QUAN -->
           <section id="view-overview" class="view-section active">
             <div class="stats-grid">
               <div class="stat-card">
@@ -78,6 +95,7 @@
             </div>
           </section>
 
+          <!-- QUẢN LÝ ĐỊA ĐIỂM -->
           <section id="view-manage-locations" class="view-section">
             <div class="section-header">
               <h3>Danh sách địa điểm</h3>
@@ -96,13 +114,18 @@
                     <th>Hành động</th>
                   </tr>
                 </thead>
-                <tbody>
-                  <!-- Render bằng JS -->
-                </tbody>
+                <tbody></tbody>
               </table>
+              <!-- PHÂN TRANG -->
+              <div class="pagination-controls" id="loc-pagination">
+                <button class="btn btn-outline btn-prev" disabled>Trước</button>
+                <span class="page-info">Trang 1 / 1</span>
+                <button class="btn btn-outline btn-next" disabled>Sau</button>
+              </div>
             </div>
           </section>
 
+          <!-- DUYỆT ĐỊA ĐIỂM PENDING -->
           <section
             id="view-approve-locations"
             class="view-section role-admin-only"
@@ -121,13 +144,18 @@
                     <th>Hành động</th>
                   </tr>
                 </thead>
-                <tbody>
-                  <!-- Render bằng JS -->
-                </tbody>
+                <tbody></tbody>
               </table>
+              <!-- PHÂN TRANG -->
+              <div class="pagination-controls" id="approve-pagination">
+                <button class="btn btn-outline btn-prev" disabled>Trước</button>
+                <span class="page-info">Trang 1 / 1</span>
+                <button class="btn btn-outline btn-next" disabled>Sau</button>
+              </div>
             </div>
           </section>
 
+          <!-- DANH SÁCH ĐÁNH GIÁ -->
           <section id="view-reviews" class="view-section role-manager-only">
             <div class="section-header">
               <h3>Danh sách Đánh giá của khách</h3>
@@ -144,13 +172,18 @@
                     <th>Xóa</th>
                   </tr>
                 </thead>
-                <tbody>
-                  <!-- Render bằng JS -->
-                </tbody>
+                <tbody></tbody>
               </table>
+              <!-- PHÂN TRANG -->
+              <div class="pagination-controls" id="review-pagination">
+                <button class="btn btn-outline btn-prev" disabled>Trước</button>
+                <span class="page-info">Trang 1 / 1</span>
+                <button class="btn btn-outline btn-next" disabled>Sau</button>
+              </div>
             </div>
           </section>
 
+          <!-- QUẢN LÝ TÀI KHOẢN -->
           <section id="view-manage-users" class="view-section role-admin-only">
             <div class="section-header">
               <h3>Quản lý Tài khoản & Phân quyền</h3>
@@ -164,10 +197,14 @@
                     <th>Hành động (Phân quyền)</th>
                   </tr>
                 </thead>
-                <tbody>
-                  <!-- Render bằng JS -->
-                </tbody>
+                <tbody></tbody>
               </table>
+              <!-- PHÂN TRANG -->
+              <div class="pagination-controls" id="user-pagination">
+                <button class="btn btn-outline btn-prev" disabled>Trước</button>
+                <span class="page-info">Trang 1 / 1</span>
+                <button class="btn btn-outline btn-next" disabled>Sau</button>
+              </div>
             </div>
           </section>
         </div>
@@ -177,7 +214,6 @@
     <!-- MODAL THÊM / SỬA ĐỊA ĐIỂM -->
     <div id="location-modal" class="modal">
       <div class="modal-content" style="max-width: 600px">
-        <!-- Mở rộng form một chút -->
         <div class="modal-header">
           <h3 id="modal-title">Thêm Địa Điểm Mới</h3>
           <button
@@ -190,7 +226,6 @@
         </div>
         <div class="modal-body">
           <input type="hidden" id="loc-id" value="" />
-
           <input
             type="text"
             id="loc-name"
@@ -203,8 +238,6 @@
             <option value="2">Quán ăn</option>
             <option value="3">Khách sạn</option>
           </select>
-
-          <!-- BẢN ĐỒ MINI CHỌN TỌA ĐỘ -->
           <label
             style="
               font-size: 14px;
@@ -226,7 +259,6 @@
               margin-bottom: 15px;
             "
           ></div>
-
           <div style="display: flex; gap: 10px">
             <input
               type="number"
@@ -250,12 +282,58 @@
             />
           </div>
 
+          <!-- KHU VỰC UPLOAD ẢNH SUPABASE STORAGE -->
+          <label
+            style="
+              font-size: 14px;
+              font-weight: 600;
+              color: var(--text-dark);
+              margin-bottom: 8px;
+              display: block;
+            "
+          >
+            Ảnh địa điểm:
+          </label>
           <input
-            type="text"
-            id="loc-image"
+            type="file"
+            id="loc-image-file"
             class="form-input"
-            placeholder="Link ảnh (URL)"
+            accept="image/*"
           />
+          <input type="hidden" id="loc-current-image" />
+
+          <div
+            id="image-preview-container"
+            style="display: none; margin-bottom: 15px; position: relative"
+          >
+            <img
+              id="loc-image-preview"
+              src=""
+              style="
+                width: 100%;
+                max-height: 200px;
+                object-fit: cover;
+                border-radius: 6px;
+                border: 1px solid #ccc;
+              "
+            />
+          </div>
+
+          <div
+            id="upload-status"
+            style="
+              font-size: 13px;
+              color: #0052cc;
+              margin-bottom: 10px;
+              display: none;
+              font-weight: 600;
+            "
+          >
+            <i class="fa-solid fa-spinner fa-spin"></i> Đang tải ảnh lên hệ
+            thống...
+          </div>
+          <!-- KẾT THÚC KHU VỰC UPLOAD ẢNH -->
+
           <textarea
             id="loc-desc"
             class="form-input"

@@ -1,9 +1,6 @@
 document.addEventListener("DOMContentLoaded", async () => {
-  const supabaseUrl = "https://whlwyxmergmnnapblurd.supabase.co";
-  // LƯU Ý: DÁN KEY eyJ CỦA BẠN VÀO ĐÂY
-  const supabaseKey =
-    "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6IndobHd5eG1lcmdtbm5hcGJsdXJkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTA4MzUwOTYsImV4cCI6MjEwNjQxMTA5Nn0.NZj5Kvh7vLXJr3G9ofc-3O5G9NDUE88hIzacWZQ8sVA";
-  const supabase = window.supabase.createClient(supabaseUrl, supabaseKey);
+  // Lấy instance Supabase từ config.js
+  const supabase = window.supabaseClient;
 
   // KHI VỪA VÀO, NẾU ĐÃ LOGIN THÌ CHUYỂN THẲNG RA BẢN ĐỒ
   const {

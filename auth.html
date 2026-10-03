@@ -3,9 +3,10 @@
   <head>
     <meta charset="utf-8" />
     <title>Xác thực - Bản đồ Núi Sập</title>
-    <!-- Tái sử dụng CSS từ Dashboard cho đồng bộ -->
     <link rel="stylesheet" href="dashboard.css" />
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <!-- THÊM FILE CONFIG TẠI ĐÂY -->
+    <script src="config.js" defer></script>
     <script src="auth.js" defer></script>
     <style>
       body {
@@ -79,7 +80,6 @@
         <div class="tab" id="tab-register">Đăng ký</div>
       </div>
 
-      <!-- FORM ĐĂNG NHẬP -->
       <div id="form-login" class="form-section active">
         <input
           type="email"
@@ -102,7 +102,6 @@
         </button>
       </div>
 
-      <!-- FORM ĐĂNG KÝ -->
       <div id="form-register" class="form-section">
         <input
           type="text"
