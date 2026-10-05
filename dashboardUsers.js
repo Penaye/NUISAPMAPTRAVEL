@@ -64,14 +64,20 @@ window.DashboardUsers = {
 
     approveTableBody.innerHTML = `<tr><td colspan="10" style="text-align:center; padding:40px;"><i class="fa-solid fa-spinner fa-spin" style="font-size:24px; color:#0052cc; margin-bottom:10px;"></i><br><span style="color:#666; font-size:14px;">Đang tải dữ liệu...</span></td></tr>`;
 
+    // FIX: Chỉ định đích danh foreign key locations_category_id_fkey để tránh lỗi PGRST201
     const { data, error, count } = await supabase
       .from("locations")
-      .select("*, categories(name)", { count: "exact" })
+      .select("*, categories!locations_category_id_fkey(name)", {
+        count: "exact",
+      })
       .eq("status", "pending")
       .order("created_at", { ascending: false })
       .range(from, to);
 
-    if (error) return;
+    if (error) {
+      console.error("Lỗi tải danh sách chờ duyệt:", error);
+      return;
+    }
 
     this.pendingTotalPages = Math.ceil(count / this.itemsPerPage) || 1;
     container.querySelector(".page-info").textContent =
@@ -93,7 +99,7 @@ window.DashboardUsers = {
         <td>#${item.id}</td>
         <td><strong>${item.name}</strong></td>
         <td>${item.categories?.name || "Chưa phân loại"}</td>
-        <td style="font-size: 12px; color: #666;">${item.owner_id.substring(0, 8)}...</td>
+        <td style="font-size: 12px; color: #666;">${item.owner_id ? item.owner_id.substring(0, 8) + "..." : "Ẩn danh"}</td>
         <td>
           <button class="btn btn-primary btn-approve" data-id="${item.id}" style="padding: 4px 10px; font-size: 13px;">Duyệt</button>
           <button class="btn btn-outline btn-reject" data-id="${item.id}" style="padding: 4px 10px; font-size: 13px; color: #ef4444; border-color: #ef4444;">Từ chối</button>
@@ -150,11 +156,14 @@ window.DashboardUsers = {
 
     const { data, error, count } = await supabase
       .from("profiles")
-      .select("id, role", { count: "exact" })
+      .select("id, full_name, role", { count: "exact" })
       .order("created_at", { ascending: false })
       .range(from, to);
 
-    if (error) return;
+    if (error) {
+      console.error("Lỗi tải người dùng:", error);
+      return;
+    }
 
     this.userTotalPages = Math.ceil(count / this.itemsPerPage) || 1;
     container.querySelector(".page-info").textContent =
@@ -172,12 +181,29 @@ window.DashboardUsers = {
 
     data.forEach((user) => {
       const isSelf = user.id === currentUser.id;
+
+      let badgeClass = "pending";
+      let roleDisplay = "User";
+
+      if (user.role === "admin") {
+        badgeClass = "admin";
+        roleDisplay = "Admin";
+      } else if (user.role === "manager") {
+        badgeClass = "active";
+        roleDisplay = "Manager";
+      }
+
       const tr = document.createElement("tr");
       tr.innerHTML = `
-        <td style="font-size: 13px;">${user.id} ${isSelf ? "<strong>(Bạn)</strong>" : ""}</td>
-        <td><span class="status-badge ${user.role === "admin" ? "active" : "pending"}">${user.role === "admin" ? "Admin" : "Manager"}</span></td>
+        <td style="font-size: 13px;">
+          <strong style="font-size: 15px; color: #1e293b;">${user.full_name || "Khách (Chưa cập nhật tên)"}</strong><br/>
+          <span style="color: #64748b; font-size: 11px;">ID: ${user.id}</span>
+          ${isSelf ? " <strong style='color:#0052cc;'>(Bạn)</strong>" : ""}
+        </td>
+        <td><span class="status-badge ${badgeClass}">${roleDisplay}</span></td>
         <td>
-          <select class="form-input role-select" data-id="${user.id}" style="width: auto; padding: 6px; margin-bottom: 0;" ${isSelf ? "disabled" : ""}>
+          <select class="form-input role-select" data-id="${user.id}" data-current="${user.role}" style="width: auto; padding: 6px; margin-bottom: 0;" ${isSelf ? "disabled" : ""}>
+            <option value="user" ${user.role === "user" ? "selected" : ""}>User</option>
             <option value="manager" ${user.role === "manager" ? "selected" : ""}>Manager</option>
             <option value="admin" ${user.role === "admin" ? "selected" : ""}>Admin</option>
           </select>
@@ -190,24 +216,30 @@ window.DashboardUsers = {
     document.querySelectorAll(".role-select").forEach((select) =>
       select.addEventListener("change", async (e) => {
         const userId = e.target.getAttribute("data-id");
+        const currentRole = e.target.getAttribute("data-current");
         const newRole = e.target.value;
-        if (confirm(`Đổi quyền thành ${newRole}?`)) {
-          e.target.disabled = true; // Khóa tạm select trong lúc update
+
+        if (
+          confirm(
+            `Bạn có chắc chắn muốn thay đổi quyền người này thành ${newRole.toUpperCase()}?`,
+          )
+        ) {
+          e.target.disabled = true;
 
           const { error } = await supabase
             .from("profiles")
             .update({ role: newRole })
             .eq("id", userId);
           if (error) {
-            alert("Lỗi khi đổi quyền: " + error.message);
-            e.target.value = newRole === "admin" ? "manager" : "admin";
+            Toast.show("Lỗi khi đổi quyền: " + error.message);
+            e.target.value = currentRole;
             e.target.disabled = false;
           } else {
-            alert("Cập nhật quyền thành công!");
+            Toast.show("Cập nhật quyền thành công!");
             self.loadUsersFromDB();
           }
         } else {
-          e.target.value = newRole === "admin" ? "manager" : "admin";
+          e.target.value = currentRole;
         }
       }),
     );

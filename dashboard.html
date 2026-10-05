@@ -14,14 +14,78 @@
     />
     <script src="https://api.mapbox.com/mapbox-gl-js/v3.3.0/mapbox-gl.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
     <!-- CẤU HÌNH & CÁC MODULE CHỨC NĂNG -->
     <script src="config.js" defer></script>
     <script src="dashboardMap.js" defer></script>
+    <script src="dashboardAnalytics.js" defer></script>
     <script src="dashboardLocations.js" defer></script>
     <script src="dashboardReviews.js" defer></script>
     <script src="dashboardUsers.js" defer></script>
     <script src="dashboard.js" defer></script>
+
+    <!-- Toast & CSS Inline nhỏ gọn -->
+    <link rel="stylesheet" href="toast.css" />
+    <script src="toast.js" defer></script>
+    <style>
+      .charts-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+        gap: 20px;
+        margin-top: 20px;
+      }
+      .chart-card {
+        background: white;
+        padding: 20px;
+        border-radius: 12px;
+        box-shadow: var(--shadow);
+      }
+      .chart-card h4 {
+        margin-bottom: 15px;
+        color: var(--text-dark);
+        font-size: 16px;
+      }
+      .chart-container {
+        position: relative;
+        height: 280px;
+        width: 100%;
+      }
+
+      /* Style mới cho Grid Preview Ảnh */
+      .gallery-preview {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 10px;
+        margin-bottom: 15px;
+      }
+      .gallery-preview img {
+        width: 100%;
+        height: 100px;
+        object-fit: cover;
+        border-radius: 6px;
+        border: 1px solid #ccc;
+      }
+      .gallery-preview .img-wrap {
+        position: relative;
+      }
+      .gallery-preview .remove-img-btn {
+        position: absolute;
+        top: -5px;
+        right: -5px;
+        background: #ef4444;
+        color: white;
+        border: none;
+        border-radius: 50%;
+        width: 20px;
+        height: 20px;
+        font-size: 10px;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+    </style>
   </head>
   <body>
     <div class="dashboard-container">
@@ -48,13 +112,11 @@
         </ul>
       </aside>
 
-      <!-- LỚP PHỦ OVERLAY CHO MOBILE -->
       <div class="sidebar-overlay" id="sidebar-overlay"></div>
 
       <main class="main-content">
         <header class="top-header">
           <div class="header-left">
-            <!-- NÚT HAMBURGER MENU CHO MOBILE -->
             <button id="mobile-menu-btn" class="menu-toggle">
               <i class="fa-solid fa-bars"></i>
             </button>
@@ -82,20 +144,57 @@
         </header>
 
         <div class="content-wrapper">
-          <!-- TỔNG QUAN -->
           <section id="view-overview" class="view-section active">
             <div class="stats-grid">
               <div class="stat-card">
                 <i class="fa-solid fa-map-pin stat-icon"></i>
                 <div class="stat-info">
-                  <h3 id="stat-location-title">Tổng số địa điểm</h3>
+                  <h3>Tổng số địa điểm</h3>
                   <p class="stat-num" id="stat-location-count">0</p>
+                </div>
+              </div>
+              <div class="stat-card">
+                <i
+                  class="fa-solid fa-comments stat-icon"
+                  style="color: #10b981; background: #ecfdf5"
+                ></i>
+                <div class="stat-info">
+                  <h3>Lượt đánh giá</h3>
+                  <p class="stat-num" id="stat-review-count">0</p>
+                </div>
+              </div>
+              <div class="stat-card">
+                <i
+                  class="fa-solid fa-star stat-icon"
+                  style="color: #f59e0b; background: #fffbeb"
+                ></i>
+                <div class="stat-info">
+                  <h3>Đánh giá trung bình</h3>
+                  <p class="stat-num" id="stat-avg-rating">0.0 ⭐</p>
+                </div>
+              </div>
+            </div>
+            <div class="charts-grid">
+              <div class="chart-card">
+                <h4>
+                  <i class="fa-solid fa-chart-pie"></i> Tỉ lệ phân loại địa điểm
+                </h4>
+                <div class="chart-container">
+                  <canvas id="categoryChart"></canvas>
+                </div>
+              </div>
+              <div class="chart-card">
+                <h4>
+                  <i class="fa-solid fa-chart-column"></i> Địa điểm thêm mới gần
+                  đây
+                </h4>
+                <div class="chart-container">
+                  <canvas id="monthlyChart"></canvas>
                 </div>
               </div>
             </div>
           </section>
 
-          <!-- QUẢN LÝ ĐỊA ĐIỂM -->
           <section id="view-manage-locations" class="view-section">
             <div class="section-header">
               <h3>Danh sách địa điểm</h3>
@@ -116,7 +215,6 @@
                 </thead>
                 <tbody></tbody>
               </table>
-              <!-- PHÂN TRANG -->
               <div class="pagination-controls" id="loc-pagination">
                 <button class="btn btn-outline btn-prev" disabled>Trước</button>
                 <span class="page-info">Trang 1 / 1</span>
@@ -125,7 +223,6 @@
             </div>
           </section>
 
-          <!-- DUYỆT ĐỊA ĐIỂM PENDING -->
           <section
             id="view-approve-locations"
             class="view-section role-admin-only"
@@ -146,7 +243,6 @@
                 </thead>
                 <tbody></tbody>
               </table>
-              <!-- PHÂN TRANG -->
               <div class="pagination-controls" id="approve-pagination">
                 <button class="btn btn-outline btn-prev" disabled>Trước</button>
                 <span class="page-info">Trang 1 / 1</span>
@@ -155,7 +251,6 @@
             </div>
           </section>
 
-          <!-- DANH SÁCH ĐÁNH GIÁ -->
           <section id="view-reviews" class="view-section role-manager-only">
             <div class="section-header">
               <h3>Danh sách Đánh giá của khách</h3>
@@ -174,7 +269,6 @@
                 </thead>
                 <tbody></tbody>
               </table>
-              <!-- PHÂN TRANG -->
               <div class="pagination-controls" id="review-pagination">
                 <button class="btn btn-outline btn-prev" disabled>Trước</button>
                 <span class="page-info">Trang 1 / 1</span>
@@ -183,7 +277,6 @@
             </div>
           </section>
 
-          <!-- QUẢN LÝ TÀI KHOẢN -->
           <section id="view-manage-users" class="view-section role-admin-only">
             <div class="section-header">
               <h3>Quản lý Tài khoản & Phân quyền</h3>
@@ -199,7 +292,6 @@
                 </thead>
                 <tbody></tbody>
               </table>
-              <!-- PHÂN TRANG -->
               <div class="pagination-controls" id="user-pagination">
                 <button class="btn btn-outline btn-prev" disabled>Trước</button>
                 <span class="page-info">Trang 1 / 1</span>
@@ -282,7 +374,6 @@
             />
           </div>
 
-          <!-- KHU VỰC UPLOAD ẢNH SUPABASE STORAGE -->
           <label
             style="
               font-size: 14px;
@@ -292,32 +383,19 @@
               display: block;
             "
           >
-            Ảnh địa điểm:
+            Ảnh địa điểm (Chọn nhiều ảnh):
           </label>
+          <!-- THÊM THUỘC TÍNH MULTIPLE -->
           <input
             type="file"
             id="loc-image-file"
             class="form-input"
             accept="image/*"
+            multiple
           />
-          <input type="hidden" id="loc-current-image" />
 
-          <div
-            id="image-preview-container"
-            style="display: none; margin-bottom: 15px; position: relative"
-          >
-            <img
-              id="loc-image-preview"
-              src=""
-              style="
-                width: 100%;
-                max-height: 200px;
-                object-fit: cover;
-                border-radius: 6px;
-                border: 1px solid #ccc;
-              "
-            />
-          </div>
+          <!-- KHUNG PREVIEW DẠNG LƯỚI -->
+          <div id="image-preview-container" class="gallery-preview"></div>
 
           <div
             id="upload-status"
@@ -332,7 +410,6 @@
             <i class="fa-solid fa-spinner fa-spin"></i> Đang tải ảnh lên hệ
             thống...
           </div>
-          <!-- KẾT THÚC KHU VỰC UPLOAD ẢNH -->
 
           <textarea
             id="loc-desc"
