@@ -1,0 +1,16 @@
+# Legacy backup from modular refactoring
+_legacy_backup/
+
+# Environment & secrets
+.env
+.env.*
+
+# Dependencies
+node_modules/
+
+# OS & editor junk
+.DS_Store
+Thumbs.db
+Desktop.ini
+.vscode/
+.idea/

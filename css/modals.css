@@ -1,0 +1,241 @@
+/* ============================================================
+   NUISAP MAP – SHARED MODALS (BOOKMARKS, LEADERBOARD, LOOKUP)
+   File: css/modals.css
+   ============================================================ */
+/* ========================================= */
+/* MODALS (ĐÃ LƯU, XẾP HẠNG, LỊCH TRÌNH)     */
+/* ========================================= */
+.bm-modal {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(0, 0, 0, 0.5);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: var(--z-modal, 800);
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+  transition: 0.28s ease;
+}
+.bm-modal.active {
+  visibility: visible;
+  opacity: 1;
+  pointer-events: auto;
+}
+.bm-content {
+  background: white;
+  width: 90%;
+  max-width: 400px;
+  border-radius: 12px;
+  display: flex;
+  flex-direction: column;
+  max-height: 80vh;
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+}
+.bm-header {
+  padding: 15px 20px;
+  border-bottom: 1px solid #eee;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.bm-header > button {
+  min-width: 44px;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+}
+.bm-header h3 {
+  margin: 0;
+  font-size: 18px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.bm-list {
+  padding: 15px;
+  overflow-y: auto;
+  list-style: none;
+  margin: 0;
+}
+
+/* Thẻ Đã Lưu Vip Pro */
+#bookmarks-list img {
+  display: none !important;
+}
+#bookmarks-list li {
+  padding: 12px 15px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid #f1f5f9;
+  cursor: pointer;
+}
+#bookmarks-list li:hover {
+  background: #f8fafc;
+}
+#bookmarks-list .bm-info {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+#bookmarks-list .bm-name {
+  font-size: 15px;
+  color: #0f172a;
+  margin: 0;
+  font-weight: 700;
+}
+#bookmarks-list .bm-category {
+  display: inline-flex;
+  background: #e0e7ff;
+  color: #4338ca;
+  padding: 4px 10px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 700;
+  margin: 0;
+  text-transform: uppercase;
+}
+#bookmarks-list .remove-bm {
+  background: #fee2e2;
+  color: #ef4444;
+  border: none;
+  border-radius: 8px;
+  width: 32px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: 0.2s;
+}
+#bookmarks-list .remove-bm:hover {
+  background: #f87171;
+  color: white;
+}
+
+/* Bảng xếp hạng */
+.lb-item {
+  display: flex;
+  align-items: center;
+  padding: 12px 15px;
+  border-bottom: 1px solid #f1f5f9;
+}
+.lb-rank {
+  width: 35px;
+  text-align: center;
+  font-weight: 800;
+}
+.lb-rank-1 {
+  color: #fbbf24;
+  font-size: 20px;
+}
+.lb-rank-2 {
+  color: #94a3b8;
+  font-size: 18px;
+}
+.lb-rank-3 {
+  color: #b45309;
+  font-size: 18px;
+}
+.lb-info {
+  flex: 1;
+  margin-left: 10px;
+}
+.lb-name {
+  font-weight: 600;
+  margin: 0;
+  font-size: 14px;
+}
+.lb-score {
+  background: #eef2ff;
+  color: #4f46e5;
+  padding: 5px 12px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+/* Lịch trình & Chips */
+.itinerary-marker {
+  background: #10b981;
+  color: white;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  font-weight: 800;
+  border: 2px solid white;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3);
+  cursor: pointer;
+  z-index: 10;
+}
+.iti-label {
+  font-weight: 700;
+  font-size: 13px;
+  margin: 15px 0 8px;
+  display: block;
+  color: #475569;
+}
+.chip-group {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.chip span {
+  padding: 8px 14px;
+  background: #f1f5f9;
+  color: #64748b;
+  border-radius: 20px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.chip input:checked + span {
+  background: #ecfdf5;
+  color: #059669;
+  border: 1px solid #34d399;
+}
+
+
+/* Giao diện bảng Tra cứu & Thẻ thông tin */
+.lookup-results-box {
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  max-height: 340px;
+  overflow-y: auto;
+  background: #ffffff;
+}
+
+.lookup-item-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 14px;
+  border-bottom: 1px solid #f1f5f9;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+.lookup-item-row:last-child {
+  border-bottom: none;
+}
+.lookup-item-row:hover {
+  background: #eff6ff;
+}
+
+.info-card-block {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 14px;
+  margin-bottom: 12px;
+}
+

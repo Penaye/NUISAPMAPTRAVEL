@@ -2,31 +2,46 @@
 <html lang="vi">
   <head>
     <meta charset="utf-8" />
+    <!-- Khóa khung hình, tự động phóng to chữ cho điện thoại -->
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0"
+    />
     <title>Quản lý - Bản đồ Núi Sập</title>
-    <link rel="stylesheet" href="dashboard.css" />
+    <link rel="stylesheet" href="dashboard.css?v=2" />
     <link
       rel="stylesheet"
       href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
     />
+
+    <!-- SỬ DỤNG MAPLIBRE GL JS (Thay thế Mapbox GL JS) -->
     <link
-      href="https://api.mapbox.com/mapbox-gl-js/v3.3.0/mapbox-gl.css"
+      href="https://unpkg.com/maplibre-gl@3.6.2/dist/maplibre-gl.css"
       rel="stylesheet"
     />
-    <script src="https://api.mapbox.com/mapbox-gl-js/v3.3.0/mapbox-gl.js"></script>
+    <script src="https://unpkg.com/maplibre-gl@3.6.2/dist/maplibre-gl.js"></script>
+
+    <!-- SUPABASE, CHART.JS & QRCODE.JS (Tạo QR Client-side) -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 
     <!-- CẤU HÌNH & CÁC MODULE CHỨC NĂNG -->
-    <script src="config.js" defer></script>
-    <script src="dashboardMap.js" defer></script>
+    <script src="config.js?v=13" defer></script>
+    <script src="auth.js?v=5" defer></script>
+    <script src="phase2_verifier.js" defer></script>
+    <script src="js/admin-qr.js?v=1" defer></script>
+    <script src="dashboardMap.js?v=3" defer></script>
     <script src="dashboardAnalytics.js" defer></script>
-    <script src="dashboardLocations.js" defer></script>
+    <script src="dashboardLocations.js?v=3" defer></script>
     <script src="dashboardReviews.js" defer></script>
     <script src="dashboardUsers.js" defer></script>
-    <script src="dashboard.js" defer></script>
+    <script src="js/admin-specialties.js?v=4" defer></script>
+    <script src="dashboard.js?v=3" defer></script>
 
     <!-- Toast & CSS Inline nhỏ gọn -->
     <link rel="stylesheet" href="toast.css" />
+    <link rel="stylesheet" href="css/specialties.css?v=5" />
     <script src="toast.js" defer></script>
     <style>
       .charts-grid {
@@ -52,7 +67,7 @@
         width: 100%;
       }
 
-      /* Style mới cho Grid Preview Ảnh */
+      /* Style cho Grid Preview Ảnh */
       .gallery-preview {
         display: grid;
         grid-template-columns: repeat(3, 1fr);
@@ -86,6 +101,7 @@
         justify-content: center;
       }
     </style>
+    <link rel="stylesheet" href="theme.css?v=2" />
   </head>
   <body>
     <div class="dashboard-container">
@@ -106,8 +122,14 @@
           <li class="nav-item role-admin-only" data-target="approve-locations">
             <i class="fa-solid fa-check-to-slot"></i> Duyệt địa điểm
           </li>
+          <li class="nav-item role-admin-only" data-target="price-moderation">
+            <i class="fa-solid fa-scale-balanced"></i> Kiểm duyệt & Báo cáo Giá
+          </li>
           <li class="nav-item role-admin-only" data-target="manage-users">
             <i class="fa-solid fa-users"></i> Quản lý tài khoản
+          </li>
+          <li class="nav-item role-admin-only" data-target="manage-specialties">
+            <i class="fa-solid fa-basket-shopping"></i> Quản lý Đặc sản
           </li>
         </ul>
       </aside>
@@ -125,7 +147,7 @@
 
           <div class="header-right">
             <a
-              href="main.html"
+              href="index.html"
               class="btn btn-outline"
               style="margin-right: 15px"
             >
@@ -144,57 +166,96 @@
         </header>
 
         <div class="content-wrapper">
+          <!-- 1. TỔNG QUAN -->
           <section id="view-overview" class="view-section active">
-            <div class="stats-grid">
+            <!-- Bộ lọc thời gian -->
+            <div id="analytics-range-filter" style="display:flex;align-items:center;gap:8px;margin-bottom:18px;flex-wrap:wrap;">
+              <span style="font-size:13px;font-weight:600;color:#64748b;">Thời gian:</span>
+              <button class="btn btn-outline range-btn active" data-range="all" style="padding:5px 14px;font-size:13px;">Tất cả</button>
+              <button class="btn btn-outline range-btn" data-range="30" style="padding:5px 14px;font-size:13px;">30 ngày</button>
+              <button class="btn btn-outline range-btn" data-range="7" style="padding:5px 14px;font-size:13px;">7 ngày</button>
+            </div>
+
+            <!-- Stat cards (6 cards) -->
+            <div class="stats-grid" style="grid-template-columns:repeat(auto-fit,minmax(160px,1fr));">
               <div class="stat-card">
                 <i class="fa-solid fa-map-pin stat-icon"></i>
                 <div class="stat-info">
-                  <h3>Tổng số địa điểm</h3>
+                  <h3>Tổng địa điểm</h3>
                   <p class="stat-num" id="stat-location-count">0</p>
                 </div>
               </div>
               <div class="stat-card">
-                <i
-                  class="fa-solid fa-comments stat-icon"
-                  style="color: #10b981; background: #ecfdf5"
-                ></i>
+                <i class="fa-solid fa-clock stat-icon" style="color:#f59e0b;background:#fffbeb;"></i>
+                <div class="stat-info">
+                  <h3>Chờ duyệt</h3>
+                  <p class="stat-num" id="stat-pending-count" style="color:#f59e0b;">0</p>
+                </div>
+              </div>
+              <div class="stat-card">
+                <i class="fa-solid fa-star stat-icon" style="color:#fbbf24;background:#fefce8;"></i>
+                <div class="stat-info">
+                  <h3>Sponsored</h3>
+                  <p class="stat-num" id="stat-sponsored-count" style="color:#d97706;">0</p>
+                </div>
+              </div>
+              <div class="stat-card">
+                <i class="fa-solid fa-comments stat-icon" style="color:#10b981;background:#ecfdf5;"></i>
                 <div class="stat-info">
                   <h3>Lượt đánh giá</h3>
                   <p class="stat-num" id="stat-review-count">0</p>
                 </div>
               </div>
               <div class="stat-card">
-                <i
-                  class="fa-solid fa-star stat-icon"
-                  style="color: #f59e0b; background: #fffbeb"
-                ></i>
+                <i class="fa-solid fa-bookmark stat-icon" style="color:#8b5cf6;background:#f5f3ff;"></i>
                 <div class="stat-info">
-                  <h3>Đánh giá trung bình</h3>
+                  <h3>Lượt bookmark</h3>
+                  <p class="stat-num" id="stat-bookmark-count">–</p>
+                </div>
+              </div>
+              <div class="stat-card">
+                <i class="fa-solid fa-star stat-icon" style="color:#f59e0b;background:#fffbeb;"></i>
+                <div class="stat-info">
+                  <h3>Đánh giá TB</h3>
                   <p class="stat-num" id="stat-avg-rating">0.0 ⭐</p>
                 </div>
               </div>
             </div>
+
+            <!-- Hàng biểu đồ 1: Phân loại + Theo tháng -->
             <div class="charts-grid">
               <div class="chart-card">
-                <h4>
-                  <i class="fa-solid fa-chart-pie"></i> Tỉ lệ phân loại địa điểm
-                </h4>
+                <h4><i class="fa-solid fa-chart-pie"></i> Tỉ lệ phân loại địa điểm</h4>
                 <div class="chart-container">
                   <canvas id="categoryChart"></canvas>
                 </div>
               </div>
               <div class="chart-card">
-                <h4>
-                  <i class="fa-solid fa-chart-column"></i> Địa điểm thêm mới gần
-                  đây
-                </h4>
+                <h4><i class="fa-solid fa-chart-column"></i> Địa điểm thêm mới gần đây</h4>
                 <div class="chart-container">
                   <canvas id="monthlyChart"></canvas>
                 </div>
               </div>
             </div>
+
+            <!-- Hàng biểu đồ 2: Top địa điểm + Thường vs Sponsored -->
+            <div class="charts-grid" style="margin-top:20px;">
+              <div class="chart-card" style="flex:2;">
+                <h4><i class="fa-solid fa-trophy"></i> Top địa điểm nổi bật (review + bookmark)</h4>
+                <div class="chart-container" style="height:260px;">
+                  <canvas id="topLocChart"></canvas>
+                </div>
+              </div>
+              <div class="chart-card" style="flex:1;">
+                <h4><i class="fa-solid fa-star"></i> Thường vs Sponsored</h4>
+                <div class="chart-container">
+                  <canvas id="sponsoredChart"></canvas>
+                </div>
+              </div>
+            </div>
           </section>
 
+          <!-- 2. QUẢN LÝ ĐỊA ĐIỂM -->
           <section id="view-manage-locations" class="view-section">
             <div class="section-header">
               <h3>Danh sách địa điểm</h3>
@@ -223,13 +284,35 @@
             </div>
           </section>
 
+          <!-- 3. DUYỆT ĐỊA ĐIỂM -->
           <section
             id="view-approve-locations"
             class="view-section role-admin-only"
           >
             <div class="section-header">
-              <h3>Duyệt địa điểm (Đang chờ)</h3>
+              <h3>Duyệt & Quản lý Địa điểm</h3>
             </div>
+
+            <!-- Filter bar -->
+            <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:16px;">
+              <!-- Bộ lọc trạng thái -->
+              <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                <button class="btn btn-outline approve-filter-btn active" data-status="pending"
+                  style="padding:5px 12px;font-size:13px;"><i class="fa-solid fa-clock"></i> Chờ duyệt</button>
+                <button class="btn btn-outline approve-filter-btn" data-status="active"
+                  style="padding:5px 12px;font-size:13px;"><i class="fa-solid fa-check"></i> Đã duyệt</button>
+                <button class="btn btn-outline approve-filter-btn" data-status="sponsored"
+                  style="padding:5px 12px;font-size:13px;color:#d97706;border-color:#fbbf24;">⭐ Sponsored</button>
+              </div>
+              <!-- Tìm kiếm -->
+              <div style="flex:1;min-width:200px;position:relative;">
+                <i class="fa-solid fa-magnifying-glass" style="position:absolute;left:10px;top:50%;transform:translateY(-50%);color:#94a3b8;font-size:13px;"></i>
+                <input id="approve-search" type="search" class="form-input"
+                  placeholder="Tìm theo tên địa điểm..."
+                  style="padding-left:32px;margin-bottom:0;height:36px;font-size:13px;" />
+              </div>
+            </div>
+
             <div class="table-container">
               <table class="data-table" id="approve-table">
                 <thead>
@@ -237,7 +320,8 @@
                     <th>ID</th>
                     <th>Tên địa điểm</th>
                     <th>Phân loại</th>
-                    <th>ID Người đăng</th>
+                    <th>Trạng thái</th>
+                    <th>Owner</th>
                     <th>Hành động</th>
                   </tr>
                 </thead>
@@ -251,6 +335,7 @@
             </div>
           </section>
 
+          <!-- 4. QUẢN LÝ ĐÁNH GIÁ -->
           <section id="view-reviews" class="view-section role-manager-only">
             <div class="section-header">
               <h3>Danh sách Đánh giá của khách</h3>
@@ -277,17 +362,85 @@
             </div>
           </section>
 
+          <!-- 5. KIỂM DUYỆT GIÁ THỰC TRẢ & BÁO CÁO GIÁ SAI (PHASE 2) -->
+          <section
+            id="view-price-moderation"
+            class="view-section role-admin-only"
+          >
+            <div class="section-header">
+              <h3>1. Xác minh Giá thực trả từ Cộng đồng</h3>
+            </div>
+            <div class="table-container" style="margin-bottom: 30px">
+              <table class="data-table" id="community-prices-table">
+                <thead>
+                  <tr>
+                    <th>Địa điểm / Dịch vụ</th>
+                    <th>Giá thực trả</th>
+                    <th>Điều kiện & Ngày</th>
+                    <th>Bằng chứng</th>
+                    <th>Trạng thái</th>
+                    <th>Thao tác duyệt</th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+
+            <div class="section-header">
+              <h3>2. Xử lý Báo cáo Giá sai / Chênh lệch giá</h3>
+            </div>
+            <div class="table-container">
+              <table class="data-table" id="discrepancy-reports-table">
+                <thead>
+                  <tr>
+                    <th>Địa điểm / Dịch vụ</th>
+                    <th>Niêm yết vs Thực thu</th>
+                    <th>Nội dung phản ánh</th>
+                    <th>Bằng chứng</th>
+                    <th>Trạng thái & Phản hồi</th>
+                    <th>Xử lý</th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </section>
+
+          <!-- 6. QUẢN LÝ TÀI KHOẢN -->
           <section id="view-manage-users" class="view-section role-admin-only">
             <div class="section-header">
               <h3>Quản lý Tài khoản & Phân quyền</h3>
             </div>
+
+            <!-- Filter bar -->
+            <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:16px;">
+              <!-- Lọc theo role -->
+              <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                <button class="btn btn-outline user-role-filter-btn active" data-role="all"
+                  style="padding:5px 12px;font-size:13px;">Tất cả</button>
+                <button class="btn btn-outline user-role-filter-btn" data-role="user"
+                  style="padding:5px 12px;font-size:13px;">User</button>
+                <button class="btn btn-outline user-role-filter-btn" data-role="manager"
+                  style="padding:5px 12px;font-size:13px;color:#0052cc;">Manager</button>
+                <button class="btn btn-outline user-role-filter-btn" data-role="admin"
+                  style="padding:5px 12px;font-size:13px;color:#ef4444;">Admin</button>
+              </div>
+              <!-- Tìm kiếm theo tên -->
+              <div style="flex:1;min-width:200px;position:relative;">
+                <i class="fa-solid fa-magnifying-glass" style="position:absolute;left:10px;top:50%;transform:translateY(-50%);color:#94a3b8;font-size:13px;"></i>
+                <input id="user-search" type="search" class="form-input"
+                  placeholder="Tìm theo tên người dùng..."
+                  style="padding-left:32px;margin-bottom:0;height:36px;font-size:13px;" />
+              </div>
+            </div>
+
             <div class="table-container">
               <table class="data-table" id="users-table">
                 <thead>
                   <tr>
-                    <th>ID Tài khoản</th>
-                    <th>Chức vụ hiện tại</th>
-                    <th>Hành động (Phân quyền)</th>
+                    <th>Tài khoản</th>
+                    <th>Chức vụ</th>
+                    <th>Hành động</th>
                   </tr>
                 </thead>
                 <tbody></tbody>
@@ -297,6 +450,99 @@
                 <span class="page-info">Trang 1 / 1</span>
                 <button class="btn btn-outline btn-next" disabled>Sau</button>
               </div>
+            </div>
+          </section>
+
+          <!-- 7. QUẢN LÝ ĐẶC SẢN THOẠI SƠN -->
+          <section id="view-manage-specialties" class="view-section role-admin-only">
+            <div class="section-header" style="flex-wrap: wrap; gap: 12px;">
+              <div>
+                <h3 style="margin: 0 0 4px 0;">Quản lý Đặc sản Thoại Sơn</h3>
+                <p style="margin: 0; font-size: 13px; color: #64748b;">
+                  Quản lý danh sách đặc sản địa phương, gói Ghim nổi bật (Featured Listing) và theo dõi lượt xem / bấm mua.
+                </p>
+              </div>
+              <button type="button" id="btn-add-specialty" class="btn btn-primary" style="padding: 10px 18px; display: inline-flex; align-items: center; gap: 8px;">
+                <i class="fa-solid fa-plus"></i> Thêm Đặc sản
+              </button>
+            </div>
+
+            <!-- 4 Thẻ thống kê Đặc sản -->
+            <div class="stats-grid" style="grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); margin-bottom: 20px;">
+              <div class="stat-card">
+                <i class="fa-solid fa-basket-shopping stat-icon"></i>
+                <div class="stat-info">
+                  <h3>Tổng đặc sản</h3>
+                  <p class="stat-num" id="spec-stat-total">0</p>
+                </div>
+              </div>
+              <div class="stat-card">
+                <i class="fa-solid fa-star stat-icon"></i>
+                <div class="stat-info">
+                  <h3>Đang ghim nổi bật</h3>
+                  <p class="stat-num" id="spec-stat-featured">0</p>
+                </div>
+              </div>
+              <div class="stat-card">
+                <i class="fa-solid fa-eye stat-icon"></i>
+                <div class="stat-info">
+                  <h3>Tổng lượt xem</h3>
+                  <p class="stat-num" id="spec-stat-views">0</p>
+                </div>
+              </div>
+              <div class="stat-card">
+                <i class="fa-solid fa-bag-shopping stat-icon"></i>
+                <div class="stat-info">
+                  <h3>Lượt bấm mua</h3>
+                  <p class="stat-num" id="spec-stat-clicks">0</p>
+                </div>
+              </div>
+            </div>
+
+            <!-- Thanh lọc & Tìm kiếm -->
+            <div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 16px;">
+              <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+                <button type="button" class="btn btn-outline spec-admin-filter-btn active" data-status="all" style="padding: 6px 12px; font-size: 13px;">
+                  Tất cả
+                </button>
+                <button type="button" class="btn btn-outline spec-admin-filter-btn" data-status="featured" style="padding: 6px 12px; font-size: 13px;">
+                  <i class="fa-solid fa-star" style="color: #f59e0b;"></i> Đang ghim
+                </button>
+                <button type="button" class="btn btn-outline spec-admin-filter-btn" data-status="expired" style="padding: 6px 12px; font-size: 13px;">
+                  <i class="fa-solid fa-triangle-exclamation" style="color: #dc2626;"></i> Hết hạn ghim
+                </button>
+                <button type="button" class="btn btn-outline spec-admin-filter-btn" data-status="inactive" style="padding: 6px 12px; font-size: 13px;">
+                  Đang ẩn
+                </button>
+              </div>
+              <div style="flex: 1; min-width: 220px; position: relative;">
+                <i class="fa-solid fa-magnifying-glass" style="position: absolute; left: 11px; top: 50%; transform: translateY(-50%); color: #94a3b8; font-size: 13px;"></i>
+                <input
+                  id="spec-admin-search"
+                  type="search"
+                  class="form-input"
+                  placeholder="Tìm theo tên đặc sản, cơ sở bán, địa chỉ..."
+                  style="padding-left: 34px; margin-bottom: 0; height: 38px; font-size: 13px;"
+                />
+              </div>
+            </div>
+
+            <!-- Bảng danh sách Đặc sản -->
+            <div class="table-container">
+              <table class="data-table" id="specialties-table">
+                <thead>
+                  <tr>
+                    <th style="width: 72px;">Ảnh</th>
+                    <th>Tên & Nhóm</th>
+                    <th>Giá & Cơ sở bán</th>
+                    <th>Ghim nổi bật</th>
+                    <th>Hiển thị</th>
+                    <th>Thống kê</th>
+                    <th style="text-align: center;">Thao tác</th>
+                  </tr>
+                </thead>
+                <tbody id="specialties-table-body"></tbody>
+              </table>
             </div>
           </section>
         </div>
@@ -330,48 +576,89 @@
             <option value="2">Quán ăn</option>
             <option value="3">Khách sạn</option>
           </select>
-          <label
-            style="
-              font-size: 14px;
-              font-weight: 600;
-              color: var(--text-dark);
-              margin-bottom: 8px;
-              display: block;
-            "
-          >
-            Click vào bản đồ để chọn tọa độ (*):
-          </label>
-          <div
-            id="mini-map"
-            style="
-              width: 100%;
-              height: 250px;
-              border-radius: 6px;
-              border: 1px solid #ccc;
-              margin-bottom: 15px;
-            "
-          ></div>
-          <div style="display: flex; gap: 10px">
-            <input
-              type="number"
-              id="loc-lat"
-              class="form-input"
-              placeholder="Vĩ độ (Tự điền)"
-              step="any"
-              required
-              readonly
-              style="background-color: #f1f5f9; cursor: not-allowed"
-            />
-            <input
-              type="number"
-              id="loc-lng"
-              class="form-input"
-              placeholder="Kinh độ (Tự điền)"
-              step="any"
-              required
-              readonly
-              style="background-color: #f1f5f9; cursor: not-allowed"
-            />
+          <!-- BỘ CHỌN TỌA ĐỘ 2 CHẾ ĐỘ CHO ĐỊA ĐIỂM -->
+          <div id="loc-coord-picker" class="coord-picker-card">
+            <div class="coord-picker-header">
+              <span class="coord-picker-label">
+                Vị trí địa điểm <span style="color: #ef4444">*</span>
+              </span>
+              <div class="coord-mode-tabs" role="tablist">
+                <button
+                  type="button"
+                  class="coord-mode-tab active"
+                  data-mode="pin"
+                >
+                  <i class="fa-solid fa-location-dot"></i> Ghim trên bản đồ
+                </button>
+                <button
+                  type="button"
+                  class="coord-mode-tab"
+                  data-mode="coords"
+                >
+                  <i class="fa-solid fa-crosshairs"></i> Định vị bằng tọa độ
+                </button>
+              </div>
+            </div>
+
+            <!-- Chế độ 1: Chọn bằng Pin trên bản đồ -->
+            <div id="loc-map-pane" class="coord-pane">
+              <div class="coord-pane-hint">
+                Bấm vào bản đồ hoặc kéo thả chiếc ghim đỏ đến đúng vị trí địa điểm:
+              </div>
+              <div id="mini-map" class="coord-mini-map"></div>
+            </div>
+
+            <!-- Chế độ 2: Định vị bằng tọa độ số hoặc GPS -->
+            <div id="loc-coords-pane" class="coord-pane" style="display: none;">
+              <div class="coord-gps-bar">
+                <button
+                  type="button"
+                  id="loc-btn-use-gps"
+                  class="coord-gps-btn"
+                >
+                  <i class="fa-solid fa-location-crosshairs"></i> Lấy tọa độ GPS hiện tại
+                </button>
+                <input
+                  type="text"
+                  id="loc-quick-paste-coords"
+                  class="form-input"
+                  style="margin-bottom: 0; flex: 1; min-width: 190px; font-size: 12.5px;"
+                  placeholder="Dán nhanh Google Maps: 10.2626, 105.2677"
+                />
+              </div>
+            </div>
+
+            <!-- Hai ô Vĩ độ & Kinh độ luôn hiển thị rõ ràng và cho phép chỉnh sửa chính xác -->
+            <div class="spec-form-grid-2" style="margin-top: 10px;">
+              <div>
+                <label class="coord-sub-label">Vĩ độ (Lat) *</label>
+                <input
+                  type="text"
+                  inputmode="decimal"
+                  id="loc-lat"
+                  class="form-input"
+                  style="margin-bottom: 0;"
+                  placeholder="VD: 10.262644"
+                  autocomplete="off"
+                />
+              </div>
+              <div>
+                <label class="coord-sub-label">Kinh độ (Lng) *</label>
+                <input
+                  type="text"
+                  inputmode="decimal"
+                  id="loc-lng"
+                  class="form-input"
+                  style="margin-bottom: 0;"
+                  placeholder="VD: 105.267768"
+                  autocomplete="off"
+                />
+              </div>
+            </div>
+
+            <div id="loc-coord-status" class="coord-picked-status">
+              <i class="fa-solid fa-location-crosshairs"></i> Chưa chọn tọa độ địa điểm (*)
+            </div>
           </div>
 
           <label
@@ -385,7 +672,6 @@
           >
             Ảnh địa điểm (Chọn nhiều ảnh):
           </label>
-          <!-- THÊM THUỘC TÍNH MULTIPLE -->
           <input
             type="file"
             id="loc-image-file"
@@ -417,6 +703,46 @@
             placeholder="Mô tả chi tiết..."
             rows="3"
           ></textarea>
+
+          <!-- THÔNG TIN LIÊN HỆ (manager + admin có thể điền) -->
+          <div style="display:flex; gap:10px; margin-top:12px;">
+            <input type="text" id="loc-phone" class="form-input"
+              placeholder="Số điện thoại (tùy chọn)" style="flex:1;" />
+            <input type="text" id="loc-website" class="form-input"
+              placeholder="Website (tùy chọn)" style="flex:1;" />
+          </div>
+
+          <!-- SPONSORED SECTION – chỉ Admin thấy (ẩn qua JS khi init) -->
+          <div id="sponsored-admin-section" class="admin-sponsored-section" style="
+            background: linear-gradient(135deg, #fffbeb, #fef3c7);
+            border: 2px solid #fbbf24;
+            border-radius: 12px;
+            padding: 16px;
+            margin-top: 14px;
+          ">
+            <div style="font-weight:700; color:#92400e; margin-bottom:12px; font-size:14px;">
+              <i class="fa-solid fa-star" style="color:#f59e0b;"></i> Cài đặt Tài trợ (Admin)
+            </div>
+            <div style="display:flex; align-items:center; gap:10px; margin-bottom:12px;">
+              <input type="checkbox" id="loc-is-sponsored" style="width:18px; height:18px; cursor:pointer;" />
+              <label for="loc-is-sponsored" style="font-weight:600; color:#1e293b; cursor:pointer; font-size:14px;">
+                Bật trạng thái Sponsored
+              </label>
+            </div>
+            <div style="margin-bottom:12px;">
+              <label style="font-size:13px; font-weight:600; color:#64748b; display:block; margin-bottom:4px;">
+                Ngày hết hạn Sponsored:
+              </label>
+              <input type="date" id="loc-sponsored-until" class="form-input" style="max-width:220px;" />
+            </div>
+            <div>
+              <label style="font-size:13px; font-weight:600; color:#64748b; display:block; margin-bottom:4px;">
+                Mức ưu tiên hiển thị (0–100):
+              </label>
+              <input type="number" id="loc-sponsored-priority" class="form-input"
+                min="0" max="100" value="0" style="max-width:120px;" />
+            </div>
+          </div>
         </div>
         <div class="modal-footer">
           <button id="cancel-modal-btn" class="btn btn-outline">Hủy</button>
@@ -426,5 +752,699 @@
         </div>
       </div>
     </div>
+
+    <!-- MODAL QUẢN LÝ GIÁ (PRICE TRANSPARENCY - PHASE 1 & 2) -->
+    <div class="modal" id="price-modal">
+      <div class="modal-content" style="max-width: 650px; background: #f8fafc">
+        <!-- HEADER MODAL -->
+        <div
+          class="modal-header"
+          style="
+            background: white;
+            border-bottom: 1px solid #e2e8f0;
+            border-radius: 12px 12px 0 0;
+            padding: 20px 24px;
+          "
+        >
+          <div>
+            <h3
+              id="price-modal-title"
+              style="
+                margin: 0;
+                color: #1e293b;
+                font-size: 20px;
+                display: flex;
+                align-items: center;
+                gap: 8px;
+              "
+            >
+              <i class="fa-solid fa-tags" style="color: #10b981"></i> Quản lý
+              Bảng giá
+            </h3>
+            <p style="margin: 5px 0 0 0; font-size: 13px; color: #64748b">
+              Địa điểm:
+              <strong id="price-loc-name" style="color: #0052cc">...</strong>
+            </p>
+          </div>
+          <button
+            id="close-price-modal-btn"
+            class="btn-icon"
+            style="font-size: 24px; color: #94a3b8"
+          >
+            &times;
+          </button>
+        </div>
+
+        <div class="modal-body" style="padding: 24px">
+          <!-- KHU VỰC THÊM / SỬA GIÁ -->
+          <div
+            style="
+              background: white;
+              padding: 20px;
+              border-radius: 10px;
+              box-shadow: 0 2px 10px rgba(0, 0, 0, 0.03);
+              margin-bottom: 25px;
+              border: 1px solid #e2e8f0;
+            "
+          >
+            <div
+              style="
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                margin-bottom: 15px;
+              "
+            >
+              <h4
+                style="
+                  margin: 0;
+                  font-size: 15px;
+                  color: #1e293b;
+                  display: flex;
+                  align-items: center;
+                  gap: 8px;
+                "
+              >
+                <i class="fa-solid fa-pen-to-square" style="color: #f59e0b"></i>
+                Thêm / Cập nhật dịch vụ
+              </h4>
+              <button
+                id="btn-reset-price-form"
+                class="btn-icon"
+                style="
+                  font-size: 12px;
+                  color: #64748b;
+                  background: #f1f5f9;
+                  padding: 4px 8px;
+                  border-radius: 4px;
+                "
+              >
+                Làm mới form
+              </button>
+            </div>
+
+            <input type="hidden" id="price-item-id" />
+
+            <div
+              style="
+                display: grid;
+                grid-template-columns: 2fr 1fr;
+                gap: 15px;
+                margin-bottom: 15px;
+              "
+            >
+              <div>
+                <label
+                  style="
+                    font-size: 12px;
+                    font-weight: 600;
+                    color: #475569;
+                    margin-bottom: 5px;
+                    display: block;
+                  "
+                  >Tên món / Dịch vụ
+                  <span style="color: #ef4444">*</span></label
+                >
+                <input
+                  type="text"
+                  id="price-item-name"
+                  class="form-input"
+                  style="margin-bottom: 0"
+                  placeholder="VD: Gà đốt lá chúc, Vé vào cổng..."
+                />
+              </div>
+              <div>
+                <label
+                  style="
+                    font-size: 12px;
+                    font-weight: 600;
+                    color: #475569;
+                    margin-bottom: 5px;
+                    display: block;
+                  "
+                  >Đơn vị tính <span style="color: #ef4444">*</span></label
+                >
+                <input
+                  type="text"
+                  id="price-item-unit"
+                  class="form-input"
+                  style="margin-bottom: 0"
+                  placeholder="VD: VNĐ/Con, Vé"
+                />
+              </div>
+            </div>
+
+            <div
+              style="
+                display: grid;
+                grid-template-columns: 1fr 1fr;
+                gap: 15px;
+                margin-bottom: 15px;
+              "
+            >
+              <div>
+                <label
+                  style="
+                    font-size: 12px;
+                    font-weight: 600;
+                    color: #475569;
+                    margin-bottom: 5px;
+                    display: block;
+                  "
+                  >Giá thấp nhất (VNĐ)
+                  <span style="color: #ef4444">*</span></label
+                >
+                <div style="position: relative">
+                  <span
+                    style="
+                      position: absolute;
+                      left: 12px;
+                      top: 50%;
+                      transform: translateY(-50%);
+                      color: #94a3b8;
+                      font-weight: 600;
+                    "
+                    >đ</span
+                  >
+                  <input
+                    type="number"
+                    id="price-item-min"
+                    class="form-input"
+                    style="margin-bottom: 0; padding-left: 30px"
+                    min="0"
+                    placeholder="0"
+                  />
+                </div>
+              </div>
+              <div>
+                <label
+                  style="
+                    font-size: 12px;
+                    font-weight: 600;
+                    color: #475569;
+                    margin-bottom: 5px;
+                    display: block;
+                  "
+                  >Giá cao nhất (VNĐ)</label
+                >
+                <div style="position: relative">
+                  <span
+                    style="
+                      position: absolute;
+                      left: 12px;
+                      top: 50%;
+                      transform: translateY(-50%);
+                      color: #94a3b8;
+                      font-weight: 600;
+                    "
+                    >đ</span
+                  >
+                  <input
+                    type="number"
+                    id="price-item-max"
+                    class="form-input"
+                    style="margin-bottom: 0; padding-left: 30px"
+                    min="0"
+                    placeholder="Bỏ trống nếu giá cố định"
+                  />
+                </div>
+              </div>
+            </div>
+
+            <div style="margin-bottom: 15px">
+              <label
+                style="
+                  font-size: 12px;
+                  font-weight: 600;
+                  color: #475569;
+                  margin-bottom: 5px;
+                  display: block;
+                "
+                >Điều kiện áp dụng <span style="color: #ef4444">*</span></label
+              >
+              <select
+                id="price-item-condition"
+                class="form-input"
+                style="margin-bottom: 0"
+              >
+                <option value="normal">Ngày thường (Tiêu chuẩn)</option>
+                <option value="weekend">Cuối tuần (Thứ 7 / CN)</option>
+                <option value="holiday">Dịp Lễ / Tết</option>
+                <option value="peak_season">Mùa cao điểm</option>
+              </select>
+            </div>
+
+            <div style="text-align: right">
+              <button
+                id="btn-save-price"
+                class="btn btn-primary"
+                style="
+                  padding: 10px 24px;
+                  border-radius: 8px;
+                  box-shadow: 0 4px 12px rgba(0, 82, 204, 0.2);
+                "
+              >
+                <i class="fa-solid fa-floppy-disk"></i> Lưu Giá
+              </button>
+            </div>
+          </div>
+
+          <!-- KHU VỰC DANH SÁCH GIÁ -->
+          <div
+            style="
+              background: white;
+              padding: 20px;
+              border-radius: 10px;
+              box-shadow: 0 2px 10px rgba(0, 0, 0, 0.03);
+              border: 1px solid #e2e8f0;
+            "
+          >
+            <h4
+              style="
+                margin: 0 0 15px 0;
+                font-size: 15px;
+                color: #1e293b;
+                display: flex;
+                align-items: center;
+                gap: 8px;
+              "
+            >
+              <i class="fa-solid fa-list-check" style="color: #3b82f6"></i> Dịch
+              vụ đang áp dụng
+            </h4>
+            <div
+              style="
+                max-height: 220px;
+                overflow-y: auto;
+                border: 1px solid #f1f5f9;
+                border-radius: 8px;
+              "
+            >
+              <table
+                class="data-table"
+                id="prices-table"
+                style="font-size: 13px; width: 100%"
+              >
+                <thead
+                  style="
+                    background: #f8fafc;
+                    position: sticky;
+                    top: 0;
+                    z-index: 1;
+                  "
+                >
+                  <tr>
+                    <th style="padding: 12px">Tên dịch vụ</th>
+                    <th style="padding: 12px">Mức giá</th>
+                    <th style="padding: 12px">Cập nhật</th>
+                    <th style="padding: 12px; text-align: center">Thao tác</th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- MODAL THÊM / SỬA ĐẶC SẢN (ADMIN) -->
+    <div id="specialty-modal" class="modal">
+      <div class="modal-content" style="max-width: 640px; width: calc(100% - 24px);">
+        <div class="modal-header">
+          <h3 id="specialty-modal-title">Thêm Đặc sản mới</h3>
+          <button
+            type="button"
+            id="close-specialty-modal"
+            class="btn-icon"
+            style="font-size: 24px; line-height: 1;"
+            aria-label="Đóng"
+          >
+            &times;
+          </button>
+        </div>
+        <form id="specialty-form" novalidate>
+          <div class="modal-body" style="max-height: 72vh; overflow-y: auto;">
+            <input type="hidden" id="spec-id" value="" />
+
+            <div class="spec-form-grid-2">
+              <div>
+                <label style="font-size: 12.5px; font-weight: 700; color: #334155; display: block; margin-bottom: 5px;">
+                  Tên đặc sản <span style="color: #ef4444;">*</span>
+                </label>
+                <input
+                  type="text"
+                  id="spec-name"
+                  class="form-input"
+                  placeholder="VD: Bánh phồng tôm Thoại Sơn"
+                  required
+                />
+              </div>
+              <div>
+                <label style="font-size: 12.5px; font-weight: 700; color: #334155; display: block; margin-bottom: 5px;">
+                  Phân nhóm <span style="color: #ef4444;">*</span>
+                </label>
+                <select id="spec-category" class="form-input" required>
+                  <option value="qua-bieu">Quà biếu</option>
+                  <option value="an-vat">Ăn vặt</option>
+                  <option value="nong-san">Nông sản</option>
+                  <option value="khac">Khác</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="spec-form-grid-2">
+              <div>
+                <label style="font-size: 12.5px; font-weight: 700; color: #334155; display: block; margin-bottom: 5px;">
+                  Khoảng giá tham khảo <span style="color: #ef4444;">*</span>
+                </label>
+                <input
+                  type="text"
+                  id="spec-price-range"
+                  class="form-input"
+                  placeholder="VD: 85.000đ - 110.000đ / hộp 500g"
+                  required
+                />
+              </div>
+              <div>
+                <label style="font-size: 12.5px; font-weight: 700; color: #334155; display: block; margin-bottom: 5px;">
+                  Tên cơ sở bán <span style="color: #ef4444;">*</span>
+                </label>
+                <input
+                  type="text"
+                  id="spec-seller-name"
+                  class="form-input"
+                  placeholder="VD: Cơ sở Đặc sản Cô Ba Núi Sập"
+                  required
+                />
+              </div>
+            </div>
+
+            <div>
+              <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 5px; flex-wrap: wrap;">
+                <label style="font-size: 12.5px; font-weight: 700; color: #334155;">
+                  Địa chỉ cơ sở <span style="color: #ef4444;">*</span>
+                </label>
+                <button
+                  type="button"
+                  id="spec-btn-fill-address"
+                  class="coord-link-action"
+                  title="Tự động điền tên đường từ vị trí đã ghim/tọa độ"
+                >
+                  <i class="fa-solid fa-wand-magic-sparkles"></i> Lấy địa chỉ từ Pin/Tọa độ
+                </button>
+              </div>
+              <input
+                type="text"
+                id="spec-address"
+                class="form-input"
+                placeholder="VD: Đường Nguyễn Huệ, Thị trấn Núi Sập, Thoại Sơn, An Giang"
+                required
+              />
+            </div>
+
+            <!-- BỘ CHỌN VỊ TRÍ 2 CHẾ ĐỘ CHO ĐẶC SẢN -->
+            <div id="spec-coord-picker" class="coord-picker-card">
+              <div class="coord-picker-header">
+                <span class="coord-picker-label">
+                  Định vị cơ sở bán (Để chỉ đường trên bản đồ)
+                </span>
+                <div class="coord-mode-tabs" role="tablist">
+                  <button
+                    type="button"
+                    class="coord-mode-tab active"
+                    data-mode="pin"
+                  >
+                    <i class="fa-solid fa-location-dot"></i> Ghim trên bản đồ
+                  </button>
+                  <button
+                    type="button"
+                    class="coord-mode-tab"
+                    data-mode="coords"
+                  >
+                    <i class="fa-solid fa-crosshairs"></i> Định vị bằng tọa độ
+                  </button>
+                </div>
+              </div>
+
+              <!-- Chế độ 1: Chọn bằng Pin trên bản đồ -->
+              <div id="spec-map-pane" class="coord-pane">
+                <div class="coord-pane-hint">
+                  Bấm lên bản đồ hoặc kéo thả chiếc ghim cam tới đúng quầy/cơ sở bán (đồng thời tự gợi ý địa chỉ nếu ô địa chỉ đang trống):
+                </div>
+                <div id="spec-mini-map" class="coord-mini-map"></div>
+              </div>
+
+              <!-- Chế độ 2: Định vị chuẩn bằng tọa độ hoặc GPS -->
+              <div id="spec-coords-pane" class="coord-pane" style="display: none;">
+                <div class="coord-gps-bar">
+                  <button
+                    type="button"
+                    id="spec-btn-use-gps"
+                    class="coord-gps-btn"
+                  >
+                    <i class="fa-solid fa-location-crosshairs"></i> Lấy tọa độ GPS hiện tại
+                  </button>
+                  <input
+                    type="text"
+                    id="spec-quick-paste-coords"
+                    class="form-input"
+                    style="margin-bottom: 0; flex: 1; min-width: 190px; font-size: 12.5px;"
+                    placeholder="Dán nhanh Google Maps: 10.2589, 105.2681"
+                  />
+                </div>
+              </div>
+
+              <div class="spec-form-grid-2" style="margin-top: 10px;">
+                <div>
+                  <label class="coord-sub-label">Vĩ độ (Lat)</label>
+                  <input
+                    type="text"
+                    inputmode="decimal"
+                    id="spec-lat"
+                    class="form-input"
+                    style="margin-bottom: 0;"
+                    placeholder="VD: 10.2589"
+                    autocomplete="off"
+                  />
+                </div>
+                <div>
+                  <label class="coord-sub-label">Kinh độ (Lng)</label>
+                  <input
+                    type="text"
+                    inputmode="decimal"
+                    id="spec-lng"
+                    class="form-input"
+                    style="margin-bottom: 0;"
+                    placeholder="VD: 105.2681"
+                    autocomplete="off"
+                  />
+                </div>
+              </div>
+
+              <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 8px; flex-wrap: wrap;">
+                <div id="spec-coord-status" class="coord-picked-status" style="margin-top: 0;">
+                  <i class="fa-solid fa-location-crosshairs"></i> Chưa gắn tọa độ (tùy chọn để chỉ đường trên bản đồ)
+                </div>
+                <button
+                  type="button"
+                  id="spec-btn-clear-coords"
+                  class="coord-clear-btn"
+                >
+                  Xóa tọa độ
+                </button>
+              </div>
+            </div>
+
+            <div>
+              <label style="font-size: 12.5px; font-weight: 700; color: #334155; display: block; margin-bottom: 6px;">
+                Ảnh minh họa đặc sản (Tự động nén WebP &le; 150KB)
+              </label>
+
+              <div class="spec-upload-box">
+                <div class="spec-upload-preview-wrap">
+                  <img
+                    id="spec-image-preview"
+                    class="spec-upload-preview"
+                    alt="Xem trước ảnh đặc sản"
+                    style="display: none;"
+                  />
+                  <div id="spec-upload-placeholder" class="spec-upload-placeholder">
+                    <i class="fa-regular fa-image"></i>
+                    <span>Chưa có ảnh</span>
+                  </div>
+                </div>
+
+                <div class="spec-upload-controls">
+                  <input
+                    type="file"
+                    id="spec-image-file"
+                    accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp"
+                    hidden
+                  />
+                  <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
+                    <label for="spec-image-file" class="spec-upload-btn">
+                      <i class="fa-solid fa-cloud-arrow-up"></i> Chọn ảnh từ máy
+                    </label>
+                    <button
+                      type="button"
+                      id="spec-remove-image-btn"
+                      class="spec-upload-clear-btn"
+                      style="display: none;"
+                    >
+                      <i class="fa-solid fa-trash-can"></i> Xóa ảnh
+                    </button>
+                  </div>
+                  <div id="spec-image-meta" class="spec-upload-meta">
+                    Hỗ trợ JPG, PNG, WebP (gốc &le; 10MB). Tự động tối ưu kích thước trước khi tải lên.
+                  </div>
+                  <div style="margin-top: 8px;">
+                    <input
+                      type="text"
+                      id="spec-image-url"
+                      class="form-input"
+                      style="margin-bottom: 0; font-size: 12.5px; padding: 8px 10px;"
+                      placeholder="Hoặc dán link ảnh ngoài (http:// / https://)..."
+                    />
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <label style="font-size: 12.5px; font-weight: 700; color: #334155; display: block; margin-bottom: 5px;">
+                Link Liên hệ / Mua ngay (http, https, tel:)
+              </label>
+              <input
+                type="text"
+                id="spec-contact-link"
+                class="form-input"
+                placeholder="https://zalo.me/... hoặc tel:0901234567"
+              />
+            </div>
+
+            <div>
+              <label style="font-size: 12.5px; font-weight: 700; color: #334155; display: block; margin-bottom: 5px;">
+                Mô tả chi tiết đặc sản
+              </label>
+              <textarea
+                id="spec-description"
+                class="form-input"
+                rows="3"
+                placeholder="Giới thiệu hương vị, quy cách đóng gói, bảo quản..."
+              ></textarea>
+            </div>
+
+            <!-- Cấu hình gói Ghim nổi bật -->
+            <div style="background: #fffbeb; border: 1px solid #fde68a; border-radius: 12px; padding: 14px; margin-bottom: 14px;">
+              <label style="display: flex; align-items: center; gap: 10px; cursor: pointer; font-weight: 700; color: #92400e; font-size: 14px;">
+                <input type="checkbox" id="spec-is-featured" style="width: 18px; height: 18px; accent-color: #d97706;" />
+                <span><i class="fa-solid fa-star" style="color: #f59e0b;"></i> Kích hoạt gói Ghim nổi bật (Ưu tiên đầu danh sách)</span>
+              </label>
+
+              <div id="spec-featured-until-wrap" style="display: none; margin-top: 12px; padding-top: 12px; border-top: 1px dashed #fcd34d;">
+                <label style="font-size: 12.5px; font-weight: 600; color: #78350f; display: block; margin-bottom: 6px;">
+                  Thời hạn ghim đến (Bỏ trống nếu ghim không thời hạn):
+                </label>
+                <input
+                  type="datetime-local"
+                  id="spec-featured-until"
+                  class="form-input"
+                  style="margin-bottom: 8px; background: #ffffff;"
+                />
+                <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                  <button type="button" class="spec-preset-btn" data-days="7">+7 ngày</button>
+                  <button type="button" class="spec-preset-btn" data-days="30">+30 ngày</button>
+                  <button type="button" class="spec-preset-btn" data-days="0">Không thời hạn</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Trạng thái hiển thị -->
+            <label style="display: flex; align-items: center; gap: 10px; cursor: pointer; font-weight: 600; color: #0f172a; font-size: 13.5px;">
+              <input type="checkbox" id="spec-is-active" checked style="width: 18px; height: 18px; accent-color: #10b981;" />
+              <span>Hiển thị công khai đặc sản này cho du khách</span>
+            </label>
+          </div>
+          <div class="modal-footer">
+            <button type="button" id="cancel-specialty-btn" class="btn btn-outline">
+              Hủy
+            </button>
+            <button type="submit" id="save-specialty-btn" class="btn btn-primary" style="display: inline-flex; align-items: center; gap: 8px;">
+              <i class="fa-solid fa-floppy-disk"></i> Lưu Đặc sản
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- MODAL TẠO MÃ QR IN TẠI QUẦY (ĐỊA ĐIỂM & ĐẶC SẢN) -->
+    <div id="qr-generator-modal" class="modal">
+      <div class="modal-content" style="max-width: 460px; width: calc(100% - 24px);">
+        <div class="modal-header">
+          <h3 id="qr-modal-title" style="display: flex; align-items: center; gap: 8px; font-size: 17px;">
+            <i class="fa-solid fa-qrcode" style="color: #2563eb;"></i> Mã QR In tại quầy
+          </h3>
+          <button
+            type="button"
+            id="close-qr-modal"
+            class="btn-icon"
+            style="font-size: 24px; line-height: 1;"
+            aria-label="Đóng"
+          >
+            &times;
+          </button>
+        </div>
+        <div class="modal-body" style="text-align: center; padding: 20px;">
+          <div style="background: #f1f5f9; padding: 14px; border-radius: 16px; display: inline-block; margin-bottom: 14px;">
+            <canvas
+              id="admin-qr-poster-canvas"
+              width="800"
+              height="1040"
+              style="width: 260px; max-width: 100%; height: auto; border-radius: 12px; box-shadow: 0 8px 24px rgba(15, 23, 42, 0.12); display: block;"
+            ></canvas>
+          </div>
+
+          <div style="text-align: left; margin-bottom: 6px;">
+            <label style="font-size: 12px; font-weight: 700; color: #475569; display: block; margin-bottom: 5px;">
+              Đường dẫn Deep-link chia sẻ trực tiếp:
+            </label>
+            <div style="display: flex; gap: 8px;">
+              <input
+                type="text"
+                id="admin-qr-url-input"
+                class="form-input"
+                readonly
+                style="margin-bottom: 0; font-size: 12.5px; background: #f8fafc; color: #334155;"
+              />
+              <button
+                type="button"
+                id="btn-admin-qr-copy"
+                class="btn btn-outline"
+                style="white-space: nowrap; padding: 0 12px;"
+                title="Sao chép liên kết"
+              >
+                <i class="fa-solid fa-copy"></i> Copy
+              </button>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer" style="justify-content: space-between;">
+          <span style="font-size: 12px; color: #64748b;">
+            <i class="fa-solid fa-print"></i> Chuẩn in sắc nét 800×1040px
+          </span>
+          <button
+            type="button"
+            id="btn-admin-qr-download"
+            class="btn btn-primary"
+            style="display: inline-flex; align-items: center; gap: 8px; padding: 10px 18px;"
+          >
+            <i class="fa-solid fa-download"></i> Tải ảnh PNG
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <script src="motion.js?v=1" defer></script>
   </body>
 </html>

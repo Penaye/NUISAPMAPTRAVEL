@@ -1,0 +1,594 @@
+// ============================================================
+// NUISAP MAP – MAPLIBRE CORE, LAYERS, MOBILE TAP & DATA FETCH
+// File: js/app/map-core.js
+// ============================================================
+import {
+  AppState,
+  DEFAULT_CENTER,
+  regionCoords,
+  lngs,
+  lats,
+} from "./state.js";
+import { removeLoadingScreen } from "./utils.js";
+import { initGeolocation } from "./routing.js";
+import { openLocationSidebar, closeSidebar } from "./location-sidebar.js";
+import { checkGlobalAuth } from "./auth-bookmarks-ui.js";
+
+const ONLINE_MAP_STYLE =
+  "https://basemaps.cartocdn.com/gl/voyager-gl-style/style.json";
+
+// Style nền tối giản dùng khi thiết bị mất mạng hoàn toàn để MapLibre vẫn render được các điểm từ cache
+const OFFLINE_FALLBACK_STYLE = {
+  version: 8,
+  sources: {},
+  layers: [
+    {
+      id: "offline-bg",
+      type: "background",
+      paint: { "background-color": "#eef2f6" },
+    },
+  ],
+};
+
+let usingOfflineMapStyle = false;
+let initialDataBootstrapped = false;
+
+export function initMap() {
+  try {
+    usingOfflineMapStyle = navigator.onLine === false;
+    const mapInstance = new maplibregl.Map({
+      container: "map",
+      style: usingOfflineMapStyle ? OFFLINE_FALLBACK_STYLE : ONLINE_MAP_STYLE,
+      center: DEFAULT_CENTER,
+      zoom: 13,
+      maxZoom: 18.5,
+      clickTolerance: 14, // Cho phép tay chạm rung nhẹ trên điện thoại mà không bị nuốt click
+      maxBounds: [
+        [Math.min(...lngs) - 0.2, Math.min(...lats) - 0.2],
+        [Math.max(...lngs) + 0.2, Math.max(...lats) + 0.2],
+      ],
+    });
+
+    AppState.setMap(mapInstance);
+
+    mapInstance.addControl(new maplibregl.NavigationControl(), "bottom-right");
+    initGeolocation();
+
+    const bootstrapOnce = async () => {
+      if (initialDataBootstrapped) return;
+      initialDataBootstrapped = true;
+      await fetchAndRenderData();
+      addMapLayers();
+      handleInitialLocationDeepLink();
+      if (navigator.onLine !== false) {
+        await checkGlobalAuth();
+      }
+      window.OfflineCache?.syncOnlineOnlyButtons?.(!navigator.onLine);
+      removeLoadingScreen();
+    };
+
+    mapInstance.on("load", bootstrapOnce);
+
+    // Nếu sóng yếu làm treo việc tải style bản đồ CartoDB > 4.5s, chuyển sang nền offline để hiện dữ liệu cache
+    const styleFallbackTimer = setTimeout(() => {
+      if (!initialDataBootstrapped && !usingOfflineMapStyle) {
+        usingOfflineMapStyle = true;
+        mapInstance.setStyle(OFFLINE_FALLBACK_STYLE);
+        mapInstance.once("styledata", bootstrapOnce);
+      }
+    }, 4500);
+
+    mapInstance.on("load", () => clearTimeout(styleFallbackTimer));
+
+    mapInstance.on("error", (e) => {
+      console.warn("MapLibre Error:", e);
+      if (!initialDataBootstrapped && !usingOfflineMapStyle) {
+        usingOfflineMapStyle = true;
+        mapInstance.setStyle(OFFLINE_FALLBACK_STYLE);
+        mapInstance.once("styledata", bootstrapOnce);
+      } else {
+        removeLoadingScreen();
+      }
+    });
+
+    // Tự động làm mới dữ liệu và khôi phục nền bản đồ khi có mạng trở lại
+    window.OfflineCache?.onReconnect?.(async () => {
+      await fetchAndRenderData();
+      if (usingOfflineMapStyle && AppState.currentMapStyle === "streets") {
+        usingOfflineMapStyle = false;
+        mapInstance.setStyle(ONLINE_MAP_STYLE);
+        mapInstance.once("styledata", () => addMapLayers());
+      } else {
+        updateMapSourceData();
+      }
+      await checkGlobalAuth();
+    });
+  } catch (err) {
+    console.error("Lỗi khởi tạo MapLibre:", err);
+    removeLoadingScreen();
+  }
+}
+
+export function addMapLayers() {
+  const map = AppState.map;
+  if (!map) return;
+
+  const maskGeoJSON = {
+    type: "FeatureCollection",
+    features: [
+      {
+        type: "Feature",
+        geometry: {
+          type: "Polygon",
+          coordinates: [
+            [
+              [-180, -85],
+              [180, -85],
+              [180, 85],
+              [-180, 85],
+              [-180, -85],
+            ],
+            regionCoords,
+          ],
+        },
+      },
+    ],
+  };
+
+  const boundaryGeoJSON = {
+    type: "FeatureCollection",
+    features: [
+      {
+        type: "Feature",
+        geometry: { type: "Polygon", coordinates: [regionCoords] },
+      },
+    ],
+  };
+
+  if (!map.getSource("mask-src")) {
+    map.addSource("mask-src", { type: "geojson", data: maskGeoJSON });
+    map.addLayer({
+      id: "mask-layer",
+      type: "fill",
+      source: "mask-src",
+      paint: { "fill-color": "#000000", "fill-opacity": 0.65 },
+    });
+    map.addSource("boundary-src", { type: "geojson", data: boundaryGeoJSON });
+    map.addLayer({
+      id: "boundary-line",
+      type: "line",
+      source: "boundary-src",
+      paint: {
+        "line-color": "#ef4444",
+        "line-width": 3,
+        "line-dasharray": [2, 2],
+      },
+    });
+    map.addSource("route-src", {
+      type: "geojson",
+      data: {
+        type: "Feature",
+        properties: {},
+        geometry: { type: "LineString", coordinates: [] },
+      },
+    });
+    map.addLayer({
+      id: "route-line",
+      type: "line",
+      source: "route-src",
+      layout: { "line-join": "round", "line-cap": "round" },
+      paint: { "line-color": "#0052cc", "line-width": 6, "line-opacity": 0.85 },
+    });
+    map.addSource("Nuisaptravel-src", {
+      type: "geojson",
+      data: {
+        type: "FeatureCollection",
+        features: AppState.currentFilteredLocations,
+      },
+    });
+  }
+
+  if (!map.getLayer("unclustered-point")) {
+    // Vòng ngoài "hào quang" cho điểm Sponsored
+    map.addLayer({
+      id: "sponsored-glow",
+      type: "circle",
+      source: "Nuisaptravel-src",
+      filter: ["==", ["get", "isSponsored"], true],
+      paint: {
+        "circle-color": "rgba(251, 191, 36, 0.25)",
+        "circle-radius": [
+          "case",
+          ["boolean", ["feature-state", "hover"], false],
+          22,
+          16,
+        ],
+        "circle-stroke-width": 0,
+      },
+    });
+
+    // Layer chính: circle markers
+    map.addLayer({
+      id: "unclustered-point",
+      type: "circle",
+      source: "Nuisaptravel-src",
+      paint: {
+        "circle-color": [
+          "case",
+          ["==", ["get", "isSponsored"], true],
+          "#f59e0b",
+          [
+            "match",
+            ["get", "category"],
+            "Du lịch",
+            "#10b981",
+            "Quán ăn",
+            "#f59e0b",
+            "Khách sạn",
+            "#8b5cf6",
+            "#3b82f6",
+          ],
+        ],
+        "circle-radius": [
+          "case",
+          ["boolean", ["feature-state", "hover"], false],
+          ["case", ["==", ["get", "isSponsored"], true], 15, 12],
+          ["case", ["==", ["get", "isSponsored"], true], 11, 8],
+        ],
+        "circle-stroke-width": [
+          "case",
+          ["==", ["get", "isSponsored"], true],
+          3,
+          2,
+        ],
+        "circle-stroke-color": [
+          "case",
+          ["==", ["get", "isSponsored"], true],
+          "#fbbf24",
+          "#ffffff",
+        ],
+      },
+    });
+
+    // Layer nhãn tên & badge (chỉ thêm khi style có hỗ trợ glyphs font)
+    if (!usingOfflineMapStyle) {
+      map.addLayer({
+        id: "unclustered-icon",
+        type: "symbol",
+        source: "Nuisaptravel-src",
+        layout: {
+          "text-field": ["get", "name"],
+          "text-offset": [0, 1],
+          "text-anchor": "top",
+          "text-size": ["case", ["==", ["get", "isSponsored"], true], 14, 13],
+          "symbol-sort-key": ["get", "sponsoredPriority"],
+          "symbol-z-order": "source",
+        },
+        paint: {
+          "text-color": [
+            "case",
+            ["==", ["get", "isSponsored"], true],
+            "#92400e",
+            "#1e293b",
+          ],
+          "text-halo-color": "#ffffff",
+          "text-halo-width": 2,
+        },
+      });
+
+      map.addLayer({
+        id: "sponsored-badge",
+        type: "symbol",
+        source: "Nuisaptravel-src",
+        filter: ["==", ["get", "isSponsored"], true],
+        layout: {
+          "text-field": "⭐",
+          "text-offset": [0.9, -0.9],
+          "text-anchor": "center",
+          "text-size": 14,
+          "symbol-sort-key": ["get", "sponsoredPriority"],
+        },
+      });
+    }
+  }
+
+  let hoveredId = null;
+  if (!window._nuisapMapEventsBound) {
+    window._nuisapMapEventsBound = true;
+    const interactiveLayers = [
+      "unclustered-point",
+      "unclustered-icon",
+      "sponsored-badge",
+      "sponsored-glow",
+    ];
+    let lastClickHandledAt = 0;
+
+    const pickAndOpenFeature = (point) => {
+      const existingLayers = interactiveLayers.filter((id) => map.getLayer(id));
+      if (!existingLayers.length) return false;
+      const isCompact = window.innerWidth <= 768 || "ontouchstart" in window;
+      const pad = isCompact ? 38 : 16;
+      const bbox = [
+        [point.x - pad, point.y - pad],
+        [point.x + pad, point.y + pad],
+      ];
+      const features = map.queryRenderedFeatures(bbox, {
+        layers: existingLayers,
+      });
+      if (!features.length) return false;
+
+      let best = features[0];
+      let bestDist = Infinity;
+      for (const feat of features) {
+        if (!feat.geometry?.coordinates) continue;
+        const p = map.project(feat.geometry.coordinates);
+        const d = Math.hypot(p.x - point.x, p.y - point.y);
+        if (d < bestDist) {
+          bestDist = d;
+          best = feat;
+        }
+      }
+
+      openLocationSidebar(best);
+      map.flyTo({
+        center: best.geometry.coordinates,
+        zoom: Math.max(map.getZoom(), 15.5),
+        padding: window.innerWidth <= 768 ? { bottom: 320 } : { right: 400 },
+        speed: 1.2,
+      });
+      return true;
+    };
+
+    map.on("click", (e) => {
+      if (pickAndOpenFeature(e.point)) {
+        lastClickHandledAt = Date.now();
+      }
+    });
+
+    // Fallback cho điện thoại khi chạm hơi rung (> clickTolerance)
+    const canvas = map.getCanvas();
+    let tapStart = null;
+    canvas.addEventListener(
+      "touchstart",
+      (ev) => {
+        if (ev.touches.length === 1) {
+          const t = ev.touches[0];
+          tapStart = { x: t.clientX, y: t.clientY, time: Date.now() };
+        } else {
+          tapStart = null;
+        }
+      },
+      { passive: true },
+    );
+    canvas.addEventListener(
+      "touchend",
+      (ev) => {
+        if (!tapStart || ev.changedTouches.length !== 1) return;
+        const t = ev.changedTouches[0];
+        const dist = Math.hypot(
+          t.clientX - tapStart.x,
+          t.clientY - tapStart.y,
+        );
+        const elapsed = Date.now() - tapStart.time;
+        tapStart = null;
+        if (dist > 18 || elapsed > 400) return;
+
+        const rect = canvas.getBoundingClientRect();
+        const pt = { x: t.clientX - rect.left, y: t.clientY - rect.top };
+        setTimeout(() => {
+          if (Date.now() - lastClickHandledAt < 120) return;
+          pickAndOpenFeature(pt);
+        }, 50);
+      },
+      { passive: true },
+    );
+
+    map.on("mousemove", "unclustered-point", (e) => {
+      map.getCanvas().style.cursor = "pointer";
+      if (e.features.length > 0) {
+        if (hoveredId !== null) {
+          map.setFeatureState(
+            { source: "Nuisaptravel-src", id: hoveredId },
+            { hover: false },
+          );
+        }
+        hoveredId = e.features[0].id;
+        map.setFeatureState(
+          { source: "Nuisaptravel-src", id: hoveredId },
+          { hover: true },
+        );
+      }
+    });
+
+    map.on("mouseleave", "unclustered-point", () => {
+      map.getCanvas().style.cursor = "";
+      if (hoveredId !== null) {
+        map.setFeatureState(
+          { source: "Nuisaptravel-src", id: hoveredId },
+          { hover: false },
+        );
+      }
+      hoveredId = null;
+    });
+  }
+}
+
+export function updateMapSourceData() {
+  const src = AppState.map?.getSource("Nuisaptravel-src");
+  if (src) {
+    src.setData({
+      type: "FeatureCollection",
+      features: AppState.currentFilteredLocations,
+    });
+  }
+}
+
+function mapRawLocationsToGeoJSON(rawRows) {
+  const now = Date.now();
+  return (rawRows || [])
+    .filter((item) => {
+      const lat = parseFloat(item.lat);
+      const lng = parseFloat(item.lng);
+      return !isNaN(lat) && !isNaN(lng) && isFinite(lat) && isFinite(lng);
+    })
+    .map((item) => {
+      let arrUrls = ["https://placehold.co/600x400/ccc/white?text=No+Image"];
+      if (item.image_urls && item.image_urls.length > 0) {
+        arrUrls = item.image_urls;
+      } else if (item.image_url) {
+        arrUrls = [item.image_url];
+      }
+
+      const isActiveSponsored =
+        item.is_sponsored === true &&
+        (item.sponsored_until === null ||
+          new Date(item.sponsored_until).getTime() > now);
+
+      return {
+        id: item.id,
+        type: "Feature",
+        geometry: { type: "Point", coordinates: [item.lng, item.lat] },
+        properties: {
+          id: item.id,
+          name: item.name,
+          category: item.categories?.name || "Khác",
+          description: item.description,
+          imageUrls: JSON.stringify(arrUrls),
+          isSponsored: isActiveSponsored || false,
+          sponsoredPriority: item.sponsored_priority || 0,
+          phone: item.phone || null,
+          website: item.website || null,
+        },
+      };
+    });
+}
+
+async function fetchLocationsAndPricesFromNetwork() {
+  if (!AppState.supabase) throw new Error("SUPABASE_UNINITIALIZED");
+
+  let data, error;
+  ({ data, error } = await AppState.supabase
+    .from("locations")
+    .select("*, categories!locations_category_id_fkey(name)")
+    .eq("status", "active")
+    .order("sponsored_priority", { ascending: false })
+    .order("id", { ascending: false }));
+
+  if (error) {
+    console.warn(
+      "sponsored_priority chưa tồn tại, dùng query cơ bản:",
+      error.message,
+    );
+    ({ data, error } = await AppState.supabase
+      .from("locations")
+      .select("*, categories!locations_category_id_fkey(name)")
+      .eq("status", "active")
+      .order("id", { ascending: false }));
+  }
+  if (error) throw error;
+
+  const { data: priceData, error: priceErr } = await AppState.supabase
+    .from("price_items")
+    .select("*");
+  if (priceErr) console.warn("Không tải được price_items:", priceErr.message);
+
+  // Chỉ đóng gói các trường công khai, không lưu thông tin nhạy cảm
+  const sanitizedLocations = (data || []).map((row) => ({
+    id: row.id,
+    name: row.name,
+    lat: row.lat,
+    lng: row.lng,
+    description: row.description,
+    image_url: row.image_url,
+    image_urls: row.image_urls,
+    is_sponsored: row.is_sponsored,
+    sponsored_until: row.sponsored_until,
+    sponsored_priority: row.sponsored_priority,
+    phone: row.phone,
+    website: row.website,
+    categories: row.categories ? { name: row.categories.name } : null,
+  }));
+
+  return {
+    rawLocations: sanitizedLocations,
+    priceItems: priceData || [],
+  };
+}
+
+export async function fetchAndRenderData() {
+  try {
+    const bundleResult = window.OfflineCache
+      ? await window.OfflineCache.fetchWithCache(
+          "locations_bundle",
+          fetchLocationsAndPricesFromNetwork,
+        )
+      : { data: await fetchLocationsAndPricesFromNetwork(), fromCache: false };
+
+    const bundle = bundleResult.data || {};
+    const mappedLocations = mapRawLocationsToGeoJSON(bundle.rawLocations || []);
+
+    AppState.setAllLocations(mappedLocations);
+    AppState.currentFilteredLocations = [...mappedLocations];
+    AppState.setAllPriceItemsCache(bundle.priceItems || []);
+  } catch (e) {
+    console.error("Lỗi tải dữ liệu địa điểm:", e);
+  }
+}
+
+export function initBrandReset() {
+  document.getElementById("brand-reset-map")?.addEventListener("click", () => {
+    if (AppState.map) {
+      closeSidebar();
+      AppState.map.flyTo({ center: DEFAULT_CENTER, zoom: 13, speed: 1.2 });
+    }
+  });
+}
+
+// Đọc tham số URL ?loc=<id> khi vào trang và tự động bay tới + mở chi tiết địa điểm
+export function handleInitialLocationDeepLink() {
+  let rawLocId = null;
+  try {
+    const params = new URLSearchParams(window.location.search);
+    if (!params.has("loc")) return;
+    rawLocId = (params.get("loc") || "").trim();
+  } catch (_) {
+    return;
+  }
+
+  if (!rawLocId) {
+    _clearStaleLocParam();
+    window.Toast?.show("Liên kết địa điểm không hợp lệ.", "info");
+    return;
+  }
+
+  const target = (AppState.allLocations || []).find(
+    (loc) =>
+      String(loc.id) === rawLocId ||
+      String(loc.properties?.id) === rawLocId,
+  );
+
+  if (!target || !target.geometry?.coordinates) {
+    _clearStaleLocParam();
+    window.Toast?.show(
+      "Địa điểm này không tồn tại hoặc tạm ngừng hiển thị.",
+      "info",
+    );
+    return;
+  }
+
+  openLocationSidebar(target);
+  AppState.map?.flyTo({
+    center: target.geometry.coordinates,
+    zoom: 16,
+    padding: window.innerWidth <= 768 ? { bottom: 320 } : { right: 400 },
+    speed: 1.2,
+  });
+}
+
+function _clearStaleLocParam() {
+  try {
+    const url = new URL(window.location.href);
+    url.searchParams.delete("loc");
+    window.history.replaceState({}, "", url.pathname + url.search + url.hash);
+  } catch (_) {}
+}

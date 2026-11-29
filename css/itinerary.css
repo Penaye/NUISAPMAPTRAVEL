@@ -1,0 +1,1107 @@
+/* SMART TRIP PLANNER & TIMELINE UI          */
+/* ========================================= */
+.stepper-input-group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.stepper-btn {
+  width: 38px;
+  height: 40px;
+  border-radius: 8px;
+  border: 1px solid #cbd5e1;
+  background: #f8fafc;
+  color: #334155;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s;
+  flex-shrink: 0;
+}
+.stepper-btn:hover {
+  background: #e2e8f0;
+  color: #0052cc;
+}
+
+.budget-preset-bar {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding-bottom: 6px;
+  margin-bottom: 6px;
+  white-space: nowrap;
+}
+.budget-preset-chip {
+  background: #f1f5f9;
+  border: 1px solid #cbd5e1;
+  color: #475569;
+  padding: 5px 10px;
+  border-radius: 16px;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.budget-preset-chip.active,
+.budget-preset-chip:hover {
+  background: #eff6ff;
+  color: #0052cc;
+  border-color: #60a5fa;
+}
+
+.btn-clear-route {
+  background: #fef2f2;
+  color: #dc2626;
+  border: 1px solid #fecaca;
+  border-radius: 8px;
+  padding: 10px 14px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: 0.2s;
+}
+.btn-clear-route:hover {
+  background: #fee2e2;
+}
+
+.smart-timeline-card {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-left: 4px solid #0052cc;
+  border-radius: 8px;
+  margin-bottom: 8px;
+  transition: all 0.2s;
+}
+.smart-timeline-card.unchecked {
+  opacity: 0.5;
+  border-left-color: #94a3b8;
+  background: #f8fafc;
+}
+.smart-timeline-card:hover {
+  border-color: #93c5fd;
+  box-shadow: 0 2px 8px rgba(0, 82, 204, 0.06);
+}
+
+.timeline-slot-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  font-weight: 700;
+  color: #0052cc;
+  background: #eff6ff;
+  padding: 2px 8px;
+  border-radius: 12px;
+  margin-bottom: 3px;
+}
+
+.btn-swap-stop {
+  background: #f1f5f9;
+  border: 1px solid #cbd5e1;
+  color: #334155;
+  border-radius: 6px;
+  padding: 4px 8px;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: 0.2s;
+}
+.btn-swap-stop:hover {
+  background: #e0e7ff;
+  color: #0052cc;
+  border-color: #a5b4fc;
+}
+
+/* ========================================= */
+/* SMART TRIP PLANNER V3 - MODERN CLEAN UI   */
+/* ========================================= */
+.iti-modern-modal {
+  max-width: 620px !important;
+  width: 94% !important;
+  max-height: 90vh !important;
+  border-radius: 18px !important;
+  overflow: hidden;
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 20px 45px rgba(15, 23, 42, 0.18) !important;
+}
+
+.iti-modal-header {
+  background: linear-gradient(to right, #f8fafc, #ffffff);
+  padding: 16px 20px !important;
+  border-bottom: 1px solid #e2e8f0 !important;
+}
+
+.iti-header-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #0052cc, #3b82f6);
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  box-shadow: 0 4px 10px rgba(0, 82, 204, 0.25);
+  flex-shrink: 0;
+}
+
+.iti-close-btn {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: none;
+  background: #f1f5f9;
+  color: #64748b;
+  font-size: 18px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s;
+}
+.iti-close-btn:hover {
+  background: #fee2e2;
+  color: #ef4444;
+}
+
+.iti-modal-body {
+  padding: 18px 20px;
+  overflow-y: auto;
+  scroll-behavior: smooth;
+}
+
+.iti-section {
+  margin-bottom: 14px;
+}
+
+.iti-field-label {
+  display: block;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #334155;
+  margin-bottom: 6px;
+}
+
+/* 1. Lưới 4 cột cho Đối tượng chuyến đi */
+.iti-companion-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+
+.iti-card-radio {
+  cursor: pointer;
+  user-select: none;
+  margin: 0;
+}
+.iti-card-radio input {
+  display: none;
+}
+.iti-card-content {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 9px 6px;
+  background: #f8fafc;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #475569;
+  transition: all 0.2s ease;
+}
+.iti-card-content:hover {
+  background: #f1f5f9;
+  border-color: #cbd5e1;
+}
+.iti-card-radio input:checked + .iti-card-content {
+  background: #ecfdf5;
+  border-color: #10b981;
+  color: #047857;
+  box-shadow: 0 2px 6px rgba(16, 185, 129, 0.15);
+}
+
+/* 2. Lưới 3 cột & 2 cột */
+.iti-grid-3 {
+  display: grid;
+  grid-template-columns: 1.05fr 1.2fr 1.15fr;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.iti-grid-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+/* Hộp tăng giảm số người liền khối (Unified Stepper) */
+.iti-stepper-box {
+  display: flex;
+  align-items: center;
+  height: 40px;
+  background: #f8fafc;
+  border: 1.5px solid #cbd5e1;
+  border-radius: 10px;
+  overflow: hidden;
+  transition: border-color 0.2s;
+}
+.iti-stepper-box:focus-within {
+  border-color: #0052cc;
+  background: #ffffff;
+}
+.iti-step-btn {
+  width: 36px;
+  height: 100%;
+  border: none;
+  background: transparent;
+  color: #334155;
+  font-size: 13px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition:
+    background 0.15s,
+    color 0.15s;
+}
+.iti-step-btn:hover {
+  background: #e2e8f0;
+  color: #0052cc;
+}
+.iti-Step-btn:active {
+  background: #cbd5e1;
+}
+.iti-stepper-box input {
+  flex: 1;
+  width: 100%;
+  height: 100%;
+  border: none;
+  border-left: 1px solid #e2e8f0;
+  border-right: 1px solid #e2e8f0;
+  background: transparent;
+  text-align: center;
+  font-size: 14.5px;
+  font-weight: 700;
+  color: #0f172a;
+  outline: none;
+  -moz-appearance: textfield;
+}
+.iti-stepper-box input::-webkit-outer-spin-button,
+.iti-stepper-box input::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+/* Select Dropdown đồng bộ chiều cao 40px */
+.iti-select {
+  width: 100%;
+  height: 40px;
+  padding: 0 10px;
+  border: 1.5px solid #cbd5e1;
+  border-radius: 10px;
+  background-color: #f8fafc;
+  font-size: 13px;
+  font-weight: 600;
+  color: #1e293b;
+  outline: none;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.iti-select:focus {
+  border-color: #0052cc;
+  background-color: #ffffff;
+  box-shadow: 0 0 0 3px rgba(0, 82, 204, 0.1);
+}
+
+/* 3. Hàng Phương tiện & Loại địa điểm */
+.iti-grid-transport-pref {
+  display: grid;
+  grid-template-columns: 0.92fr 1.28fr;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.iti-pill-group {
+  display: flex;
+  gap: 6px;
+  flex-wrap: nowrap;
+}
+
+.iti-pill {
+  flex: 1;
+  cursor: pointer;
+  user-select: none;
+  margin: 0;
+}
+.iti-pill input {
+  display: none;
+}
+.iti-pill span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 38px;
+  padding: 0 8px;
+  background: #f8fafc;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 10px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #475569;
+  white-space: nowrap;
+  transition: all 0.2s ease;
+}
+.iti-pill span:hover {
+  background: #f1f5f9;
+  border-color: #cbd5e1;
+}
+.iti-pill input:checked + span {
+  background: #ecfdf5;
+  border-color: #10b981;
+  color: #047857;
+  box-shadow: 0 2px 5px rgba(16, 185, 129, 0.12);
+}
+
+/* 4. Khu vực Ngân sách (Lưới 4 cột, không có thanh cuộn ngang) */
+.iti-budget-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+.iti-bookmark-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #0052cc;
+  cursor: pointer;
+  user-select: none;
+}
+.iti-bookmark-toggle input {
+  width: 15px;
+  height: 15px;
+  accent-color: #0052cc;
+  cursor: pointer;
+}
+
+.iti-budget-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.budget-preset-chip {
+  background: #f8fafc;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 7px 6px;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  transition: all 0.2s ease;
+}
+.budget-preset-chip .bp-title {
+  font-size: 12px;
+  font-weight: 700;
+  color: #334155;
+}
+.budget-preset-chip .bp-sub {
+  font-size: 10.5px;
+  color: #64748b;
+}
+.budget-preset-chip:hover {
+  background: #f1f5f9;
+  border-color: #cbd5e1;
+}
+.budget-preset-chip.active {
+  background: #eff6ff;
+  border-color: #3b82f6;
+  box-shadow: 0 2px 6px rgba(59, 130, 246, 0.15);
+}
+.budget-preset-chip.active .bp-title {
+  color: #0052cc;
+}
+.budget-preset-chip.active .bp-sub {
+  color: #2563eb;
+}
+
+.iti-budget-input-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+.iti-budget-input-wrap input {
+  width: 100%;
+  height: 40px;
+  padding: 0 55px 0 14px;
+  border: 1.5px solid #cbd5e1;
+  border-radius: 10px;
+  background: #f8fafc;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #0f172a;
+  outline: none;
+  transition: all 0.2s;
+}
+.iti-budget-input-wrap input:focus {
+  border-color: #0052cc;
+  background: #ffffff;
+  box-shadow: 0 0 0 3px rgba(0, 82, 204, 0.1);
+}
+.iti-currency-tag {
+  position: absolute;
+  right: 12px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #64748b;
+  background: #e2e8f0;
+  padding: 3px 7px;
+  border-radius: 6px;
+  pointer-events: none;
+}
+
+/* 5. Thanh nút hành động chính */
+.iti-action-bar {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.iti-btn-primary,
+.iti-btn-success {
+  flex: 1;
+  height: 44px;
+  border: none;
+  border-radius: 10px;
+  color: #ffffff;
+  font-size: 13.5px;
+  font-weight: 700;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  transition:
+    transform 0.15s ease,
+    box-shadow 0.2s ease;
+}
+.iti-btn-primary {
+  background: linear-gradient(135deg, #0052cc, #2563eb);
+  box-shadow: 0 4px 12px rgba(0, 82, 204, 0.25);
+}
+.iti-btn-success {
+  background: linear-gradient(135deg, #059669, #10b981);
+  box-shadow: 0 4px 12px rgba(5, 150, 105, 0.25);
+}
+.iti-btn-primary:hover,
+.iti-btn-success:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.05);
+}
+.iti-btn-primary:active,
+.iti-btn-success:active {
+  transform: translateY(0);
+}
+
+.btn-clear-route {
+  background: #fef2f2;
+  color: #dc2626;
+  border: 1.5px solid #fecaca;
+  border-radius: 10px;
+  padding: 0 14px;
+  height: 44px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: 0.2s;
+}
+.btn-clear-route:hover {
+  background: #fee2e2;
+}
+
+/* Timeline kết quả */
+.smart-timeline-card {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 12px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-left: 4px solid #0052cc;
+  border-radius: 10px;
+  margin-bottom: 8px;
+  transition: all 0.2s;
+}
+.smart-timeline-card.unchecked {
+  opacity: 0.5;
+  border-left-color: #94a3b8;
+  background: #f8fafc;
+}
+.smart-timeline-card:hover {
+  border-color: #93c5fd;
+  box-shadow: 0 3px 10px rgba(0, 82, 204, 0.08);
+}
+
+.timeline-slot-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  font-weight: 700;
+  color: #0052cc;
+  background: #eff6ff;
+  padding: 2px 8px;
+  border-radius: 12px;
+  margin-bottom: 4px;
+}
+
+.btn-swap-stop {
+  background: #f1f5f9;
+  border: 1px solid #cbd5e1;
+  color: #334155;
+  border-radius: 8px;
+  padding: 6px 10px;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: 0.2s;
+}
+.btn-swap-stop:hover {
+  background: #e0e7ff;
+  color: #0052cc;
+  border-color: #a5b4fc;
+}
+
+/* Responsive trên điện thoại */
+@media (max-width: 640px) {
+  .iti-companion-grid,
+  .iti-budget-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .iti-grid-3,
+  .iti-grid-2,
+  .iti-grid-transport-pref {
+    grid-template-columns: 1fr;
+  }
+  .iti-action-bar {
+    flex-direction: column;
+  }
+  .iti-btn-primary,
+  .iti-btn-success,
+  .btn-clear-route {
+    width: 100%;
+    min-height: 44px;
+  }
+}
+
+/* =============================================================
+   ITINERARY MODULE — itinerary.css  v1.0
+   Styles cho Vertical Timeline, Sticky Budget Bar, Swap Dropdown
+   và Template Chips (window.ItineraryModule)
+   ============================================================= */
+
+/* ── Template Chips ─────────────────────────────────────────── */
+.iti-template-row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 4px;
+}
+
+.iti-template-chip {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 20px;
+  padding: 8px 14px;
+  min-height: 44px;
+  cursor: pointer;
+  font-size: 13px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  transition: background 0.15s, border-color 0.15s;
+  font-family: inherit;
+  color: #1e293b;
+}
+
+.iti-template-chip:hover,
+.iti-template-chip:focus {
+  background: #eff6ff;
+  border-color: #0052cc;
+  outline: none;
+}
+
+.iti-template-chip .tpl-sub {
+  font-size: 10px;
+  color: #64748b;
+}
+
+/* ── Vertical Timeline ──────────────────────────────────────── */
+#iti-timeline-container {
+  margin-top: 12px;
+}
+
+.iti-timeline-card {
+  display: flex;
+  flex-direction: column;
+  position: relative;
+}
+
+.iti-timeline-card.unchecked {
+  opacity: 0.45;
+}
+
+/* Leg connector between two stops */
+.iti-leg-connector {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 0 4px 14px;
+}
+
+.iti-leg-line {
+  flex: 1;
+  height: 2px;
+  background: linear-gradient(90deg, #bfdbfe, #e2e8f0);
+  border-radius: 1px;
+}
+
+.iti-leg-info {
+  font-size: 11px;
+  color: #64748b;
+  white-space: nowrap;
+  display: flex;
+  gap: 4px;
+  align-items: center;
+}
+
+/* Card shell */
+.iti-card-inner {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  transition: box-shadow 0.15s, border-color 0.15s;
+}
+
+.iti-timeline-card:not(.unchecked) .iti-card-inner:hover {
+  box-shadow: 0 2px 10px rgba(0, 82, 204, 0.12);
+  border-color: #bfdbfe;
+}
+
+/* Checkbox dot (step number) */
+.iti-card-check {
+  flex-shrink: 0;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.iti-card-check input[type="checkbox"] {
+  display: none;
+}
+
+.iti-check-dot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: #0052cc;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+  user-select: none;
+  transition: background 0.15s;
+}
+
+.iti-timeline-card.unchecked .iti-check-dot {
+  background: #94a3b8;
+}
+
+/* Card body */
+.iti-card-body {
+  flex: 1;
+  min-width: 0;
+  cursor: pointer;
+}
+
+.iti-card-slot {
+  font-size: 11px;
+  color: #64748b;
+  margin-bottom: 2px;
+}
+
+.iti-card-name {
+  font-size: 14px;
+  font-weight: 600;
+  color: #0f172a;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.iti-card-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 4px;
+  align-items: center;
+}
+
+.iti-cat-pill {
+  font-size: 11px;
+  background: #eff6ff;
+  color: #1d4ed8;
+  border-radius: 20px;
+  padding: 2px 8px;
+}
+
+.iti-cost-pill {
+  font-size: 11px;
+  font-weight: 700;
+  color: #059669;
+}
+
+.iti-cost-pill.no-data {
+  color: #94a3b8;
+}
+
+.iti-updated-label {
+  font-size: 10px;
+  color: #94a3b8;
+}
+
+/* Card action buttons */
+.iti-card-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex-shrink: 0;
+  position: relative;
+}
+
+.iti-swap-btn,
+.iti-fly-btn {
+  background: none;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 4px 8px;
+  font-size: 12px;
+  cursor: pointer;
+  color: #475569;
+  white-space: nowrap;
+  font-family: inherit;
+  transition: background 0.12s, color 0.12s;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.iti-swap-btn:hover,
+.iti-swap-btn:focus {
+  background: #f1f5f9;
+  outline: none;
+}
+
+.iti-fly-btn {
+  color: #0052cc;
+}
+
+.iti-fly-btn:hover,
+.iti-fly-btn:focus {
+  background: #eff6ff;
+  outline: none;
+}
+
+/* ── Swap Dropdown ──────────────────────────────────────────── */
+.iti-swap-dropdown {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 4px);
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.14);
+  z-index: calc(var(--z-modal, 800) + 10);
+  min-width: 210px;
+  overflow: hidden;
+  animation: iti-dropdown-in 0.15s ease;
+}
+
+@keyframes iti-dropdown-in {
+  from { opacity: 0; transform: translateY(-6px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.iti-swap-title {
+  padding: 8px 12px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #475569;
+  border-bottom: 1px solid #f1f5f9;
+}
+
+.iti-swap-option {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+  padding: 8px 12px;
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-size: 13px;
+  gap: 8px;
+  font-family: inherit;
+  color: #1e293b;
+  transition: background 0.1s;
+  text-align: left;
+}
+
+.iti-swap-option:hover {
+  background: #f8fafc;
+}
+
+.iti-swap-name {
+  flex: 1;
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.iti-swap-dist {
+  font-size: 11px;
+  color: #64748b;
+  flex-shrink: 0;
+}
+
+/* ── Sticky Budget Bar ──────────────────────────────────────── */
+#iti-sticky-bar {
+  position: sticky;
+  bottom: -18px;
+  left: 0;
+  right: 0;
+  background: linear-gradient(135deg, #0052cc, #1a74e8);
+  color: #fff;
+  padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0px));
+  display: none;
+  align-items: center;
+  gap: 12px;
+  border-radius: 14px;
+  z-index: 100;
+  margin-top: 14px;
+  box-shadow: 0 -4px 20px rgba(0, 82, 204, 0.24);
+}
+
+#iti-sticky-bar.visible {
+  display: flex;
+}
+
+.iti-sticky-label {
+  font-size: 12px;
+  opacity: 0.85;
+  white-space: nowrap;
+}
+
+#iti-sticky-total {
+  font-size: 15px;
+  font-weight: 700;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#iti-sticky-count {
+  font-size: 12px;
+  opacity: 0.85;
+}
+
+/* Tier buttons inside sticky bar */
+.iti-tier-btn {
+  background: rgba(255, 255, 255, 0.15);
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  border-radius: 20px;
+  color: #fff;
+  padding: 3px 10px;
+  font-size: 12px;
+  cursor: pointer;
+  font-family: inherit;
+  white-space: nowrap;
+  transition: background 0.15s;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.iti-tier-btn.active {
+  background: #fff;
+  color: #0052cc;
+  font-weight: 700;
+}
+
+.iti-tier-btn:hover:not(.active) {
+  background: rgba(255, 255, 255, 0.28);
+}
+
+/* ── Action mini buttons (xem tuyến, chỉ đường, tối ưu…) ───── */
+.iti-action-mini-btn {
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 6px 12px;
+  font-size: 12px;
+  cursor: pointer;
+  color: #475569;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: inherit;
+  transition: background 0.12s, border-color 0.12s;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.iti-action-mini-btn:hover,
+.iti-action-mini-btn:focus {
+  background: #f1f5f9;
+  outline: none;
+}
+
+.iti-action-mini-btn.success {
+  color: #059669;
+  border-color: #059669;
+}
+
+.iti-action-mini-btn.success:hover {
+  background: #f0fdf4;
+}
+
+/* row of action buttons below timeline */
+.iti-actions-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+  padding-bottom: 4px;
+}
+
+/* ── Budget check indicator ─────────────────────────────────── */
+.budget-budget-check {
+  font-size: 12px;
+  font-weight: 700;
+  margin-top: 4px;
+}
+
+.budget-budget-check.ok {
+  color: #15803d;
+}
+
+.budget-budget-check.over {
+  color: #b91c1c;
+}
+
+/* ── Empty state ─────────────────────────────────────────────── */
+.iti-empty-state {
+  text-align: center;
+  padding: 24px 16px;
+  color: #64748b;
+  font-size: 13px;
+}
+
+.iti-empty-state .iti-empty-icon {
+  font-size: 36px;
+  margin-bottom: 8px;
+}
+
+/* ── Mobile overrides ───────────────────────────────────────── */
+@media (max-width: 768px) {
+  .iti-card-actions {
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .iti-swap-btn,
+  .iti-fly-btn {
+    min-height: 40px;
+    padding: 6px 12px;
+    display: inline-flex;
+    align-items: center;
+  }
+
+  .iti-swap-option {
+    min-height: 44px;
+    padding: 10px 14px;
+  }
+
+  .iti-tier-btn {
+    min-height: 36px;
+    padding: 6px 12px;
+  }
+
+  .iti-action-mini-btn {
+    min-height: 42px;
+    padding: 8px 13px;
+  }
+
+  #iti-sticky-bar {
+    bottom: -18px;
+    border-radius: 12px;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  #iti-sticky-total {
+    width: 100%;
+    font-size: 14px;
+  }
+
+  .iti-template-row {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding-bottom: 6px;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+
+  .iti-template-row::-webkit-scrollbar {
+    display: none;
+  }
+
+  .iti-template-chip {
+    flex-shrink: 0;
+  }
+
+  .iti-actions-row {
+    gap: 6px;
+  }
+}

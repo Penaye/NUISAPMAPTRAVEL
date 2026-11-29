@@ -1,0 +1,111 @@
+/* ============================================================
+   NUISAP MAP – MOBILE RESPONSIVE OVERRIDES (BOTTOM SHEET & APP BAR)
+   File: css/map-responsive.css
+   ============================================================ */
+/* ========================================= */
+/* MOBILE RESPONSIVE (SMARTPHONE)            */
+/* ========================================= */
+@media (max-width: 768px) {
+  .top-control-group {
+    width: calc(100% - 24px);
+    left: 12px;
+  }
+  .filter-dropdown {
+    left: auto;
+    right: 0;
+    width: min(220px, calc(100vw - 24px));
+  }
+
+  /* Biến Sidebar thành Bottom Sheet gọn gàng — không che 100% bản đồ */
+  .sidebar {
+    top: auto;
+    bottom: 0;
+    max-width: 100%;
+    height: 78vh;
+    height: 78dvh;
+    max-height: 86dvh;
+    border-radius: 22px 22px 0 0;
+    transform: translateY(100%);
+    transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .sidebar.peek {
+    transform: translateY(55%);
+  }
+  .sidebar.open {
+    transform: translateY(0);
+  }
+  .drag-handle {
+    display: block;
+    order: -1;
+    margin: 10px auto 6px;
+    flex-shrink: 0;
+  }
+  .gallery-header {
+    margin-top: 0;
+    height: auto;
+    aspect-ratio: 16 / 9;
+    min-height: 175px;
+    max-height: 210px;
+  }
+  .sb-content {
+    padding: 18px 18px calc(32px + env(safe-area-inset-bottom, 16px));
+  }
+
+  .maplibregl-ctrl-bottom-left,
+  .maplibregl-ctrl-bottom-right {
+    bottom: calc(74px + env(safe-area-inset-bottom, 0px)) !important;
+    z-index: var(--z-map-controls, 10);
+  }
+
+  /* NAVBAR ĐÁY KIỂU APP */
+  #auth-section.admin-access-btn {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    transform: none;
+    width: 100%;
+    white-space: normal;
+    background: rgba(255, 255, 255, 0.96);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border-radius: 20px 20px 0 0;
+    box-shadow: 0 -4px 20px rgba(15, 23, 42, 0.09);
+    border-top: 1px solid rgba(15, 23, 42, 0.06);
+    padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 8px));
+    display: flex;
+    justify-content: space-around;
+    align-items: center;
+    gap: 4px;
+    z-index: var(--z-bottom-nav, 400);
+  }
+  #auth-section .separator {
+    display: none;
+  }
+  #auth-section a,
+  #auth-section span:not(.separator) {
+    flex-direction: column;
+    justify-content: center;
+    text-align: center;
+    font-size: 10.5px;
+    line-height: 1.2;
+    color: #475569;
+    flex: 1;
+    min-height: 46px;
+    padding: 4px 2px;
+    gap: 3px;
+    border-radius: 12px;
+    text-transform: none;
+    font-weight: 600;
+  }
+  #auth-section i {
+    font-size: 18px;
+    margin-bottom: 1px;
+  }
+}
+
+@media (max-width: 768px) {
+  .top-control-group {
+    top: 64px !important;
+  }
+}

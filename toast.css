@@ -1,52 +1,286 @@
+/* ============================================================
+   NUISAP MAP – TOAST NOTIFICATION SYSTEM v2
+   Vanilla CSS – Không dùng thư viện ngoài
+   ============================================================ */
+
+/* ---- Container (stack từ dưới lên trên Desktop, top-center trên Mobile) ---- */
 #toast-container {
   position: fixed;
-  bottom: 20px;
+  bottom: 24px;
   left: 50%;
   transform: translateX(-50%);
-  z-index: 9999;
+  z-index: var(--z-toast, 1000);
   display: flex;
-  flex-direction: column;
-  gap: 10px;
-  pointer-events: none;
-}
-
-.toast {
-  background: #333;
-  color: white;
-  padding: 12px 24px;
-  border-radius: 8px;
-  font-size: 14px;
-  font-weight: 500;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
-  display: flex;
+  flex-direction: column-reverse; /* Toast mới nhất nằm dưới cùng */
   align-items: center;
   gap: 10px;
-  opacity: 0;
-  transform: translateY(20px);
-  animation:
-    toastFadeIn 0.3s forwards,
-    toastFadeOut 0.3s forwards 3s;
+  pointer-events: none; /* Container không chặn click bên dưới */
+  width: max-content;
+  max-width: min(92vw, 420px);
 }
 
-.toast.success {
-  background: #10b981;
-}
-.toast.error {
-  background: #ef4444;
-}
-.toast.info {
-  background: #0052cc;
-}
-
-@keyframes toastFadeIn {
-  to {
-    opacity: 1;
-    transform: translateY(0);
+/* ---- Mobile: hiển thị top-center (dưới header) không che FAB hay bottom-nav ---- */
+@media (max-width: 768px) {
+  #toast-container {
+    top: calc(var(--navbar-h-mobile, 52px) + 10px + env(safe-area-inset-top, 0px));
+    bottom: auto;
+    flex-direction: column;
+    width: calc(100vw - 24px);
+    max-width: 400px;
+  }
+  body:has(.bm-modal.active) #toast-container {
+    top: calc(8px + env(safe-area-inset-top, 0px));
+  }
+  #toast-container .toast-item {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    padding: 10px 14px 15px 14px;
   }
 }
-@keyframes toastFadeOut {
+
+/* ---- Toast item cơ bản ---- */
+.toast-item {
+  pointer-events: all; /* Cho phép click nút đóng */
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px 16px 20px 16px; /* padding-bottom để lộ progress bar */
+  border-radius: 12px;
+  font-size: 14px;
+  font-weight: 500;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  line-height: 1.4;
+  box-shadow:
+    0 8px 24px rgba(0, 0, 0, 0.18),
+    0 2px 8px rgba(0, 0, 0, 0.1);
+  overflow: hidden;
+  min-width: 260px;
+  max-width: min(90vw, 400px);
+  color: #fff;
+  /* Slide up khi vào */
+  animation: toastSlideIn 0.32s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+  will-change: transform, opacity;
+}
+
+/* Trạng thái đang thoát (thêm bằng JS) */
+.toast-item.toast-leaving {
+  animation: toastSlideOut 0.28s ease-in forwards;
+}
+
+/* ---- Màu sắc theo type ---- */
+.toast-item.success { background: linear-gradient(135deg, #059669, #10b981); }
+.toast-item.error   { background: linear-gradient(135deg, #dc2626, #ef4444); }
+.toast-item.warning { background: linear-gradient(135deg, #d97706, #f59e0b); color: #1a1a1a; }
+.toast-item.info    { background: linear-gradient(135deg, #0041a8, #0052cc); }
+
+/* ---- Icon ---- */
+.toast-icon {
+  font-size: 20px;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+/* ---- Nội dung ---- */
+.toast-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.toast-title {
+  font-weight: 700;
+  font-size: 13px;
+  opacity: 0.85;
+  letter-spacing: 0.3px;
+  text-transform: uppercase;
+}
+
+.toast-message {
+  font-size: 14px;
+  font-weight: 500;
+  word-break: break-word;
+}
+
+/* ---- Nút đóng ---- */
+.toast-close {
+  background: none;
+  border: none;
+  color: rgba(255, 255, 255, 0.85);
+  cursor: pointer;
+  font-size: 16px;
+  min-width: 32px;
+  min-height: 32px;
+  padding: 4px;
+  line-height: 1;
+  flex-shrink: 0;
+  border-radius: 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: color 0.15s, background 0.15s;
+  margin-top: -4px;
+  margin-right: -4px;
+}
+
+.toast-item.warning .toast-close {
+  color: rgba(0, 0, 0, 0.5);
+}
+
+.toast-close:hover {
+  background: rgba(255, 255, 255, 0.2);
+  color: #fff;
+}
+
+.toast-item.warning .toast-close:hover {
+  background: rgba(0, 0, 0, 0.1);
+  color: #000;
+}
+
+/* ---- Progress bar (đếm ngược) ---- */
+.toast-progress {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  height: 4px;
+  border-radius: 0 0 12px 12px;
+  background: rgba(255, 255, 255, 0.5);
+  /* Width được set bằng JS qua transition */
+  width: 100%;
+  transition: width linear;
+  transform-origin: left;
+}
+
+.toast-item.warning .toast-progress {
+  background: rgba(0, 0, 0, 0.25);
+}
+
+/* ---- Keyframes ---- */
+@keyframes toastSlideIn {
+  from {
+    opacity: 0;
+    transform: translateY(20px) scale(0.92);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes toastSlideOut {
+  from {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
   to {
     opacity: 0;
-    transform: translateY(-20px);
+    transform: translateY(10px) scale(0.94);
+  }
+}
+
+/* ============================================================
+   CUSTOM CONFIRM MODAL (thay window.confirm)
+   ============================================================ */
+.custom-confirm-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.6);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  z-index: var(--z-confirm, 1100);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  opacity: 0;
+  animation: overlayFadeIn 0.2s forwards;
+}
+
+.custom-confirm-box {
+  background: #ffffff;
+  border-radius: 20px;
+  padding: 32px 24px 24px;
+  width: 90%;
+  max-width: 340px;
+  text-align: center;
+  box-shadow:
+    0 24px 48px rgba(0, 0, 0, 0.14),
+    0 8px 16px rgba(0, 0, 0, 0.08);
+  transform: scale(0.92) translateY(10px);
+  animation: boxPopIn 0.25s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+}
+
+.custom-confirm-actions {
+  display: flex;
+  gap: 12px;
+  margin-top: 24px;
+}
+
+.custom-confirm-actions button {
+  flex: 1;
+  padding: 13px 12px;
+  border-radius: 12px;
+  border: none;
+  font-weight: 600;
+  font-size: 14px;
+  font-family: inherit;
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+
+.custom-confirm-actions .btn-cancel {
+  background: #f1f5f9;
+  color: #64748b;
+}
+.custom-confirm-actions .btn-cancel:hover {
+  background: #e2e8f0;
+  color: #475569;
+}
+
+.custom-confirm-actions .btn-confirm {
+  color: #fff;
+}
+.custom-confirm-actions .btn-confirm:hover {
+  filter: brightness(0.88);
+  transform: translateY(-1px);
+}
+.custom-confirm-actions .btn-confirm:active {
+  transform: translateY(0);
+}
+
+/* ============================================================
+   CUSTOM PROMPT MODAL (thay window.prompt)
+   ============================================================ */
+.custom-prompt-textarea {
+  width: 100%;
+  min-height: 90px;
+  padding: 10px 12px;
+  border: 2px solid #e2e8f0;
+  border-radius: 10px;
+  font-size: 13px;
+  font-family: inherit;
+  resize: vertical;
+  box-sizing: border-box;
+  margin-top: 14px;
+  color: #1e293b;
+  transition: border-color 0.2s;
+  outline: none;
+}
+.custom-prompt-textarea:focus {
+  border-color: #0052cc;
+}
+
+/* ============================================================
+   ALERT MODAL (thay window.alert)
+   ============================================================ */
+
+@keyframes overlayFadeIn {
+  to { opacity: 1; }
+}
+
+@keyframes boxPopIn {
+  to {
+    transform: scale(1) translateY(0);
   }
 }

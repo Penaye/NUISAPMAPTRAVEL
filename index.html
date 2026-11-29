@@ -1,0 +1,1080 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"
+    />
+    <meta
+      http-equiv="Cache-Control"
+      content="no-cache, no-store, must-revalidate"
+    />
+    <title>Bản đồ Du lịch Núi Sập</title>
+
+    <!-- 1. THƯ VIỆN FONT & MAPLIBRE -->
+    <link
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
+      rel="stylesheet"
+    />
+    <link
+      href="https://unpkg.com/maplibre-gl@3.6.2/dist/maplibre-gl.css"
+      rel="stylesheet"
+    />
+    <script src="https://unpkg.com/maplibre-gl@3.6.2/dist/maplibre-gl.js"></script>
+
+    <!-- 2. SUPABASE & TOAST -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <link rel="stylesheet" href="toast.css?v=2" />
+    <script src="toast.js"></script>
+
+    <!-- 3. CSS GIAO DIỆN CHÍNH & CHATBOT (MODULAR) -->
+    <link rel="stylesheet" href="css/tokens-base.css?v=2" />
+    <link rel="stylesheet" href="css/map-controls.css?v=1" />
+    <link rel="stylesheet" href="css/sidebar-reviews.css?v=2" />
+    <link rel="stylesheet" href="css/modals.css?v=1" />
+    <link rel="stylesheet" href="css/map-responsive.css?v=1" />
+    <link rel="stylesheet" href="chatbot/chatbot.css?v=15" />
+    <link rel="stylesheet" href="css/itinerary.css?v=3" />
+    <link rel="stylesheet" href="theme.css?v=3" />
+  </head>
+  <body>
+    <!-- LOADER -->
+    <div id="global-loader">
+      <div class="spinner"></div>
+      <div style="font-weight: 600; color: #1e293b">Đang tải dữ liệu...</div>
+    </div>
+
+    <!-- THANH CÔNG CỤ PHÍA TRÊN (TOP NAVBAR) -->
+    <header class="site-navbar">
+      <div class="site-brand" id="brand-reset-map" title="Về trung tâm bản đồ">
+        <div class="brand-logo-icon">
+          <i class="fa-solid fa-map-location-dot"></i>
+        </div>
+        <div class="brand-text">
+          <span class="brand-title">Du lịch Núi Sập</span>
+          <span class="brand-subtitle">Cổng thông tin & Minh bạch giá</span>
+        </div>
+      </div>
+
+      <nav class="site-nav-links">
+        <a
+          href="index.html"
+          class="nav-link-btn active"
+          id="nav-btn-map"
+          aria-current="page"
+          style="text-decoration: none"
+          title="Bản đồ Du lịch Núi Sập"
+        >
+          <i class="fa-solid fa-map"></i>
+          <span>Bản đồ</span>
+        </a>
+        <a
+          href="specialties.html"
+          class="nav-link-btn"
+          id="nav-btn-specialties"
+          style="text-decoration: none"
+          title="Đặc sản Thoại Sơn"
+        >
+          <i class="fa-solid fa-basket-shopping"></i>
+          <span>Đặc sản</span>
+        </a>
+        <a
+          href="about.html"
+          class="nav-link-btn"
+          id="nav-btn-about"
+          style="text-decoration: none"
+          title="Về chúng tôi"
+        >
+          <i class="fa-solid fa-circle-info"></i>
+          <span>Về chúng tôi</span>
+        </a>
+      </nav>
+    </header>
+
+    <!-- BẢN ĐỒ -->
+    <div id="map"></div>
+
+    <!-- THANH TÌM KIẾM CHUẨN GOOGLE & MENU LỌC -->
+    <div class="top-control-group">
+      <div id="search-container" class="searchbar">
+        <div class="searchbar-wrapper">
+          <div class="searchbar-left">
+            <svg
+              class="searchbar-icon"
+              focusable="false"
+              xmlns="http://www.w3.org/2000/svg"
+              viewBox="0 0 24 24"
+            >
+              <path
+                d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"
+              ></path>
+            </svg>
+          </div>
+          <div class="searchbar-center">
+            <input
+              type="text"
+              class="searchbar-input"
+              id="search-input"
+              placeholder="Tìm địa điểm..."
+              autocomplete="off"
+            />
+          </div>
+          <div class="searchbar-right">
+            <button
+              id="voice-search-btn"
+              class="voice-btn"
+              title="Tìm kiếm bằng giọng nói"
+            >
+              <i class="fa-solid fa-microphone"></i>
+            </button>
+          </div>
+        </div>
+        <ul id="search-results"></ul>
+      </div>
+
+      <button id="mobile-filter-toggle" class="filter-toggle-btn">
+        <i class="fa-solid fa-bars"></i>
+      </button>
+
+      <div id="filter-menu" class="filter-dropdown">
+        <button class="filter-btn active" data-filter="all">
+          <i class="fa-solid fa-layer-group" style="width: 20px"></i> Tất cả
+        </button>
+        <button class="filter-btn" data-filter="near-me">
+          <i class="fa-solid fa-location-crosshairs" style="width: 20px"></i>
+          Gần tôi (5km)
+        </button>
+        <button class="filter-btn" data-filter="Du lịch">
+          <i class="fa-solid fa-mountain-sun" style="width: 20px"></i> Du lịch
+        </button>
+        <button class="filter-btn" data-filter="Quán ăn">
+          <i class="fa-solid fa-utensils" style="width: 20px"></i> Ăn uống
+        </button>
+        <button class="filter-btn" data-filter="Khách sạn">
+          <i class="fa-solid fa-bed" style="width: 20px"></i> Lưu trú
+        </button>
+        <hr style="border: 0; border-top: 1px dashed #cbd5e1; margin: 4px 0" />
+        <div
+          style="display: flex; justify-content: space-around; padding: 4px 0"
+        >
+          <button id="btn-satellite" class="map-style-btn" title="Vệ tinh">
+            <i class="fa-solid fa-satellite"></i>
+          </button>
+          <button
+            id="btn-street"
+            class="map-style-btn active"
+            title="Đường phố"
+          >
+            <i class="fa-solid fa-road"></i>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- THANH QUẢN TRỊ / NAVBAR ĐÁY -->
+    <div id="auth-section" class="admin-access-btn">
+      <a id="btn-open-itinerary" style="cursor: pointer"
+        ><i class="fa-solid fa-route" style="color: #0052cc"></i> Lộ trình & Chi
+        phí</a
+      >
+      <span class="separator"></span>
+      <a id="btn-leaderboard-in" style="cursor: pointer"
+        ><i class="fa-solid fa-trophy" style="color: #f59e0b"></i> Hạng</a
+      >
+      <span class="separator"></span>
+      <a id="btn-show-bookmarks" style="cursor: pointer"
+        ><i class="fa-solid fa-heart" style="color: #ef4444"></i> Đã lưu</a
+      >
+      <span class="separator"></span>
+      <a href="profile.html" id="btn-profile"
+        ><i class="fa-solid fa-user" style="color: #8b5cf6"></i> Hồ sơ</a
+      >
+      <span class="separator" id="admin-separator" style="display: none"></span>
+      <a
+        href="dashboard.html"
+        id="btn-admin"
+        style="display: none; color: #10b981"
+        ><i class="fa-solid fa-chart-pie"></i> Quản trị</a
+      >
+    </div>
+
+    <!-- SIDEBAR THÔNG TIN ĐỊA ĐIỂM -->
+    <div id="info-sidebar" class="sidebar">
+      <div class="gallery-header">
+        <div class="carousel-container" id="sb-carousel"></div>
+        <button
+          id="sb-carousel-prev"
+          class="carousel-btn prev-btn"
+          style="display: none"
+        >
+          <i class="fa-solid fa-chevron-left"></i>
+        </button>
+        <button
+          id="sb-carousel-next"
+          class="carousel-btn next-btn"
+          style="display: none"
+        >
+          <i class="fa-solid fa-chevron-right"></i>
+        </button>
+        <div class="carousel-indicators" id="sb-carousel-indicators"></div>
+        <button class="close-btn" id="close-sidebar">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <div class="drag-handle"></div>
+
+      <div class="sb-content">
+        <h2 id="sb-title">Tên địa điểm</h2>
+        <span id="sb-sponsored-badge" class="sponsored-badge" style="display:none;">
+          ⭐ Địa điểm được tài trợ
+        </span>
+        <div style="display: flex; align-items: center; gap: 10px">
+          <span id="sb-category" class="sb-badge"></span>
+          <span
+            id="sb-distance"
+            class="sb-distance-badge"
+            style="display: none"
+          ></span>
+        </div>
+
+        <div class="sb-actions">
+          <button id="btn-checkin">
+            <i class="fa-solid fa-map-pin"></i> Check-in
+          </button>
+          <button id="btn-bookmark">
+            <i class="fa-regular fa-bookmark"></i> Lưu
+          </button>
+          <button id="btn-directions">
+            <i class="fa-solid fa-route"></i> Chỉ đường
+          </button>
+          <button id="btn-audio">
+            <i class="fa-solid fa-volume-high"></i> Nghe
+          </button>
+          <button id="btn-copy-loc-link" type="button">
+            <i class="fa-solid fa-link"></i> Sao chép liên kết
+          </button>
+        </div>
+
+        <p id="sb-desc"></p>
+
+        <!-- THÔNG TIN LIÊN HỆ (SPONSORED) -->
+        <div id="sb-contact-info" class="sb-contact-info" style="display:none;"></div>
+
+        <!-- KHU VỰC BẢNG GIÁ & XÁC MINH GIÁ CỘNG ĐỒNG -->
+        <div id="sb-prices"></div>
+
+        <div class="price-community-actions">
+          <button id="btn-open-actual-price" class="btn-community-price">
+            <i class="fa-solid fa-receipt"></i> Gửi giá thực trả
+          </button>
+          <button id="btn-open-discrepancy-report" class="btn-report-price">
+            <i class="fa-solid fa-triangle-exclamation"></i> Báo cáo giá sai
+          </button>
+        </div>
+
+        <!-- KHU VỰC ĐÁNH GIÁ -->
+        <div class="reviews-section">
+          <h3 style="font-size: 16px; margin-bottom: 10px">
+            Đánh giá (<span id="review-count">0</span>)
+          </h3>
+          <div id="reviews-list"></div>
+
+          <div class="review-form-modern">
+            <h4
+              style="
+                margin-top: 0;
+                margin-bottom: 15px;
+                font-size: 15px;
+                color: #1e293b;
+                display: flex;
+                align-items: center;
+                gap: 8px;
+              "
+            >
+              <i class="fa-solid fa-pen-nib" style="color: #3b82f6"></i> Viết
+              đánh giá
+            </h4>
+
+            <input
+              type="text"
+              id="reviewer-name"
+              class="modern-input"
+              placeholder="Tên của bạn..."
+            />
+
+            <select id="review-rating" class="modern-input">
+              <option value="5">⭐⭐⭐⭐⭐ Tuyệt vời</option>
+              <option value="4">⭐⭐⭐⭐ Rất tốt</option>
+              <option value="3">⭐⭐⭐ Bình thường</option>
+              <option value="2">⭐⭐ Kém</option>
+              <option value="1">⭐ Rất kém</option>
+            </select>
+
+            <textarea
+              id="review-text"
+              class="modern-input"
+              rows="3"
+              placeholder="Chia sẻ trải nghiệm của bạn về địa điểm này..."
+            ></textarea>
+
+            <div class="file-upload-wrapper">
+              <input
+                type="file"
+                id="review-image"
+                accept="image/*"
+                multiple
+                hidden
+              />
+              <label for="review-image" class="modern-file-label">
+                <i class="fa-solid fa-camera"></i>
+                <span id="review-file-name">Đính kèm ảnh (Tùy chọn)</span>
+              </label>
+            </div>
+
+            <div
+              id="review-image-preview-container"
+              class="review-gallery-preview"
+            ></div>
+            <div
+              id="review-upload-status"
+              style="
+                display: none;
+                font-size: 12px;
+                color: #0052cc;
+                margin-bottom: 10px;
+              "
+            >
+              <i class="fa-solid fa-spinner fa-spin"></i> Đang tải ảnh lên...
+            </div>
+
+            <button id="submit-review-btn" class="modern-submit-btn">
+              <i class="fa-solid fa-paper-plane"></i> Gửi Đánh Giá
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- MODAL 1: ĐỊA ĐIỂM ĐÃ LƯU -->
+    <div id="bookmarks-modal" class="bm-modal">
+      <div class="bm-content">
+        <div class="bm-header">
+          <h3>
+            <i class="fa-solid fa-heart" style="color: #ef4444"></i> Địa điểm đã
+            lưu
+          </h3>
+          <button
+            id="close-bm-modal"
+            style="
+              background: none;
+              border: none;
+              font-size: 20px;
+              cursor: pointer;
+            "
+          >
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+        <ul id="bookmarks-list" class="bm-list"></ul>
+      </div>
+    </div>
+
+    <!-- MODAL 2: BẢNG XẾP HẠNG -->
+    <div id="leaderboard-modal" class="bm-modal">
+      <div class="bm-content">
+        <div class="bm-header">
+          <h3>
+            <i class="fa-solid fa-trophy" style="color: #f59e0b"></i> Bảng Xếp
+            Hạng
+          </h3>
+          <button
+            id="close-lb-modal"
+            style="
+              background: none;
+              border: none;
+              font-size: 20px;
+              cursor: pointer;
+            "
+          >
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+        <ul id="leaderboard-list" class="bm-list"></ul>
+      </div>
+    </div>
+
+    <!-- MODAL 3: LẬP LỘ TRÌNH & DỰ TOÁN THÔNG MINH -->
+    <div id="itinerary-modal" class="bm-modal">
+      <div class="bm-content iti-modern-modal">
+        <!-- HEADER -->
+        <div class="bm-header iti-modal-header">
+          <div style="display: flex; align-items: center; gap: 12px">
+            <div class="iti-header-icon">
+              <i class="fa-solid fa-route"></i>
+            </div>
+            <div>
+              <h3 style="margin: 0; font-size: 17px; color: #0f172a">
+                Lập Lộ Trình & Dự Toán Thông Minh
+              </h3>
+              <span style="font-size: 12px; color: #64748b">
+                Tối ưu thứ tự khung giờ, khoảng cách & ngân sách thực tế
+              </span>
+            </div>
+          </div>
+          <button
+            type="button"
+            id="close-itinerary-modal"
+            class="iti-close-btn"
+            title="Đóng"
+          >
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+
+        <!-- BODY -->
+        <div class="iti-modal-body" id="iti-modal-scroll-body">
+
+          <!-- TEMPLATE PRESETS (rendered by ItineraryModule) -->
+          <div class="iti-section" style="margin-bottom:12px;">
+            <label class="iti-field-label">🗺️ Chọn nhanh lộ trình mẫu</label>
+            <div class="iti-template-row">
+              <button type="button" class="iti-template-chip" data-tpl="quick">
+                ⚡ Tham quan nhanh<span class="tpl-sub">~2 tiếng</span>
+              </button>
+              <button type="button" class="iti-template-chip" data-tpl="halfday">
+                🌤️ Nửa ngày<span class="tpl-sub">1 buổi</span>
+              </button>
+              <button type="button" class="iti-template-chip" data-tpl="fullday">
+                ☀️ Trọn vẹn 1 ngày<span class="tpl-sub">8 tiếng</span>
+              </button>
+              <button type="button" class="iti-template-chip" data-tpl="family">
+                👨‍👩‍👧 Gia đình cuối tuần<span class="tpl-sub">2 ngày 1 đêm</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Phần 1: Đối tượng chuyến đi -->
+          <div class="iti-section">
+            <label class="iti-field-label">1. Đối tượng chuyến đi</label>
+            <div class="iti-companion-grid">
+              <label class="iti-card-radio">
+                <input type="radio" name="iti_companion" value="solo" />
+                <div class="iti-card-content">
+                  <span class="iti-emoji">🚶</span>
+                  <span>Đi 1 mình</span>
+                </div>
+              </label>
+              <label class="iti-card-radio">
+                <input
+                  type="radio"
+                  name="iti_companion"
+                  value="couple"
+                  checked
+                />
+                <div class="iti-card-content">
+                  <span class="iti-emoji">💑</span>
+                  <span>Cặp đôi</span>
+                </div>
+              </label>
+              <label class="iti-card-radio">
+                <input type="radio" name="iti_companion" value="friends" />
+                <div class="iti-card-content">
+                  <span class="iti-emoji">👯</span>
+                  <span>Nhóm bạn</span>
+                </div>
+              </label>
+              <label class="iti-card-radio">
+                <input type="radio" name="iti_companion" value="family" />
+                <div class="iti-card-content">
+                  <span class="iti-emoji">👨‍👩‍👧</span>
+                  <span>Gia đình</span>
+                </div>
+              </label>
+            </div>
+          </div>
+
+          <!-- Phần 2: Số người, Thời gian & Thời điểm -->
+          <div class="iti-grid-3">
+            <div>
+              <label class="iti-field-label">Số người tham gia *</label>
+              <div class="iti-stepper-box">
+                <button
+                  type="button"
+                  id="bg-people-minus"
+                  class="iti-step-btn"
+                  title="Giảm 1 người"
+                >
+                  <i class="fa-solid fa-minus"></i>
+                </button>
+                <input
+                  type="number"
+                  id="bg-people"
+                  min="1"
+                  max="100"
+                  value="2"
+                />
+                <button
+                  type="button"
+                  id="bg-people-plus"
+                  class="iti-step-btn"
+                  title="Tăng 1 người"
+                >
+                  <i class="fa-solid fa-plus"></i>
+                </button>
+              </div>
+            </div>
+
+            <div>
+              <label class="iti-field-label">Thời lượng chuyến đi *</label>
+              <select id="bg-days" class="iti-select">
+                <option value="0.25">⚡ 2 Tiếng (Tham quan nhanh)</option>
+                <option value="0.5">🌤️ Nửa ngày (1 buổi)</option>
+                <option value="1" selected>☀️ 1 Ngày trọn vẹn</option>
+                <option value="2">🌙 2 Ngày 1 Đêm</option>
+                <option value="3">🏕️ 3 Ngày 2 Đêm</option>
+              </select>
+            </div>
+
+            <div>
+              <label class="iti-field-label">Thời điểm áp dụng giá</label>
+              <select id="bg-condition" class="iti-select">
+                <option value="normal">Ngày thường (Tiêu chuẩn)</option>
+                <option value="weekend">Cuối tuần (Thứ 7 / CN)</option>
+                <option value="holiday">Dịp Lễ / Tết</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Phần 3: Nhu cầu Ăn uống & Lưu trú -->
+          <div class="iti-grid-2">
+            <div>
+              <label class="iti-field-label">Nhu cầu ăn uống</label>
+              <select id="bg-meals" class="iti-select">
+                <option value="0">Không ăn chính (Chỉ tham quan)</option>
+                <option value="1">1 bữa / ngày</option>
+                <option value="2" selected>2 bữa / ngày (Trưa & Chiều)</option>
+                <option value="3">3 bữa / ngày (Sáng, Trưa, Tối)</option>
+              </select>
+            </div>
+            <div>
+              <label class="iti-field-label">Nhu cầu lưu trú</label>
+              <select id="bg-stay" class="iti-select">
+                <option value="false" selected>Không lưu trú qua đêm</option>
+                <option value="true">Có thuê phòng lưu trú</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Phần 4: Phương tiện & Loại địa điểm muốn ghé -->
+          <div class="iti-grid-transport-pref">
+            <div>
+              <label class="iti-field-label">Phương tiện</label>
+              <div class="iti-pill-group">
+                <label class="iti-pill">
+                  <input
+                    type="radio"
+                    name="iti_vehicle"
+                    value="driving"
+                    checked
+                  />
+                  <span>🛵 Xe máy/Ô tô</span>
+                </label>
+                <label class="iti-pill">
+                  <input type="radio" name="iti_vehicle" value="walking" />
+                  <span>👟 Đi bộ</span>
+                </label>
+              </div>
+            </div>
+
+            <div>
+              <label class="iti-field-label">Loại địa điểm muốn ghé</label>
+              <div class="iti-pill-group">
+                <label class="iti-pill">
+                  <input
+                    type="checkbox"
+                    class="iti-pref"
+                    id="iti-pref-tour"
+                    value="Du lịch"
+                    checked
+                  />
+                  <span>🏞️ Du lịch</span>
+                </label>
+                <label class="iti-pill">
+                  <input
+                    type="checkbox"
+                    class="iti-pref"
+                    id="iti-pref-food"
+                    value="Quán ăn"
+                    checked
+                  />
+                  <span>🍜 Ăn uống</span>
+                </label>
+                <label class="iti-pill">
+                  <input
+                    type="checkbox"
+                    class="iti-pref"
+                    id="iti-pref-stay"
+                    value="Khách sạn"
+                  />
+                  <span>🏨 Lưu trú</span>
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <!-- Phần 5: Ngân sách dự kiến -->
+          <div class="iti-section" style="margin-bottom: 16px">
+            <div class="iti-budget-header">
+              <label class="iti-field-label" style="margin-bottom: 0">
+                Ngân sách tối đa cả đoàn (VNĐ - Tùy chọn)
+              </label>
+              <label class="iti-bookmark-toggle">
+                <input type="checkbox" id="bg-prioritize-bookmarks" checked />
+                <span>Ưu tiên điểm Đã lưu ❤️</span>
+              </label>
+            </div>
+
+            <div class="iti-budget-grid">
+              <button
+                type="button"
+                class="budget-preset-chip active"
+                data-per-person="0"
+              >
+                <span class="bp-title">Không giới hạn</span>
+                <span class="bp-sub">Tất cả mức giá</span>
+              </button>
+              <button
+                type="button"
+                class="budget-preset-chip"
+                data-per-person="200000"
+              >
+                <span class="bp-title">Tiết kiệm</span>
+                <span class="bp-sub">~200k / người</span>
+              </button>
+              <button
+                type="button"
+                class="budget-preset-chip"
+                data-per-person="500000"
+              >
+                <span class="bp-title">Phổ thông</span>
+                <span class="bp-sub">~500k / người</span>
+              </button>
+              <button
+                type="button"
+                class="budget-preset-chip"
+                data-per-person="1000000"
+              >
+                <span class="bp-title">Thoải mái</span>
+                <span class="bp-sub">~1 triệu / người</span>
+              </button>
+            </div>
+
+            <div class="iti-budget-input-wrap">
+              <input
+                type="number"
+                id="bg-max-budget"
+                min="0"
+                step="50000"
+                placeholder="Để trống = Không giới hạn (Hoặc chọn mức gợi ý ở trên)"
+              />
+              <span class="iti-currency-tag">VNĐ</span>
+            </div>
+          </div>
+
+          <!-- Phần 6: Các nút hành động chính -->
+          <div class="iti-action-bar">
+            <button type="button" id="btn-calc-budget" class="iti-btn-primary">
+              <i class="fa-solid fa-wand-magic-sparkles"></i> Lập Kế Hoạch &
+              Tính Chi Phí
+            </button>
+            <button
+              type="button"
+              id="btn-generate-route"
+              class="iti-btn-success"
+            >
+              <i class="fa-solid fa-map-location-dot"></i> Vẽ Lộ Trình Lên Bản
+              Đồ
+            </button>
+            <button
+              type="button"
+              id="btn-clear-route"
+              class="btn-clear-route"
+              style="display: none"
+            >
+              <i class="fa-solid fa-trash-can"></i> Xóa lộ trình
+            </button>
+          </div>
+
+          <!-- KẾT QUẢ DỰ TOÁN & TIMELINE ĐIỂM DỪNG -->
+          <div id="budget-result-container" style="display: none"></div>
+
+          <!-- VERTICAL TIMELINE (render bởi ItineraryModule) -->
+          <div id="iti-timeline-container"></div>
+
+          <!-- STICKY BUDGET BAR -->
+          <div id="iti-sticky-bar">
+            <span class="iti-sticky-label">🗺️ <span id="iti-sticky-count">0 điểm</span></span>
+            <span id="iti-sticky-total">Lập kế hoạch để tính</span>
+            <div style="display:flex;gap:4px;flex-shrink:0;">
+              <button type="button" class="iti-tier-btn" data-tier="budget">Tiết kiệm</button>
+              <button type="button" class="iti-tier-btn active" data-tier="standard">Tiêu chuẩn</button>
+              <button type="button" class="iti-tier-btn" data-tier="comfort">Thoải mái</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- MODAL 4 (PHASE 2): GỬI GIÁ THỰC TRẢ -->
+    <div id="actual-price-modal" class="bm-modal">
+      <div class="bm-content" style="max-width: 460px">
+        <div class="bm-header">
+          <h3>
+            <i class="fa-solid fa-receipt" style="color: #059669"></i> Đóng góp
+            Giá thực trả
+          </h3>
+          <button
+            id="close-actual-price-modal"
+            style="
+              background: none;
+              border: none;
+              font-size: 20px;
+              cursor: pointer;
+            "
+          >
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+        <div style="padding: 18px; overflow-y: auto">
+          <p
+            style="
+              font-size: 12px;
+              color: #475569;
+              margin-top: 0;
+              margin-bottom: 12px;
+              background: #f0fdf4;
+              padding: 10px;
+              border-radius: 8px;
+              border: 1px solid #bbf7d0;
+            "
+          >
+            Dữ liệu của bạn giúp cộng đồng du khách đối chiếu với giá niêm yết.
+            Mọi phản hồi sẽ được kiểm duyệt trước khi tính vào thống kê chính
+            thức.
+          </p>
+
+          <label class="iti-label" style="margin-top: 0"
+            >Chọn dịch vụ niêm yết (hoặc tự nhập):</label
+          >
+          <select id="cp-service-select" class="modern-input">
+            <option value="">-- Tự nhập tên dịch vụ khác --</option>
+          </select>
+
+          <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 10px">
+            <input
+              type="text"
+              id="cp-service-name"
+              class="modern-input"
+              placeholder="Tên món / dịch vụ *"
+            />
+            <input
+              type="text"
+              id="cp-service-unit"
+              class="modern-input"
+              placeholder="Đơn vị (Ly, Phần...) *"
+            />
+          </div>
+
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px">
+            <div>
+              <label style="font-size: 12px; font-weight: 600; color: #475569"
+                >Số tiền thực trả (VNĐ) *</label
+              >
+              <input
+                type="number"
+                id="cp-actual-price"
+                class="modern-input"
+                min="0"
+                placeholder="VD: 45000"
+              />
+            </div>
+            <div>
+              <label style="font-size: 12px; font-weight: 600; color: #475569"
+                >Ngày giao dịch *</label
+              >
+              <input
+                type="date"
+                id="cp-transaction-date"
+                class="modern-input"
+              />
+            </div>
+          </div>
+
+          <label style="font-size: 12px; font-weight: 600; color: #475569"
+            >Thời điểm / Điều kiện áp dụng *</label
+          >
+          <select id="cp-condition-type" class="modern-input">
+            <option value="normal">Ngày thường (Tiêu chuẩn)</option>
+            <option value="weekend">Cuối tuần (Thứ 7 / Chủ nhật)</option>
+            <option value="holiday">Dịp Lễ / Tết</option>
+            <option value="peak_season">Mùa cao điểm lễ hội</option>
+          </select>
+
+          <div class="file-upload-wrapper">
+            <input type="file" id="cp-receipt-file" accept="image/*" hidden />
+            <label for="cp-receipt-file" class="modern-file-label">
+              <i class="fa-solid fa-file-invoice"></i>
+              <span id="cp-receipt-label"
+                >Đính kèm ảnh hóa đơn / bảng giá (Tùy chọn)</span
+              >
+            </label>
+          </div>
+
+          <button
+            id="btn-submit-actual-price"
+            class="modern-submit-btn"
+            style="background: linear-gradient(135deg, #059669, #10b981)"
+          >
+            <i class="fa-solid fa-check-circle"></i> Gửi dữ liệu xác minh
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- MODAL 5 (PHASE 2): BÁO CÁO GIÁ SAI / CHÊNH LỆCH -->
+    <div id="discrepancy-modal" class="bm-modal">
+      <div class="bm-content" style="max-width: 480px">
+        <div class="bm-header">
+          <h3>
+            <i
+              class="fa-solid fa-triangle-exclamation"
+              style="color: #dc2626"
+            ></i>
+            Báo cáo Chênh lệch giá
+          </h3>
+          <button
+            id="close-discrepancy-modal"
+            style="
+              background: none;
+              border: none;
+              font-size: 20px;
+              cursor: pointer;
+            "
+          >
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+        <div style="padding: 18px; overflow-y: auto">
+          <p
+            style="
+              font-size: 12px;
+              color: #7f1d1d;
+              margin-top: 0;
+              margin-bottom: 12px;
+              background: #fef2f2;
+              padding: 10px;
+              border-radius: 8px;
+              border: 1px solid #fecaca;
+            "
+          >
+            <i class="fa-solid fa-shield-halved"></i>
+            <strong>Bảo mật danh tính:</strong> Thông tin cá nhân của bạn được
+            bảo mật tuyệt đối và chỉ Ban quản trị cấp cao mới có quyền tiếp nhận
+            xử lý.
+          </p>
+
+          <label style="font-size: 12px; font-weight: 600; color: #475569"
+            >Dịch vụ phản ánh *</label
+          >
+          <select id="dr-service-select" class="modern-input">
+            <option value="">-- Chọn dịch vụ hoặc nhập bên dưới --</option>
+          </select>
+          <input
+            type="text"
+            id="dr-service-name"
+            class="modern-input"
+            placeholder="Tên dịch vụ / mặt hàng bị tính sai giá *"
+          />
+
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px">
+            <div>
+              <label style="font-size: 12px; font-weight: 600; color: #475569"
+                >Giá niêm yết (VNĐ)</label
+              >
+              <input
+                type="number"
+                id="dr-listed-price"
+                class="modern-input"
+                min="0"
+                placeholder="VD: 30000"
+              />
+            </div>
+            <div>
+              <label style="font-size: 12px; font-weight: 600; color: #475569"
+                >Giá bị thu thực tế (VNĐ) *</label
+              >
+              <input
+                type="number"
+                id="dr-charged-price"
+                class="modern-input"
+                min="0"
+                placeholder="VD: 60000"
+              />
+            </div>
+          </div>
+
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px">
+            <div>
+              <label style="font-size: 12px; font-weight: 600; color: #475569"
+                >Ngày xảy ra *</label
+              >
+              <input type="date" id="dr-incident-date" class="modern-input" />
+            </div>
+            <div>
+              <label style="font-size: 12px; font-weight: 600; color: #475569"
+                >Thời điểm *</label
+              >
+              <select id="dr-condition-type" class="modern-input">
+                <option value="normal">Ngày thường</option>
+                <option value="weekend">Cuối tuần</option>
+                <option value="holiday">Dịp Lễ / Tết</option>
+                <option value="peak_season">Mùa cao điểm</option>
+              </select>
+            </div>
+          </div>
+
+          <textarea
+            id="dr-description"
+            class="modern-input"
+            rows="3"
+            placeholder="Mô tả cụ thể sự việc (tối thiểu 10 ký tự): số lượng, điều kiện thỏa thuận, lý do cơ sở đưa ra... *"
+          ></textarea>
+
+          <div class="file-upload-wrapper">
+            <input
+              type="file"
+              id="dr-evidence-files"
+              accept="image/*"
+              multiple
+              hidden
+            />
+            <label for="dr-evidence-files" class="modern-file-label">
+              <i class="fa-solid fa-camera"></i>
+              <span id="dr-evidence-label"
+                >Đính kèm ảnh bằng chứng / hóa đơn (Tùy chọn)</span
+              >
+            </label>
+          </div>
+
+          <button
+            id="btn-submit-discrepancy"
+            class="modern-submit-btn"
+            style="background: linear-gradient(135deg, #dc2626, #ef4444)"
+          >
+            <i class="fa-solid fa-paper-plane"></i> Gửi Báo Cáo Vi Phạm
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- MODAL TÌM HIỂU (CẨM NANG & CƠ CHẾ MINH BẠCH GIÁ) -->
+    <div id="explore-modal" class="bm-modal">
+      <div class="bm-content" style="max-width: 600px; max-height: 88vh">
+        <div class="bm-header">
+          <h3>
+            <i class="fa-solid fa-book-open" style="color: #059669"></i> Tìm
+            hiểu Du lịch Núi Sập & Cơ chế Giá
+          </h3>
+          <button
+            id="close-explore-modal"
+            style="
+              background: none;
+              border: none;
+              font-size: 20px;
+              cursor: pointer;
+            "
+          >
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+        <div
+          style="
+            padding: 18px;
+            overflow-y: auto;
+            font-size: 13.5px;
+            line-height: 1.6;
+            color: #334155;
+          "
+        >
+          <div class="info-card-block">
+            <h4 style="margin: 0 0 6px 0; color: #0f172a">
+              <i class="fa-solid fa-mountain-sun" style="color: #10b981"></i> 1.
+              Điểm đến Văn hóa - Tâm linh - Sinh thái Núi Sập
+            </h4>
+            <p style="margin: 0">
+              Núi Sập (Thoại Sơn, An Giang) nổi bật với quần thể
+              <strong>Khu du lịch Hồ Ông Thoại</strong> và
+              <strong>Đền thờ Thoại Ngọc Hầu</strong> – công trình tưởng niệm
+              danh thần Nguyễn Văn Thoại, người có công khai mở kênh Thoại Hà từ
+              đầu thế kỷ XIX.
+            </p>
+          </div>
+
+          <div class="info-card-block">
+            <h4 style="margin: 0 0 6px 0; color: #0f172a">
+              <i class="fa-solid fa-scale-balanced" style="color: #0052cc"></i>
+              2. Cơ chế Minh bạch giá 3 tầng trên hệ thống
+            </h4>
+            <ul style="margin: 0; padding-left: 18px">
+              <li>
+                <strong>Tầng 1 - Giá niêm yết:</strong> Do Ban quản lý hoặc cơ
+                sở công bố rõ theo đơn vị tính và điều kiện áp dụng (Ngày
+                thường, Cuối tuần, Lễ/Tết).
+              </li>
+              <li>
+                <strong>Tầng 2 - Giá thực trả từ cộng đồng:</strong> Du khách
+                đóng góp mức giá thực tế đã thanh toán kèm hóa đơn (nếu có).
+              </li>
+              <li>
+                <strong
+                  >Tầng 3 - Thống kê Trung vị & Lọc ngoại lai (IQR):</strong
+                >
+                Hệ thống tính <em>Trung vị (Median)</em> và lọc nhiễu bằng tứ
+                phân vị. Cảnh báo chỉ kích hoạt khi có tối thiểu mẫu xác minh và
+                độ lệch vượt ngưỡng 15%, giúp chống thao túng dữ liệu.
+              </li>
+            </ul>
+          </div>
+
+          <div class="info-card-block" style="margin-bottom: 0">
+            <h4 style="margin: 0 0 6px 0; color: #0f172a">
+              <i class="fa-solid fa-lightbulb" style="color: #f59e0b"></i> 3.
+              Hướng dẫn dành cho du khách
+            </h4>
+            <p style="margin: 0">
+              Trước khi gọi món hoặc thuê dịch vụ, hãy bấm vào điểm trên bản đồ
+              hoặc mở <strong>Trợ lý Thoại Sơn</strong> ở góc phải dưới màn hình
+              để xem khoảng giá tham khảo. Nếu phát hiện thu sai giá niêm yết,
+              hãy sử dụng nút <strong>Báo cáo giá sai</strong> để Ban quản trị
+              tiếp nhận xử lý.
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 4. GỌI LOGIC SAU KHI ĐÃ CÓ DOM VÀ CẤU HÌNH -->
+    <script src="config.js?v=13"></script>
+    <script src="js/offline-cache.js?v=1"></script>
+    <script src="auth.js?v=5"></script>
+    <script src="phase2_verifier.js?v=12"></script>
+    <script type="module" src="js/app/main.js?v=3"></script>
+    <script src="chatbot/chatbot-knowledge.js?v=13" defer></script>
+    <script src="chatbot/chatbot.js?v=13" defer></script>
+    <script src="js/itinerary.js?v=2" defer></script>
+    <script src="js/specialties.js?v=4" defer></script>
+    <script src="motion.js?v=2" defer></script>
+  </body>
+</html>

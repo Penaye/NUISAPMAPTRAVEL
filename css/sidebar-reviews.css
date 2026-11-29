@@ -1,0 +1,667 @@
+/* ============================================================
+   NUISAP MAP – LOCATION SIDEBAR, CAROUSEL, 3-TIER PRICES & REVIEWS
+   File: css/sidebar-reviews.css
+   ============================================================ */
+/* ========================================= */
+/* SIDEBAR THÔNG TIN ĐỊA ĐIỂM (PC & MOBILE)  */
+/* ========================================= */
+.sidebar {
+  position: fixed;
+  top: 0;
+  right: 0;
+  width: 100%;
+  max-width: 380px;
+  height: 100vh;
+  height: 100dvh;
+  background: #ffffff;
+  z-index: var(--z-sheet-drawer, 500);
+  box-shadow: -4px 0 24px rgba(0, 0, 0, 0.15);
+  display: flex;
+  flex-direction: column;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translateX(100%);
+  transition:
+    transform 0.3s cubic-bezier(0.22, 1, 0.36, 1),
+    visibility 0s linear 0.3s;
+}
+.sidebar.open,
+.sidebar.peek {
+  visibility: visible;
+  pointer-events: auto;
+  transition:
+    transform 0.3s cubic-bezier(0.22, 1, 0.36, 1),
+    visibility 0s;
+}
+.sidebar.open {
+  transform: translateX(0);
+}
+.drag-handle {
+  display: none;
+  width: 40px;
+  height: 5px;
+  background: #cbd5e1;
+  border-radius: 10px;
+  margin: 10px auto;
+}
+.close-btn {
+  position: absolute;
+  top: 15px;
+  right: 15px;
+  background: rgba(255, 255, 255, 0.95);
+  border: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  font-size: 20px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #333;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
+  z-index: 50;
+  transition: 0.2s;
+}
+.close-btn:hover {
+  background: #fff;
+  transform: scale(1.05);
+}
+
+/* CAROUSEL KHÔNG BỊ TRÀN ẢNH KHỔNG LỒ */
+.gallery-header {
+  position: relative;
+  width: 100%;
+  height: 240px;
+  min-height: 240px;
+  background: #f0f0f0;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+.carousel-container {
+  display: flex;
+  flex-direction: row;
+  height: 100%;
+  width: 100%;
+  transition: transform 0.4s ease-in-out;
+}
+.carousel-container img {
+  min-width: 100%;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+.carousel-btn {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  background: rgba(0, 0, 0, 0.5);
+  color: white;
+  border: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  cursor: pointer;
+  z-index: 20;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+.prev-btn {
+  left: 10px;
+}
+.next-btn {
+  right: 10px;
+}
+.carousel-indicators {
+  position: absolute;
+  bottom: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 6px;
+  z-index: 2;
+}
+.indicator {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.5);
+  cursor: pointer;
+}
+.indicator.active {
+  background: #fff;
+}
+
+.sb-content {
+  padding: 24px;
+  overflow-y: auto;
+}
+#sb-title {
+  margin: 0 0 12px 0;
+  font-size: 22px;
+  color: #1a1a1a;
+}
+.sb-badge,
+.sb-distance-badge {
+  display: inline-block;
+  background: #eef2ff;
+  color: #4f46e5;
+  padding: 4px 12px;
+  border-radius: 16px;
+  font-size: 13px;
+  font-weight: 600;
+  margin-bottom: 20px;
+}
+#sb-desc {
+  font-size: 15px;
+  line-height: 1.6;
+  color: #4a4a4a;
+  margin: 0;
+}
+
+.sb-actions {
+  display: flex;
+  gap: 10px;
+  margin: 20px 0;
+  flex-wrap: wrap;
+}
+.sb-actions button {
+  flex: 1 1 45%;
+  border: none;
+  padding: 12px 10px;
+  min-height: 44px;
+  border-radius: 8px;
+  font-weight: 600;
+  font-size: 13px;
+  cursor: pointer;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+}
+#btn-directions {
+  background: #10b981;
+  color: white;
+}
+#btn-audio {
+  background: #8b5cf6;
+  color: white;
+}
+#btn-checkin {
+  background: #f43f5e;
+  color: white;
+}
+#btn-copy-loc-link {
+  flex: 1 1 100%;
+  background: #eff6ff;
+  color: #1d4ed8;
+  border: 1px solid #bfdbfe;
+  transition: background 0.2s, border-color 0.2s;
+}
+#btn-copy-loc-link:hover {
+  background: #dbeafe;
+  border-color: #93c5fd;
+}
+#btn-bookmark {
+  background: white;
+  color: #4b5563;
+  border: 1px solid #cbd5e1;
+}
+#btn-bookmark.active {
+  background: #fef3c7;
+  color: #d97706;
+  border-color: #fcd34d;
+}
+
+/* ========================================= */
+/* BẢNG GIÁ & ĐÁNH GIÁ (PHASE 1)             */
+/* ========================================= */
+.price-container {
+  margin: 15px 0;
+  padding: 10px;
+  background: #f8fafc;
+  border-radius: 8px;
+  border: 1px solid #e2e8f0;
+}
+.price-header {
+  font-weight: 700;
+  font-size: 15px;
+  margin-bottom: 10px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.price-item {
+  display: flex;
+  justify-content: space-between;
+  padding: 8px 0;
+  border-bottom: 1px dashed #cbd5e1;
+  font-size: 14px;
+}
+.price-item:last-child {
+  border-bottom: none;
+}
+.price-name {
+  font-weight: 600;
+  color: #334155;
+}
+.price-value {
+  color: #0052cc;
+  font-weight: 700;
+}
+.price-unit {
+  color: #64748b;
+  font-size: 12px;
+  font-weight: normal;
+}
+
+.reviews-section {
+  margin-top: 20px;
+}
+.review-item {
+  background: #f8fafc;
+  padding: 12px;
+  border-radius: 8px;
+  margin-bottom: 10px;
+  border: 1px solid #f1f5f9;
+}
+.review-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 6px;
+}
+.reviewer-name {
+  font-weight: 600;
+  color: #1e293b;
+  font-size: 14px;
+}
+.review-stars {
+  color: #f59e0b;
+  font-size: 12px;
+}
+.review-comment {
+  font-size: 14px;
+  color: #475569;
+  margin: 0;
+}
+.review-image-display {
+  width: 100%;
+  max-height: 150px;
+  object-fit: cover;
+  border-radius: 8px;
+  margin-top: 8px;
+}
+
+.review-form {
+  background: #f4f7fe;
+  padding: 15px;
+  border-radius: 10px;
+  border: 1px solid #e2e8f0;
+  margin-bottom: 15px;
+}
+.form-input {
+  width: 100%;
+  padding: 10px;
+  margin-bottom: 10px;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  font-size: 14px;
+  font-family: inherit;
+}
+.btn-primary {
+  background: #0052cc;
+  color: white;
+  border: none;
+  padding: 12px;
+  border-radius: 6px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: 0.2s;
+}
+
+
+/* ========================================= */
+/* FORM ĐÁNH GIÁ (GIAO DIỆN MỚI VIP PRO)     */
+/* ========================================= */
+.review-form-modern {
+  background: #ffffff;
+  padding: 20px;
+  border-radius: 12px;
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.03);
+  margin-bottom: 15px;
+}
+
+.modern-input {
+  width: 100%;
+  padding: 12px 14px;
+  margin-bottom: 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  font-size: 14px;
+  font-family: inherit;
+  background-color: #f8fafc;
+  transition: all 0.2s ease;
+  color: #334155;
+  outline: none;
+}
+
+.modern-input:focus {
+  border-color: #3b82f6;
+  background-color: #ffffff;
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+}
+
+.file-upload-wrapper {
+  margin-bottom: 12px;
+}
+
+.modern-file-label {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px 16px;
+  background-color: #f1f5f9;
+  color: #64748b;
+  border: 1.5px dashed #94a3b8;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  width: 100%;
+}
+
+.modern-file-label:hover {
+  background-color: #e2e8f0;
+  color: #0f172a;
+  border-color: #64748b;
+}
+
+.modern-submit-btn {
+  width: 100%;
+  padding: 12px;
+  min-height: 44px;
+  background: linear-gradient(135deg, #0052cc, #3b82f6);
+  color: white;
+  border: none;
+  border-radius: 8px;
+  font-weight: bold;
+  font-size: 14px;
+  cursor: pointer;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  transition:
+    transform 0.2s,
+    box-shadow 0.2s;
+}
+
+.modern-submit-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0, 82, 204, 0.3);
+}
+
+.modern-submit-btn:disabled {
+  background: #94a3b8;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}
+
+/* ========================================= */
+/* LƯỚI ẢNH ĐA NHIỆM CHO ĐÁNH GIÁ            */
+/* ========================================= */
+.review-gallery-preview {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(65px, 1fr));
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.review-img-wrap {
+  position: relative;
+  width: 100%;
+  padding-top: 100%; /* Tỉ lệ vuông 1:1 */
+}
+.review-img-wrap img {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 6px;
+  border: 1px solid #cbd5e1;
+}
+.remove-review-img-btn {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  background: #ef4444;
+  color: white;
+  border: none;
+  border-radius: 50%;
+  width: 20px;
+  height: 20px;
+  font-size: 10px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+}
+.remove-review-img-btn:hover {
+  background: #dc2626;
+  transform: scale(1.1);
+}
+.review-images-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(80px, 1fr));
+  gap: 8px;
+  margin-top: 10px;
+}
+
+/* ========================================= */
+/* PHASE 2: COMMUNITY PRICE & BUDGET UI      */
+/* ========================================= */
+.price-community-actions {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 18px;
+}
+
+.btn-community-price,
+.btn-report-price {
+  flex: 1;
+  padding: 10px 12px;
+  min-height: 44px;
+  border-radius: 8px;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: 1px solid transparent;
+  transition: all 0.2s ease;
+}
+
+.btn-community-price {
+  background: #ecfdf5;
+  color: #047857;
+  border-color: #a7f3d0;
+}
+.btn-community-price:hover {
+  background: #d1fae5;
+}
+
+.btn-report-price {
+  background: #fef2f2;
+  color: #b91c1c;
+  border-color: #fecaca;
+}
+.btn-report-price:hover {
+  background: #fee2e2;
+}
+
+.price-item-block {
+  padding: 10px 0;
+  border-bottom: 1px dashed #cbd5e1;
+}
+.price-item-block:last-child {
+  border-bottom: none;
+}
+
+.price-stats-sub {
+  margin-top: 6px;
+  padding: 8px 10px;
+  background: #ffffff;
+  border-radius: 6px;
+  border: 1px solid #e2e8f0;
+  font-size: 12px;
+  color: #475569;
+}
+
+.price-badge-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 12px;
+  font-size: 11px;
+  font-weight: 700;
+  margin-top: 4px;
+}
+.price-badge-status.normal {
+  background: #dcfce7;
+  color: #166534;
+}
+.price-badge-status.warning_high {
+  background: #fee2e2;
+  color: #991b1b;
+}
+.price-badge-status.seasonal_diff {
+  background: #fef3c7;
+  color: #92400e;
+}
+.price-badge-status.insufficient_sample,
+.price-badge-status.no_data {
+  background: #f1f5f9;
+  color: #64748b;
+}
+
+.budget-summary-box {
+  background: linear-gradient(135deg, #f0fdf4, #dcfce7);
+  border: 1px solid #86efac;
+  border-radius: 10px;
+  padding: 14px;
+  margin-bottom: 14px;
+  text-align: center;
+}
+.budget-range-title {
+  font-size: 12px;
+  color: #166534;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+.budget-range-value {
+  font-size: 20px;
+  font-weight: 800;
+  color: #065f46;
+  margin: 4px 0;
+}
+.budget-breakdown-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  padding: 8px 0;
+  border-bottom: 1px dashed #e2e8f0;
+  font-size: 13px;
+}
+.budget-rec-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 10px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  margin-bottom: 6px;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+.budget-rec-item:hover {
+  background: #eff6ff;
+  border-color: #93c5fd;
+}
+
+
+/* ==========================================
+   B2B SPONSORED LOCATIONS – Phase 1
+   ========================================== */
+
+/* Sponsored badge in sidebar */
+.sponsored-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: linear-gradient(135deg, #fbbf24, #f59e0b);
+  color: #78350f;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 20px;
+  margin: 4px 0 8px;
+  letter-spacing: 0.3px;
+  box-shadow: 0 1px 4px rgba(245, 158, 11, 0.35);
+}
+
+/* Phone / Website contact block in sidebar */
+.sb-contact-info {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 8px 0 4px;
+  padding: 10px 12px;
+  background: #fefce8;
+  border-radius: 10px;
+  border: 1px solid #fde68a;
+}
+.sb-contact-info a {
+  color: #92400e;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  transition: color 0.2s;
+}
+.sb-contact-info a:hover {
+  color: #78350f;
+  text-decoration: underline;
+}
+
+/* Sponsored badge in dashboard table rows */
+.badge-sponsored {
+  display: inline-block;
+  background: #fbbf24;
+  color: #78350f;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 10px;
+  margin-left: 6px;
+  vertical-align: middle;
+}
+
+/* Admin-only sponsored section in location modal */
+.admin-sponsored-section {
+  display: none;
+}

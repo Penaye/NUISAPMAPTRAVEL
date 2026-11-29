@@ -15,11 +15,15 @@ document.addEventListener("DOMContentLoaded", async () => {
     data: { session },
   } = await supabase.auth.getSession();
   if (!session) {
-    window.location.href = "auth.html";
+    const returnTo = encodeURIComponent(
+      window.location.pathname + window.location.search + window.location.hash,
+    );
+    window.location.href = `auth.html?redirect=${returnTo}`;
     return;
   }
 
   // 2. KHỞI TẠO DASHBOARD & LẤY THÔNG TIN USER
+  window.AuthService?.initGlobalAuthListener();
   window.DashboardApp.currentUser = session.user;
   userEmailSpan.textContent = session.user.email;
 
@@ -37,7 +41,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     Toast.show(
       "Bạn là User bình thường, không có quyền truy cập trang Quản trị! Vui lòng liên hệ Admin để được cấp quyền.",
     );
-    window.location.href = "main.html";
+    window.location.href = "index.html";
     return;
   }
 
@@ -56,11 +60,23 @@ document.addEventListener("DOMContentLoaded", async () => {
   if (window.DashboardUsers && userRole === "admin") {
     window.DashboardUsers.init();
   }
+  if (window.AdminSpecialties && userRole === "admin") {
+    window.AdminSpecialties.init();
+  }
 
-  // 4. XỬ LÝ LOGOUT
+  // 4. XỬ LÝ LOGOUT CÓ MODAL XÁC NHẬN
   logoutBtn.addEventListener("click", async () => {
-    await supabase.auth.signOut();
-    window.location.href = "auth.html";
+    const isConfirmed = await window.ConfirmModal.show(
+      "Bạn có chắc chắn muốn thoát phiên quản trị?",
+      "Thoát ngay",
+      "Hủy",
+      "danger",
+    );
+
+    if (isConfirmed) {
+      await supabase.auth.signOut();
+      window.location.href = "auth.html";
+    }
   });
 
   // 5. XỬ LÝ GIAO DIỆN RESPONSIVE MOBILE
@@ -106,6 +122,9 @@ document.addEventListener("DOMContentLoaded", async () => {
           // Nếu chuyển về tab Tổng quan, tải lại dữ liệu biểu đồ
           if (targetId === "overview" && window.DashboardAnalytics) {
             window.DashboardAnalytics.init();
+          }
+          if (targetId === "manage-specialties" && window.AdminSpecialties) {
+            window.AdminSpecialties.loadList();
           }
         }
       });

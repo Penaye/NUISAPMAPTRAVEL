@@ -6,8 +6,8 @@
   --primary-hover: #003d99;
   --bg-color: #f4f7fe;
   --sidebar-bg: #ffffff;
-  --text-dark: #2b3674;
-  --text-gray: #a3aed1;
+  --text-dark: #0f172a;
+  --text-gray: #475569;
   --border-color: #e2e8f0;
   --shadow: 0 4px 20px rgba(0, 0, 0, 0.05);
 }
@@ -28,7 +28,9 @@ body {
 .dashboard-container {
   display: flex;
   height: 100vh;
+  height: 100dvh;
   overflow: hidden;
+  max-width: 100vw;
 }
 
 /* ================= LOGIN OVERLAY ================= */
@@ -39,7 +41,7 @@ body {
   width: 100%;
   height: 100%;
   background: rgba(0, 0, 0, 0.8);
-  z-index: 1000;
+  z-index: var(--z-modal, 800);
   display: flex;
   justify-content: center;
   align-items: center;
@@ -105,8 +107,13 @@ body {
   background: none;
   border: none;
   cursor: pointer;
-  padding: 6px;
-  border-radius: 4px;
+  padding: 8px;
+  min-width: 38px;
+  min-height: 38px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 6px;
   font-size: 16px;
 }
 .btn-icon.edit {
@@ -163,6 +170,7 @@ body {
 /* ================= MAIN CONTENT ================= */
 .main-content {
   flex: 1;
+  min-width: 0;
   display: flex;
   flex-direction: column;
 }
@@ -195,9 +203,11 @@ body {
   font-weight: 600;
 }
 .content-wrapper {
-  padding: 30px;
+  padding: 28px;
   flex: 1;
+  min-width: 0;
   overflow-y: auto;
+  overflow-x: hidden;
 }
 
 .view-section {
@@ -266,6 +276,19 @@ body {
   border-radius: 12px;
   padding: 20px;
   box-shadow: var(--shadow);
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  background-image:
+    linear-gradient(to right, #ffffff 30%, rgba(255, 255, 255, 0)),
+    linear-gradient(to left, #ffffff 30%, rgba(255, 255, 255, 0)),
+    radial-gradient(farthest-side at 0 50%, rgba(15, 23, 42, 0.12), rgba(15, 23, 42, 0)),
+    radial-gradient(farthest-side at 100% 50%, rgba(15, 23, 42, 0.12), rgba(15, 23, 42, 0));
+  background-position: left center, right center, left center, right center;
+  background-repeat: no-repeat;
+  background-size: 28px 100%, 28px 100%, 12px 100%, 12px 100%;
+  background-attachment: local, local, scroll, scroll;
 }
 .data-table {
   width: 100%;
@@ -312,7 +335,7 @@ body {
   display: flex;
   justify-content: center;
   align-items: center;
-  z-index: 2000;
+  z-index: var(--z-modal, 800);
   visibility: hidden;
   opacity: 0;
   transition: all 0.3s ease;
@@ -383,67 +406,383 @@ textarea.form-input {
   background-color: #f1f5f9;
 }
 
-/* ================= RESPONSIVE DASHBOARD ================= */
+/* ================= RESPONSIVE DASHBOARD (MOBILE & TABLET) ================= */
 .sidebar-overlay {
-  display: none;
   position: fixed;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  background: rgba(0, 0, 0, 0.5);
-  z-index: 99;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.5);
+  backdrop-filter: blur(3px);
+  z-index: calc(var(--z-sheet-drawer, 500) - 1);
   opacity: 0;
-  transition: opacity 0.3s ease;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 0.28s ease, visibility 0.28s ease;
 }
 .sidebar-overlay.active {
-  display: block;
   opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
 }
 .menu-toggle {
   display: none;
   background: none;
   border: none;
-  font-size: 24px;
+  font-size: 22px;
   cursor: pointer;
   color: var(--text-dark);
-  padding: 5px;
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  align-items: center;
+  justify-content: center;
+}
+.menu-toggle:hover {
+  background: rgba(15, 23, 42, 0.06);
 }
 
-@media (max-width: 768px) {
+@media (max-width: 1024px) {
   .menu-toggle {
-    display: block;
+    display: inline-flex;
   }
   .header-left {
     display: flex;
     align-items: center;
-    gap: 15px;
+    gap: 12px;
   }
   .sidebar {
     position: fixed;
     top: 0;
-    left: -260px;
-    height: 100%;
-    z-index: 100;
-    transition: left 0.3s ease;
-    box-shadow: 2px 0 10px rgba(0, 0, 0, 0.1);
+    left: 0;
+    width: 270px;
+    max-width: 82vw;
+    height: 100vh;
+    height: 100dvh;
+    z-index: var(--z-sheet-drawer, 500);
+    transform: translateX(-105%);
+    transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    box-shadow: 12px 0 32px rgba(15, 23, 42, 0.25);
   }
   .sidebar.open {
-    left: 0;
+    transform: translateX(0);
   }
+}
+
+@media (max-width: 768px) {
   .top-header {
-    padding: 0 15px;
+    height: 60px;
+    padding: 0 14px;
   }
   #user-email {
     display: none;
   }
   .header-right {
-    gap: 10px;
+    gap: 8px;
   }
   .content-wrapper {
-    padding: 15px;
+    padding: 14px;
+  }
+  .section-header {
+    flex-wrap: wrap;
+    gap: 10px;
   }
   .table-container {
+    padding: 12px;
     overflow-x: auto;
+  }
+}
+/* ========================================= */
+/* TỐI ƯU GIAO DIỆN DI ĐỘNG (VIP PRO APP)    */
+/* ========================================= */
+@media (max-width: 768px) {
+  /* --- 1. TRANG BẢN ĐỒ (MAP VIEW) --- */
+
+  /* Biến thanh tài khoản thành Bottom Navigation */
+  #auth-section.admin-access-btn {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    background: rgba(255, 255, 255, 0.95) !important;
+    backdrop-filter: blur(15px);
+    border-radius: 20px 20px 0 0 !important;
+    box-shadow: 0 -5px 20px rgba(0, 0, 0, 0.08) !important;
+    padding: 12px 5px !important;
+    padding-bottom: env(
+      safe-area-inset-bottom,
+      15px
+    ) !important; /* Chống lẹm tai thỏ iPhone */
+    display: flex !important;
+    justify-content: space-around !important;
+    align-items: center;
+    z-index: 2000;
+  }
+
+  /* Xóa các vạch kẻ dọc phân cách */
+  #auth-section .separator {
+    display: none !important;
+  }
+
+  /* Đổi các nút thành dạng Cột (Icon ở trên to, chữ ở dưới nhỏ) */
+  #auth-section a,
+  #auth-section span {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: center;
+    gap: 4px;
+    font-size: 10px !important;
+    color: #64748b !important; /* Xám nhạt hiện đại */
+    flex: 1;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+
+  /* Phóng to Icon */
+  #auth-section i {
+    font-size: 18px !important;
+    margin-bottom: 2px;
+  }
+
+  /* Nhấn mạnh màu sắc cho các nút quan trọng */
+  #btn-leaderboard-in,
+  #btn-leaderboard-out {
+    color: #f59e0b !important;
+  }
+  #btn-leaderboard-in i,
+  #btn-leaderboard-out i {
+    color: #f59e0b !important;
+  }
+
+  a[href="dashboard.html"] {
+    color: #10b981 !important;
+  }
+  a[href="dashboard.html"] i {
+    color: #10b981 !important;
+  }
+
+  a[href="profile.html"] {
+    color: #3b82f6 !important;
+  }
+  a[href="profile.html"] i {
+    color: #3b82f6 !important;
+  }
+
+  /* Đẩy logo Mapbox lên cao để không bị Bottom Bar đè */
+  .mapboxgl-ctrl-bottom-left {
+    bottom: 70px !important;
+    z-index: 10;
+  }
+
+  /* --- 2. TRANG QUẢN TRỊ (DASHBOARD) --- */
+
+  /* Ép layout ngang thành dọc */
+  .admin-container {
+    flex-direction: column !important;
+  }
+
+  /* Chuyển Sidebar thành Menu trượt ngang vuốt bằng tay ở trên cùng */
+  .admin-sidebar {
+    width: 100% !important;
+    height: auto !important;
+    position: relative !important;
+    padding: 10px !important;
+    overflow-x: auto !important; /* Cho phép vuốt ngang */
+    white-space: nowrap; /* Không cho rớt dòng */
+    border-right: none !important;
+    border-bottom: 1px solid #e2e8f0;
+    background: white;
+  }
+
+  /* Giấu logo to để tiết kiệm không gian */
+  .admin-sidebar .admin-logo {
+    display: none !important;
+  }
+
+  /* Vuốt lại các nút menu cho thành hình viên thuốc */
+  .admin-menu {
+    display: flex !important;
+    flex-direction: row !important;
+    gap: 10px;
+    margin: 0 !important;
+  }
+
+  .admin-menu li {
+    margin-bottom: 0 !important;
+    padding: 8px 15px !important;
+    background: #f1f5f9;
+    border-radius: 20px;
+  }
+
+  /* Nới rộng khu vực chính */
+  .admin-main {
+    width: 100% !important;
+    padding: 15px !important;
+  }
+
+  /* Thẻ thống kê tự thích ứng CSS Grid, biểu đồ xếp 1 cột trên mobile */
+  .charts-grid,
+  .dashboard-grid {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 15px !important;
+  }
+
+  .stat-card,
+  .chart-card {
+    width: 100% !important;
+    margin: 0 !important;
+  }
+}
+
+/* ============================================================
+   DASHBOARD v2 – Các class bổ sung
+   ============================================================ */
+
+/* ── Bộ lọc thời gian (range buttons) ── */
+.range-btn {
+  font-size: 13px;
+  padding: 8px 14px;
+  min-height: 40px;
+  border-radius: 20px;
+  transition: all 0.2s;
+}
+.range-btn.active,
+.approve-filter-btn.active,
+.user-role-filter-btn.active {
+  background: #0052cc;
+  color: #fff;
+  border-color: #0052cc;
+}
+.approve-filter-btn,
+.user-role-filter-btn {
+  font-size: 13px;
+  padding: 8px 13px;
+  min-height: 40px;
+  border-radius: 20px;
+  transition: all 0.2s;
+}
+
+/* ── Filter bar wrapper ── */
+.filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  margin-bottom: 16px;
+  padding: 12px 16px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+}
+
+/* ── Stat cards nâng cấp (CSS Grid tự thích ứng) ── */
+.stats-grid {
+  display: grid !important;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 16px;
+}
+@media (max-width: 520px) {
+  .stats-grid {
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 12px;
+  }
+  .stat-card {
+    padding: 16px !important;
+    gap: 12px !important;
+  }
+  .stat-icon {
+    width: 46px !important;
+    height: 46px !important;
+    font-size: 20px !important;
+    flex-shrink: 0;
+  }
+}
+.stat-card {
+  transition: transform 0.18s, box-shadow 0.18s;
+}
+.stat-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 24px rgba(0, 82, 204, 0.1);
+}
+
+/* ── Hàng biểu đồ 2 (top + sponsored) ── */
+.charts-grid {
+  display: flex;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+.charts-grid .chart-card {
+  flex: 1;
+  min-width: 260px;
+}
+
+/* ── Nút thao tác trong bảng (promote/demote/assign) ── */
+.btn-promote,
+.btn-demote,
+.btn-assign {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  padding: 4px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: opacity 0.18s, transform 0.12s;
+}
+.btn-promote:hover,
+.btn-demote:hover,
+.btn-assign:hover {
+  opacity: 0.85;
+  transform: translateY(-1px);
+}
+
+/* ── Approve filter nút active override màu sponsored ── */
+.approve-filter-btn[data-status="sponsored"].active {
+  background: #f59e0b;
+  color: #78350f;
+  border-color: #f59e0b;
+}
+
+/* ── Ô tìm kiếm trong filter bar ── */
+#approve-search,
+#user-search {
+  margin-bottom: 0 !important;
+  height: 42px;
+  font-size: 15px;
+}
+
+/* ── Action cell trong bảng duyệt ── */
+.action-cell {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  align-items: center;
+}
+
+/* ── Modal gán địa điểm ── */
+#assign-modal-temp .modal-content {
+  max-width: 480px;
+}
+#assign-loc-select option {
+  padding: 4px 8px;
+  font-size: 13px;
+}
+#assign-loc-select optgroup {
+  font-weight: 700;
+  color: #64748b;
+  font-size: 11px;
+}
+
+/* ── Responsive: màn nhỏ ── */
+@media (max-width: 640px) {
+  .range-btn,
+  .approve-filter-btn,
+  .user-role-filter-btn {
+    font-size: 12px;
+    padding: 4px 10px;
+  }
+  .action-cell {
+    flex-direction: column;
+    align-items: flex-start;
   }
 }

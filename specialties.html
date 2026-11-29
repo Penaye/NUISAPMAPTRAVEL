@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="vi" class="spec-page-html">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0"
+    />
+    <title>Đặc sản Thoại Sơn, An Giang - Du lịch Núi Sập</title>
+
+    <!-- Font & Icons -->
+    <link
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
+      rel="stylesheet"
+    />
+
+    <!-- Supabase & Toast -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <link rel="stylesheet" href="toast.css?v=2" />
+    <script src="toast.js" defer></script>
+
+    <!-- Stylesheets đồng bộ hệ thống -->
+    <link rel="stylesheet" href="css/tokens-base.css?v=2" />
+    <link rel="stylesheet" href="css/specialties.css?v=3" />
+    <link rel="stylesheet" href="theme.css?v=3" />
+  </head>
+  <body class="spec-page-body">
+    <!-- TOP NAVBAR ĐỒNG BỘ VỚI TRANG BẢN ĐỒ -->
+    <header class="site-navbar">
+      <a
+        href="index.html"
+        class="site-brand"
+        style="text-decoration: none"
+        title="Quay về Bản đồ Du lịch Núi Sập"
+      >
+        <div class="brand-logo-icon">
+          <i class="fa-solid fa-map-location-dot"></i>
+        </div>
+        <div class="brand-text">
+          <span class="brand-title">Du lịch Núi Sập</span>
+          <span class="brand-subtitle">Đặc sản Thoại Sơn, An Giang</span>
+        </div>
+      </a>
+
+      <nav class="site-nav-links">
+        <a
+          href="index.html"
+          class="nav-link-btn"
+          style="text-decoration: none"
+          title="Bản đồ Du lịch Núi Sập"
+        >
+          <i class="fa-solid fa-map"></i>
+          <span>Bản đồ</span>
+        </a>
+        <a
+          href="specialties.html"
+          class="nav-link-btn active"
+          aria-current="page"
+          style="text-decoration: none"
+          title="Đặc sản Thoại Sơn"
+        >
+          <i class="fa-solid fa-basket-shopping"></i>
+          <span>Đặc sản</span>
+        </a>
+        <a
+          href="about.html"
+          class="nav-link-btn"
+          style="text-decoration: none"
+          title="Về chúng tôi"
+        >
+          <i class="fa-solid fa-circle-info"></i>
+          <span>Về chúng tôi</span>
+        </a>
+      </nav>
+    </header>
+
+    <!-- NỘI DUNG TRANG ĐẶC SẢN -->
+    <main id="specialties-page-root" class="spec-page-main">
+      <!-- Hero giới thiệu gọn gàng -->
+      <section class="spec-hero">
+        <div class="spec-hero-inner">
+          <div class="spec-hero-badge">
+            <i class="fa-solid fa-basket-shopping"></i>
+            <span>Hương vị bản địa An Giang</span>
+          </div>
+          <h1>Đặc sản Thoại Sơn</h1>
+          <p>
+            Khám phá quà biếu, món ăn vặt và nông sản đặc trưng vùng Núi Sập –
+            Thoại Sơn với giá tham khảo minh bạch và chỉ đường tận nơi.
+          </p>
+        </div>
+      </section>
+
+      <!-- Thanh Tìm kiếm & Lọc nhóm -->
+      <section class="spec-controls-wrap" aria-label="Bộ lọc đặc sản">
+        <div class="spec-controls-bar">
+          <div class="spec-search-box">
+            <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+            <input
+              type="search"
+              id="spec-search-input"
+              placeholder="Tìm tên đặc sản, cơ sở bán..."
+              autocomplete="off"
+            />
+            <button
+              type="button"
+              class="spec-clear-search"
+              id="spec-clear-search"
+              aria-label="Xóa từ khóa"
+            >
+              <i class="fa-solid fa-circle-xmark"></i>
+            </button>
+          </div>
+
+          <div class="spec-cats" id="spec-cats" role="tablist">
+            <button
+              type="button"
+              class="spec-cat-chip active"
+              data-cat="all"
+            >
+              <i class="fa-solid fa-layer-group" aria-hidden="true"></i>
+              <span>Tất cả</span>
+            </button>
+            <button
+              type="button"
+              class="spec-cat-chip"
+              data-cat="qua-bieu"
+            >
+              <i class="fa-solid fa-gift" aria-hidden="true"></i>
+              <span>Quà biếu</span>
+            </button>
+            <button
+              type="button"
+              class="spec-cat-chip"
+              data-cat="an-vat"
+            >
+              <i class="fa-solid fa-cookie-bite" aria-hidden="true"></i>
+              <span>Ăn vặt</span>
+            </button>
+            <button
+              type="button"
+              class="spec-cat-chip"
+              data-cat="nong-san"
+            >
+              <i class="fa-solid fa-wheat-awn" aria-hidden="true"></i>
+              <span>Nông sản</span>
+            </button>
+            <button
+              type="button"
+              class="spec-cat-chip"
+              data-cat="khac"
+            >
+              <i class="fa-solid fa-basket-shopping" aria-hidden="true"></i>
+              <span>Khác</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Danh sách Card Đặc sản -->
+      <section class="spec-container">
+        <div class="spec-result-meta" id="spec-result-meta"></div>
+        <div class="spec-grid" id="spec-list"></div>
+      </section>
+    </main>
+
+    <!-- MODAL / DRAWER CHI TIẾT ĐẶC SẢN -->
+    <div
+      id="spec-detail-modal"
+      class="spec-modal-backdrop"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="spec-modal-heading"
+    >
+      <div class="spec-modal-dialog" id="spec-modal-dialog">
+        <div class="spec-drag-bar"></div>
+        <div class="spec-modal-header">
+          <span class="spec-modal-subtitle" id="spec-modal-heading">
+            Chi tiết đặc sản
+          </span>
+          <button
+            type="button"
+            class="spec-icon-btn"
+            id="spec-modal-close"
+            aria-label="Đóng chi tiết"
+          >
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+        <div class="spec-modal-body" id="spec-detail-content"></div>
+      </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="config.js?v=13"></script>
+    <script src="js/offline-cache.js?v=1"></script>
+    <script src="auth.js?v=5"></script>
+    <script src="js/specialties.js?v=4" defer></script>
+    <script src="motion.js?v=2" defer></script>
+  </body>
+</html>

@@ -1,54 +1,110 @@
-const CACHE_NAME = "nuisap-map-v1";
+const CACHE_NAME = "nuisap-map-v25";
 const ASSETS_TO_CACHE = [
-  "/",
-  "/main.html",
-  "/style.css",
-  "/script.js",
-  "/config.js",
-  "/manifest.json",
+  "./",
+  "./index.html",
+  "./specialties.html",
+  "./auth.html",
+  "./profile.html",
+  "./dashboard.html",
+  "./about.html",
+  "./css/tokens-base.css",
+  "./css/map-controls.css",
+  "./css/sidebar-reviews.css",
+  "./css/modals.css",
+  "./css/map-responsive.css",
+  "./css/itinerary.css",
+  "./css/specialties.css",
+  "./js/offline-cache.js",
+  "./js/app/main.js",
+  "./js/app/state.js",
+  "./js/app/utils.js",
+  "./js/app/map-core.js",
+  "./js/app/routing.js",
+  "./js/app/search-filter.js",
+  "./js/app/location-sidebar.js",
+  "./js/app/reviews-ui.js",
+  "./js/app/price-report-ui.js",
+  "./js/app/auth-bookmarks-ui.js",
+  "./js/itinerary.js",
+  "./js/specialties.js",
+  "./js/admin-specialties.js",
+  "./js/admin-qr.js",
+  "./auth.js",
+  "./profile.js",
+  "./config.js",
+  "./phase2_verifier.js",
+  "./toast.css",
+  "./toast.js",
+  "./manifest.json",
+  "./theme.css",
+  "./motion.js",
+  "./dashboard.css",
+  "./dashboard.js",
+  "./dashboardLocations.js",
+  "./dashboardAnalytics.js",
+  "./dashboardUsers.js",
+  "./dashboardMap.js",
+  "./dashboardReviews.js",
+  "./chatbot/chatbot.css",
+  "./chatbot/chatbot-knowledge.js",
+  "./chatbot/chatbot.js",
 ];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => {
-      return cache.addAll(ASSETS_TO_CACHE);
-    }),
+    caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS_TO_CACHE)),
   );
   self.skipWaiting();
 });
 
 self.addEventListener("activate", (event) => {
   event.waitUntil(
-    caches.keys().then((cacheNames) => {
-      return Promise.all(
+    caches.keys().then((cacheNames) =>
+      Promise.all(
         cacheNames.map((cache) => {
           if (cache !== CACHE_NAME) {
             return caches.delete(cache);
           }
         }),
-      );
-    }),
+      ),
+    ),
   );
   self.clients.claim();
 });
 
 self.addEventListener("fetch", (event) => {
+  const req = event.request;
+  const url = req.url;
+
+  // Bảo mật: Tuyệt đối KHÔNG cache các request khác GET, Supabase (Auth/Admin/REST/Storage/Edge), OSRM hoặc ảnh động
   if (
-    event.request.url.includes("supabase.co") ||
-    event.request.url.includes("api.mapbox.com") ||
-    event.request.url.includes("placehold.co")
+    req.method !== "GET" ||
+    url.includes("supabase.co") ||
+    url.includes("project-osrm.org") ||
+    url.includes("api.mapbox.com") ||
+    url.includes("placehold.co")
   ) {
     return;
   }
 
+  // Cho các file tĩnh (App Shell): Stale-While-Revalidate giúp mở tức thì khi mất mạng nhưng vẫn tự làm mới nền
   event.respondWith(
-    caches
-      .match(event.request)
-      .then((cachedResponse) => {
-        return cachedResponse || fetch(event.request);
-      })
-      .catch(() => {
-        console.warn("Lỗi mạng, không thể fetch:", event.request.url);
-      }),
+    caches.open(CACHE_NAME).then(async (cache) => {
+      const cachedResponse = await cache.match(req, { ignoreSearch: true });
+      const networkFetch = fetch(req)
+        .then((freshResponse) => {
+          if (
+            freshResponse &&
+            freshResponse.status === 200 &&
+            freshResponse.type === "basic"
+          ) {
+            cache.put(req, freshResponse.clone());
+          }
+          return freshResponse;
+        })
+        .catch(() => null);
+
+      return cachedResponse || (await networkFetch) || Response.error();
+    }),
   );
 });
