@@ -13,53 +13,47 @@ body.merchant-page-body {
   overflow-x: hidden !important;
   overflow-y: auto !important;
   height: auto !important;
-  background:
-    radial-gradient(960px 420px at 10% -5%, #dbeafe 0%, transparent 60%),
-    radial-gradient(900px 380px at 90% 0%, #fef3c7 0%, transparent 55%),
-    #f8fafc !important;
-  color: #0f172a;
+  background: #fafafa !important;
+  color: #1f2937;
 }
 
 .mer-main {
-  padding-top: calc(var(--navbar-h, 56px) + 20px);
+  padding-top: calc(var(--navbar-h, 58px) + 24px);
   padding-bottom: 56px;
 }
 .mer-wrap {
-  max-width: 1100px;
+  max-width: 1080px;
   margin: 0 auto;
-  padding: 0 18px;
+  padding: 0 20px;
 }
 
 .mer-hero {
-  background: linear-gradient(135deg, #ffffff 0%, #f8fafc 100%);
-  border: 1px solid #e2e8f0;
-  border-radius: 18px;
-  padding: 24px;
-  box-shadow: 0 8px 24px -10px rgba(15, 23, 42, 0.08);
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  padding: 28px;
+  box-shadow: none;
   margin-bottom: 20px;
 }
 .mer-hero-badge {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 5px 12px;
-  border-radius: 999px;
-  background: #eff6ff;
-  color: #1d4ed8;
-  font-size: 12px;
-  font-weight: 700;
-  margin-bottom: 10px;
+  color: #0f766e;
+  font-size: 13px;
+  font-weight: 600;
+  margin-bottom: 8px;
 }
 .mer-hero h1 {
   margin: 0 0 8px;
   font-size: clamp(22px, 3vw, 28px);
-  color: #0f172a;
+  color: #1f2937;
 }
 .mer-hero p {
   margin: 0;
-  color: #475569;
+  color: #4b5563;
   font-size: 14.5px;
-  max-width: 720px;
+  max-width: 680px;
 }
 
 .mer-tabs {
@@ -72,40 +66,44 @@ body.merchant-page-body {
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  padding: 9px 16px;
-  border-radius: 12px;
-  border: 1px solid #cbd5e1;
+  padding: 9px 15px;
+  border-radius: 6px;
+  border: 1px solid #d1d5db;
   background: #ffffff;
-  color: #334155;
+  color: #374151;
   font-size: 13.5px;
-  font-weight: 700;
+  font-weight: 600;
   cursor: pointer;
-  transition: all 0.18s ease;
+  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+.mer-tab-btn:hover {
+  background: #f3f4f6;
+  color: #1f2937;
 }
 .mer-tab-btn.active {
-  background: #0052cc;
-  border-color: #0052cc;
+  background: #0f766e;
+  border-color: #0f766e;
   color: #ffffff;
-  box-shadow: 0 6px 16px -6px rgba(0, 82, 204, 0.45);
+  box-shadow: none;
 }
 
 .mer-card {
   background: #ffffff;
-  border: 1px solid #e2e8f0;
-  border-radius: 16px;
-  padding: 20px;
-  box-shadow: 0 6px 20px -10px rgba(15, 23, 42, 0.07);
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  padding: 22px;
+  box-shadow: none;
   margin-bottom: 18px;
 }
 
 .mer-grid-assets {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-  gap: 14px;
+  gap: 16px;
 }
 .mer-asset-item {
-  border: 1px solid #e2e8f0;
-  border-radius: 14px;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
   padding: 16px;
   background: #ffffff;
   display: flex;
@@ -113,8 +111,8 @@ body.merchant-page-body {
   gap: 10px;
 }
 .mer-asset-item.is-boosted {
-  border-color: #f59e0b;
-  background: linear-gradient(180deg, #fffbeb 0%, #ffffff 45%);
+  border-color: #0f766e;
+  background: #f0fdfa;
 }
 
 .mer-badge {
@@ -122,17 +120,17 @@ body.merchant-page-body {
   align-items: center;
   gap: 4px;
   padding: 3px 9px;
-  border-radius: 999px;
-  font-size: 11.5px;
-  font-weight: 700;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 600;
 }
 .mer-badge.pending {
   background: #fef3c7;
   color: #92400e;
 }
 .mer-badge.approved {
-  background: #dcfce7;
-  color: #166534;
+  background: #f0fdfa;
+  color: #0f766e;
 }
 .mer-badge.rejected {
   background: #fee2e2;
@@ -142,31 +140,39 @@ body.merchant-page-body {
 .mer-form-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 14px;
+  gap: 16px;
 }
 .mer-field {
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: 6px;
 }
 .mer-field.full {
   grid-column: 1 / -1;
 }
 .mer-field label {
-  font-size: 12.5px;
-  font-weight: 700;
-  color: #334155;
+  font-size: 13px;
+  font-weight: 600;
+  color: #374151;
 }
 .mer-field input,
 .mer-field select,
 .mer-field textarea {
   padding: 9px 12px;
-  border-radius: 10px;
-  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  border: 1px solid #d1d5db;
   font-size: 13.5px;
   font-family: inherit;
-  color: #0f172a;
+  color: #1f2937;
   background: #ffffff;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+.mer-field input:focus,
+.mer-field select:focus,
+.mer-field textarea:focus {
+  border-color: #0f766e;
+  box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.12);
+  outline: none;
 }
 .mer-field textarea {
   min-height: 76px;
@@ -179,25 +185,35 @@ body.merchant-page-body {
   justify-content: center;
   gap: 7px;
   padding: 9px 16px;
-  border-radius: 10px;
-  border: none;
-  font-size: 13px;
-  font-weight: 700;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  font-size: 13.5px;
+  font-weight: 600;
   cursor: pointer;
   text-decoration: none;
-  transition: transform 0.14s ease, opacity 0.14s ease;
+  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
 }
 .mer-btn:disabled {
-  opacity: 0.6;
+  opacity: 0.55;
   cursor: not-allowed;
 }
 .mer-btn-primary {
-  background: linear-gradient(135deg, #0052cc, #2563eb);
+  background: #0f766e;
+  border-color: #0f766e;
   color: #ffffff;
 }
+.mer-btn-primary:hover {
+  background: #115e59;
+  border-color: #115e59;
+}
 .mer-btn-gold {
-  background: linear-gradient(135deg, #d97706, #f59e0b);
+  background: #0f766e;
+  border-color: #0f766e;
   color: #ffffff;
+}
+.mer-btn-gold:hover {
+  background: #115e59;
+  border-color: #115e59;
 }
 .mer-btn-outline {
   background: #ffffff;

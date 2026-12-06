@@ -1,4 +1,4 @@
-const CACHE_NAME = "nuisap-map-v38";
+const CACHE_NAME = "nuisap-map-v52";
 const ASSETS_TO_CACHE = [
   "./",
   "./index.html",
@@ -83,9 +83,11 @@ self.addEventListener("fetch", (event) => {
   const req = event.request;
   const url = req.url;
 
-  // Bảo mật: Tuyệt đối KHÔNG cache các request khác GET, Supabase (Auth/Admin/REST/Storage/Edge), OSRM hoặc ảnh động
+  // Chỉ xử lý cache cho file nội bộ cùng origin (App Shell); KHÔNG chặn tile bản đồ (CartoDB, ArcGIS, OSM), font CDN hoặc API ngoài
+  const isSameOrigin = url.startsWith(self.location.origin);
   if (
     req.method !== "GET" ||
+    !isSameOrigin ||
     url.includes("supabase.co") ||
     url.includes("project-osrm.org") ||
     url.includes("api.mapbox.com") ||

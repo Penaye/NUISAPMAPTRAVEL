@@ -10,7 +10,7 @@
       http-equiv="Cache-Control"
       content="no-cache, no-store, must-revalidate"
     />
-    <title>Bản đồ Du lịch Núi Sập</title>
+    <title>NUISAPMAPTRAVEL - Bản đồ Du lịch Núi Sập</title>
 
     <!-- 1. THƯ VIỆN FONT & MAPLIBRE -->
     <link
@@ -29,14 +29,14 @@
     <script src="toast.js"></script>
 
     <!-- 3. CSS GIAO DIỆN CHÍNH & CHATBOT (MODULAR) -->
-    <link rel="stylesheet" href="css/tokens-base.css?v=2" />
-    <link rel="stylesheet" href="css/map-controls.css?v=1" />
+    <link rel="stylesheet" href="css/tokens-base.css?v=3" />
+    <link rel="stylesheet" href="css/map-controls.css?v=2" />
     <link rel="stylesheet" href="css/sidebar-reviews.css?v=5" />
     <link rel="stylesheet" href="css/modals.css?v=1" />
-    <link rel="stylesheet" href="css/map-responsive.css?v=1" />
+    <link rel="stylesheet" href="css/map-responsive.css?v=2" />
     <link rel="stylesheet" href="chatbot/chatbot.css?v=15" />
     <link rel="stylesheet" href="css/itinerary.css?v=4" />
-    <link rel="stylesheet" href="theme.css?v=4" />
+    <link rel="stylesheet" href="theme.css?v=13" />
   </head>
   <body>
     <!-- LOADER -->
@@ -48,12 +48,15 @@
     <!-- THANH CÔNG CỤ PHÍA TRÊN (TOP NAVBAR) -->
     <header class="site-navbar">
       <div class="site-brand" id="brand-reset-map" title="Về trung tâm bản đồ">
-        <div class="brand-logo-icon">
-          <i class="fa-solid fa-map-location-dot"></i>
-        </div>
+        <span class="brand-logo-mark" aria-hidden="true"></span>
         <div class="brand-text">
-          <span class="brand-title" data-i18n="nav.brand">Núi Sập – Thoại Sơn</span>
-          <span class="brand-subtitle">Cổng thông tin & Minh bạch giá</span>
+          <div class="brand-title-row">
+            <span class="brand-title" data-i18n="nav.brand">NUISAPMAPTRAVEL</span>
+            <svg class="xmas-brand-star" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M12 2L14.4 9.6L22 12L14.4 14.4L12 22L9.6 14.4L2 12L9.6 9.6L12 2Z" />
+            </svg>
+          </div>
+          <span class="brand-subtitle">Bản đồ &amp; tra cứu giá dịch vụ</span>
         </div>
       </div>
 
@@ -66,7 +69,6 @@
           style="text-decoration: none"
           title="Bản đồ Du lịch Núi Sập"
         >
-          <i class="fa-solid fa-map"></i> 
           <span data-i18n="nav.map">Bản đồ</span>
         </a>
         <a
@@ -76,7 +78,6 @@
           style="text-decoration: none"
           title="Đặc sản Thoại Sơn"
         >
-          <i class="fa-solid fa-basket-shopping"></i>
           <span data-i18n="nav.specialties">Đặc sản</span>
         </a>
         <a
@@ -86,7 +87,6 @@
           style="text-decoration: none"
           title="Cổng Tiểu thương & Gói Ghim Nổi Bật"
         >
-          <i class="fa-solid fa-store"></i>
           <span data-i18n="nav.merchant">Tiểu thương</span>
         </a>
         <a
@@ -96,11 +96,12 @@
           style="text-decoration: none"
           title="Về chúng tôi"
         >
-          <i class="fa-solid fa-circle-info"></i>
           <span data-i18n="nav.about">Về chúng tôi</span>
         </a>
         <button type="button" class="lang-toggle-pill" data-lang-toggle>
-          VI | EN
+          <span class="lang-seg is-active">VI</span>
+          <span class="lang-sep" aria-hidden="true">|</span>
+          <span class="lang-seg">EN</span>
         </button>
       </nav>
     </header>
@@ -108,9 +109,58 @@
     <!-- BẢN ĐỒ -->
     <div id="map"></div>
 
-    <!-- THANH TÌM KIẾM CHUẨN GOOGLE & MENU LỌC -->
-    <div class="top-control-group">
-      <div id="search-container" class="searchbar">
+    <!-- THANH TÌM KIẾM & MENU LỌC CHỦ ĐỀ GIÁNG SINH -->
+    <div class="top-control-group xmas-controls">
+      <div id="search-container" class="searchbar xmas-searchbar">
+        <!-- Nhánh lá thông & quả tầm gửi nhỏ trang trí ở góc trên bên trái -->
+        <svg
+          class="xmas-holly-sprig"
+          width="40"
+          height="28"
+          viewBox="0 0 40 28"
+          fill="none"
+          xmlns="http://www.w3.org/2000/svg"
+          aria-hidden="true"
+        >
+          <!-- Tán kim thông vươn nhẹ sang hai bên -->
+          <path
+            d="M17 13.5L6 8.5M17 13.5L4.5 12.2M17 13.5L7.5 16M18 13L28 6M18 13L31.5 9.2M18 13L29.5 13.2"
+            stroke="#14532D"
+            stroke-width="1.45"
+            stroke-linecap="round"
+          />
+          <!-- Hai chiếc lá xanh thông đậm có gân sáng -->
+          <path
+            d="M17.2 13.2C12.8 7.8 6.2 6.8 2.2 10.6C6.2 14.4 11.6 16.2 17.2 13.2Z"
+            fill="#14532D"
+          />
+          <path
+            d="M4.2 10.7C8.6 11.5 12.6 12.3 16.4 13"
+            stroke="#A7F3D0"
+            stroke-width="0.75"
+            stroke-linecap="round"
+            opacity="0.75"
+          />
+          <path
+            d="M18 12.8C21.6 6.8 29 4.6 34.2 7.8C30.4 12.4 24.4 14.8 18 12.8Z"
+            fill="#166534"
+          />
+          <path
+            d="M18.8 12.5C23.6 10.8 28 9.3 32.2 8"
+            stroke="#BBF7D0"
+            stroke-width="0.75"
+            stroke-linecap="round"
+            opacity="0.75"
+          />
+          <!-- Quả tầm gửi đỏ mọng có điểm bắt sáng -->
+          <circle cx="17.5" cy="12.6" r="3.1" fill="#B91C1C" />
+          <circle cx="21.2" cy="14.6" r="2.7" fill="#DC2626" />
+          <circle cx="14.4" cy="15" r="2.6" fill="#DC2626" />
+          <circle cx="16.6" cy="11.6" r="0.85" fill="#FEE2E2" />
+          <circle cx="20.4" cy="13.7" r="0.75" fill="#FEE2E2" />
+          <circle cx="13.7" cy="14.2" r="0.7" fill="#FEE2E2" />
+        </svg>
+
         <div class="searchbar-wrapper">
           <div class="searchbar-left">
             <svg
@@ -129,7 +179,7 @@
               type="text"
               class="searchbar-input"
               id="search-input"
-              placeholder="Tìm địa điểm..."
+              placeholder="Tìm địa điểm, quán ăn..."
               data-i18n-placeholder="search.placeholder"
               autocomplete="off"
             />
@@ -147,13 +197,40 @@
         <ul id="search-results"></ul>
       </div>
 
-      <button id="mobile-filter-toggle" class="filter-toggle-btn">
+      <button
+        id="mobile-filter-toggle"
+        class="filter-toggle-btn"
+        aria-label="Mở bộ lọc bản đồ"
+        aria-expanded="false"
+      >
         <i class="fa-solid fa-bars"></i>
+        <span class="xmas-menu-dot" aria-hidden="true"></span>
       </button>
 
       <div id="filter-menu" class="filter-dropdown">
         <div class="filter-zone-box">
-          <label for="map-zone-select" class="filter-zone-label" data-i18n="zone.bar_label">Khu vực:</label>
+          <div class="filter-zone-head">
+            <label for="map-zone-select" class="filter-zone-label" data-i18n="zone.bar_label">KHU VỰC:</label>
+            <svg
+              class="xmas-zone-snowflake"
+              width="15"
+              height="15"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.9"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <line x1="12" y1="2" x2="12" y2="22" />
+              <line x1="2" y1="12" x2="22" y2="12" />
+              <path d="m20 16-4-4 4-4" />
+              <path d="m4 8 4 4-4 4" />
+              <path d="m16 4-4 4-4-4" />
+              <path d="m8 20 4-4 4 4" />
+            </svg>
+          </div>
           <select id="map-zone-select" class="filter-zone-select">
             <option value="all" data-i18n="zone.all">Toàn xã Thoại Sơn</option>
             <option value="ho_ong_thoai" data-i18n="zone.ho_ong_thoai">Hồ Ông Thoại – Đền thờ</option>
@@ -161,70 +238,148 @@
             <option value="trung_tam" data-i18n="zone.trung_tam">Núi Sập – Đồi Mộng Mơ</option>
           </select>
         </div>
-        <hr style="border: 0; border-top: 1px solid #f1f5f9; margin: 4px 0" />
+        <hr class="xmas-filter-divider" />
         <button class="filter-btn active" data-filter="all">
-          <i class="fa-solid fa-layer-group" style="width: 18px"></i>
           <span data-i18n="filter.all">Tất cả</span>
+          <svg class="xmas-active-star" width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M12 2L14.3 9.7L22 12L14.3 14.3L12 22L9.7 14.3L2 12L9.7 9.7L12 2Z" />
+          </svg>
         </button>
         <button class="filter-btn" data-filter="near-me">
-          <i class="fa-solid fa-location-crosshairs" style="width: 18px"></i>
-          <span data-i18n="filter.near_me">Gần tôi (5km)</span>
+          <span data-i18n="filter.near_me">Gần tôi (1km)</span>
+          <svg class="xmas-active-star" width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M12 2L14.3 9.7L22 12L14.3 14.3L12 22L9.7 14.3L2 12L9.7 9.7L12 2Z" />
+          </svg>
         </button>
         <button class="filter-btn" data-filter="Du lịch">
-          <i class="fa-solid fa-mountain-sun" style="width: 18px"></i>
           <span data-i18n="filter.tourism">Du lịch</span>
+          <svg class="xmas-active-star" width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M12 2L14.3 9.7L22 12L14.3 14.3L12 22L9.7 14.3L2 12L9.7 9.7L12 2Z" />
+          </svg>
         </button>
         <button class="filter-btn" data-filter="Quán ăn">
-          <i class="fa-solid fa-utensils" style="width: 18px"></i>
           <span data-i18n="filter.food">Quán ăn</span>
+          <svg class="xmas-active-star" width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M12 2L14.3 9.7L22 12L14.3 14.3L12 22L9.7 14.3L2 12L9.7 9.7L12 2Z" />
+          </svg>
         </button>
         <button class="filter-btn" data-filter="Khách sạn">
-          <i class="fa-solid fa-bed" style="width: 18px"></i>
           <span data-i18n="filter.hotel">Khách sạn</span>
+          <svg class="xmas-active-star" width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M12 2L14.3 9.7L22 12L14.3 14.3L12 22L9.7 14.3L2 12L9.7 9.7L12 2Z" />
+          </svg>
         </button>
-        <hr style="border: 0; border-top: 1px dashed #cbd5e1; margin: 4px 0" />
-        <div
-          style="display: flex; justify-content: space-around; padding: 4px 0"
-        >
-          <button id="btn-satellite" class="map-style-btn" title="Vệ tinh">
-            <i class="fa-solid fa-satellite"></i>
-          </button>
+        <hr class="xmas-filter-divider" />
+        <div class="xmas-map-style-row">
           <button
             id="btn-street"
             class="map-style-btn active"
-            title="Đường phố"
+            title="Chế độ đường phố"
+            data-i18n="map.streets"
           >
-            <i class="fa-solid fa-road"></i>
+            Đường phố
+          </button>
+          <button
+            id="btn-satellite"
+            class="map-style-btn"
+            title="Chế độ vệ tinh"
+            data-i18n="map.satellite"
+          >
+            Vệ tinh
           </button>
         </div>
       </div>
     </div>
 
-    <!-- THANH QUẢN TRỊ / NAVBAR ĐÁY -->
-    <div id="auth-section" class="admin-access-btn">
-      <a id="btn-open-itinerary" style="cursor: pointer"
-        ><i class="fa-solid fa-route" style="color: #0052cc"></i> Lộ trình & Chi
-        phí</a
-      >
+    <!-- THANH DƯỚI CHỦ ĐỀ NOEL: NHÀ GỖ & NGƯỜI TUYẾT ĐỨNG TRÊN NÓC THANH -->
+    <div id="auth-section" class="admin-access-btn xmas-wood-dock">
+      <!-- Khung cảnh Noel nằm ở TRÊN nóc thanh: Bên trái là Nhà gỗ & Cây thông, Bên phải là Người tuyết & Đèn đường -->
+      <div class="xmas-rooftop-scene" aria-hidden="true">
+        <!-- Cụm trái trên nóc thanh: Cây thông + Nhà gỗ ấm áp phủ tuyết -->
+        <svg
+          class="xmas-on-top-cabin"
+          viewBox="0 0 92 52"
+          fill="none"
+          xmlns="http://www.w3.org/2000/svg"
+        >
+          <!-- Khói ống khói bay nhẹ -->
+          <circle class="xmas-smoke s1" cx="58" cy="9" r="2.4" fill="#FFFFFF" fill-opacity="0.8" />
+          <circle class="xmas-smoke s2" cx="62" cy="4.5" r="3.2" fill="#FFFFFF" fill-opacity="0.52" />
+          <!-- Cây thông phủ tuyết bên trái -->
+          <path d="M16 17L6 33H26L16 17Z" fill="#14532D" />
+          <path d="M16 26L4 45H28L16 26Z" fill="#166534" />
+          <path d="M16 17L11.5 24.2C14 25.2 18 25.2 20.5 24.2L16 17Z" fill="#FFFFFF" />
+          <rect x="14" y="45" width="4" height="6" rx="1" fill="#4A2511" />
+          <!-- Ống khói gạch đỏ -->
+          <rect x="54.5" y="13" width="6.5" height="12" rx="1" fill="#991B1B" />
+          <rect x="53.5" y="12" width="8.5" height="3" rx="1.5" fill="#FFFFFF" />
+          <!-- Thân nhà gỗ -->
+          <path d="M30 28L47 14.5L64 28V50H30V28Z" fill="#783F1D" stroke="#3E1F0D" stroke-width="1.3" />
+          <line x1="30" y1="33.5" x2="64" y2="33.5" stroke="#4A2511" stroke-width="1.1" />
+          <line x1="30" y1="39" x2="64" y2="39" stroke="#4A2511" stroke-width="1.1" />
+          <line x1="30" y1="44.5" x2="64" y2="44.5" stroke="#4A2511" stroke-width="1.1" />
+          <!-- Cửa ra vào & Cửa sổ ánh đèn vàng ấm -->
+          <path d="M35.5 50V38C35.5 36 37 34.5 39 34.5C41 34.5 42.5 36 42.5 38V50H35.5Z" fill="#3E1F0D" />
+          <circle cx="41" cy="42.5" r="0.9" fill="#FDE68A" />
+          <rect class="xmas-cabin-window" x="47.5" y="33" width="11" height="10" rx="1.6" fill="#FDE68A" stroke="#3E1F0D" stroke-width="1.2" />
+          <line x1="53" y1="33" x2="53" y2="43" stroke="#78350F" stroke-width="1.1" />
+          <line x1="47.5" y1="38" x2="58.5" y2="38" stroke="#78350F" stroke-width="1.1" />
+          <!-- Mái nhà phủ tuyết dày -->
+          <path d="M26 29.5L47 13L68 29.5" stroke="#FFFFFF" stroke-width="5.2" stroke-linecap="round" stroke-linejoin="round" />
+          <path d="M27 30.3L47 14.6L67 30.3" stroke="#CBD5E1" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" />
+          <!-- Cây thông nhỏ bên phải nhà gỗ -->
+          <path d="M77 28L70 41H84L77 28Z" fill="#15803D" />
+          <path d="M77 35L68.5 48H85.5L77 35Z" fill="#166534" />
+          <path d="M77 28L74 33.2C75.8 33.8 78.2 33.8 80 33.2L77 28Z" fill="#FFFFFF" />
+          <rect x="75.5" y="48" width="3" height="3" fill="#4A2511" />
+          <!-- Nền tuyết chân cụm nhà gỗ -->
+          <path d="M3 50.5C18 47.5 72 47.5 89 50.5" stroke="#FFFFFF" stroke-width="3.5" stroke-linecap="round" />
+        </svg>
+
+        <!-- Cụm phải trên nóc thanh: Người tuyết quàng khăn đỏ & cây thông phủ tuyết -->
+        <svg
+          class="xmas-on-top-snowman"
+          viewBox="0 0 64 52"
+          fill="none"
+          xmlns="http://www.w3.org/2000/svg"
+        >
+          <!-- Cây thông nhỏ bên phải người tuyết -->
+          <path d="M51 27L43.5 41H58.5L51 27Z" fill="#15803D" />
+          <path d="M51 35L42 49H60L51 35Z" fill="#166534" />
+          <path d="M51 27L48 32.5C49.8 33.2 52.2 33.2 54 32.5L51 27Z" fill="#FFFFFF" />
+          <!-- Tay cành cây của người tuyết -->
+          <path d="M18 32L10 26.5M12.2 28L9.5 30.2" stroke="#5C3317" stroke-width="1.6" stroke-linecap="round" />
+          <path d="M36 32L44 26M41.8 27.6L44.5 29.6" stroke="#5C3317" stroke-width="1.6" stroke-linecap="round" />
+          <!-- Thân người tuyết 2 tầng tròn đầy -->
+          <circle cx="27" cy="40" r="10" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.2" />
+          <circle cx="27" cy="25" r="7.5" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.2" />
+          <!-- Khăn choàng đỏ cranberry -->
+          <path d="M20.2 29.5C24.2 31.5 29.8 31.5 33.8 29.5" stroke="#BE123C" stroke-width="3.8" stroke-linecap="round" />
+          <path d="M30.5 30.5L33 39" stroke="#E11D48" stroke-width="3.4" stroke-linecap="round" />
+          <!-- Mắt, mũi cà rốt & cúc than -->
+          <circle cx="24.5" cy="23.5" r="1.1" fill="#1E293B" />
+          <circle cx="29.5" cy="23.5" r="1.1" fill="#1E293B" />
+          <path d="M27 24.8L33.8 26.2L27 27.3V24.8Z" fill="#EA580C" />
+          <circle cx="27" cy="36" r="1.2" fill="#1E293B" />
+          <circle cx="27" cy="40.5" r="1.2" fill="#1E293B" />
+          <!-- Mũ chóp đen viền đỏ -->
+          <rect x="19" y="16.8" width="16" height="2.5" rx="1.2" fill="#1E293B" />
+          <rect x="21.8" y="9.2" width="10.4" height="8" rx="1.5" fill="#1E293B" />
+          <rect x="21.8" y="14.8" width="10.4" height="2.2" fill="#BE123C" />
+          <!-- Nền tuyết dưới chân -->
+          <path d="M5 50.5C20 47.5 46 47.5 60 50.5" stroke="#FFFFFF" stroke-width="3.5" stroke-linecap="round" />
+        </svg>
+      </div>
+
+      <a id="btn-open-itinerary" style="cursor: pointer" data-i18n="action.itinerary">Lộ trình &amp; Chi phí</a>
       <span class="separator"></span>
-      <a id="btn-leaderboard-in" style="cursor: pointer"
-        ><i class="fa-solid fa-trophy" style="color: #f59e0b"></i> Hạng</a
-      >
+      <a id="btn-leaderboard-in" style="cursor: pointer" data-i18n="action.leaderboard">Xếp hạng</a>
       <span class="separator"></span>
-      <a id="btn-show-bookmarks" style="cursor: pointer"
-        ><i class="fa-solid fa-heart" style="color: #ef4444"></i> Đã lưu</a
-      >
+      <a id="btn-show-bookmarks" style="cursor: pointer" data-i18n="action.saved">Đã lưu</a>
       <span class="separator"></span>
-      <a href="profile.html" id="btn-profile"
-        ><i class="fa-solid fa-user" style="color: #8b5cf6"></i> Hồ sơ</a
-      >
+      <a href="profile.html" id="btn-profile" data-i18n="action.profile">Hồ sơ</a>
       <span class="separator" id="admin-separator" style="display: none"></span>
-      <a
-        href="dashboard.html"
-        id="btn-admin"
-        style="display: none; color: #10b981"
-        ><i class="fa-solid fa-chart-pie"></i> Quản trị</a
-      >
+      <a href="dashboard.html" id="btn-admin" style="display: none" data-i18n="action.admin">Quản trị</a>
     </div>
 
     <!-- SIDEBAR THÔNG TIN ĐỊA ĐIỂM -->
@@ -256,7 +411,7 @@
       <div class="sb-content">
         <h2 id="sb-title">Tên địa điểm</h2>
         <span id="sb-sponsored-badge" class="sponsored-badge" style="display:none;">
-          ⭐ Địa điểm được tài trợ
+          Địa điểm được tài trợ
         </span>
         <div style="display: flex; align-items: center; gap: 10px">
           <span id="sb-category" class="sb-badge"></span>
@@ -268,21 +423,11 @@
         </div>
 
         <div class="sb-actions">
-          <button id="btn-checkin">
-            <i class="fa-solid fa-map-pin"></i> Check-in
-          </button>
-          <button id="btn-bookmark">
-            <i class="fa-regular fa-bookmark"></i> Lưu
-          </button>
-          <button id="btn-directions">
-            <i class="fa-solid fa-route"></i> Chỉ đường
-          </button>
-          <button id="btn-audio">
-            <i class="fa-solid fa-volume-high"></i> Nghe
-          </button>
-          <button id="btn-copy-loc-link" type="button">
-            <i class="fa-solid fa-link"></i> Sao chép liên kết
-          </button>
+          <button id="btn-checkin">Check-in</button>
+          <button id="btn-bookmark">Lưu</button>
+          <button id="btn-directions">Chỉ đường</button>
+          <button id="btn-audio">Nghe thuyết minh</button>
+          <button id="btn-copy-loc-link" type="button">Sao chép liên kết</button>
         </div>
 
         <p id="sb-desc"></p>
@@ -295,10 +440,10 @@
 
         <div class="price-community-actions">
           <button id="btn-open-actual-price" class="btn-community-price">
-            <i class="fa-solid fa-receipt"></i> Gửi giá thực trả
+            Gửi giá thực trả
           </button>
           <button id="btn-open-discrepancy-report" class="btn-report-price">
-            <i class="fa-solid fa-triangle-exclamation"></i> Báo cáo giá sai
+            Báo cáo giá sai
           </button>
         </div>
 
@@ -313,16 +458,12 @@
             <h4
               style="
                 margin-top: 0;
-                margin-bottom: 15px;
+                margin-bottom: 14px;
                 font-size: 15px;
-                color: #1e293b;
-                display: flex;
-                align-items: center;
-                gap: 8px;
+                color: #1f2937;
               "
             >
-              <i class="fa-solid fa-pen-nib" style="color: #3b82f6"></i> Viết
-              đánh giá
+              Viết đánh giá
             </h4>
 
             <input
@@ -333,11 +474,11 @@
             />
 
             <select id="review-rating" class="modern-input">
-              <option value="5">⭐⭐⭐⭐⭐ Tuyệt vời</option>
-              <option value="4">⭐⭐⭐⭐ Rất tốt</option>
-              <option value="3">⭐⭐⭐ Bình thường</option>
-              <option value="2">⭐⭐ Kém</option>
-              <option value="1">⭐ Rất kém</option>
+              <option value="5">5 sao - Rất hài lòng</option>
+              <option value="4">4 sao - Tốt</option>
+              <option value="3">3 sao - Bình thường</option>
+              <option value="2">2 sao - Chưa tốt</option>
+              <option value="1">1 sao - Kém</option>
             </select>
 
             <textarea
@@ -356,7 +497,6 @@
                 hidden
               />
               <label for="review-image" class="modern-file-label">
-                <i class="fa-solid fa-camera"></i>
                 <span id="review-file-name">Đính kèm ảnh (Tùy chọn)</span>
               </label>
             </div>
@@ -370,7 +510,7 @@
               style="
                 display: none;
                 font-size: 12px;
-                color: #0052cc;
+                color: #0f766e;
                 margin-bottom: 10px;
               "
             >
@@ -378,7 +518,7 @@
             </div>
 
             <button id="submit-review-btn" class="modern-submit-btn">
-              <i class="fa-solid fa-paper-plane"></i> Gửi Đánh Giá
+              Gửi đánh giá
             </button>
           </div>
         </div>
@@ -389,10 +529,7 @@
     <div id="bookmarks-modal" class="bm-modal">
       <div class="bm-content">
         <div class="bm-header">
-          <h3>
-            <i class="fa-solid fa-heart" style="color: #ef4444"></i> Địa điểm đã
-            lưu
-          </h3>
+          <h3>Địa điểm đã lưu</h3>
           <button
             id="close-bm-modal"
             style="
@@ -413,10 +550,7 @@
     <div id="leaderboard-modal" class="bm-modal">
       <div class="bm-content">
         <div class="bm-header">
-          <h3>
-            <i class="fa-solid fa-trophy" style="color: #f59e0b"></i> Bảng Xếp
-            Hạng
-          </h3>
+          <h3>Bảng xếp hạng</h3>
           <button
             id="close-lb-modal"
             style="
@@ -438,18 +572,13 @@
       <div class="bm-content iti-modern-modal">
         <!-- HEADER -->
         <div class="bm-header iti-modal-header">
-          <div style="display: flex; align-items: center; gap: 12px">
-            <div class="iti-header-icon">
-              <i class="fa-solid fa-route"></i>
-            </div>
-            <div>
-              <h3 style="margin: 0; font-size: 17px; color: #0f172a">
-                Lập Lộ Trình & Dự Toán Thông Minh
-              </h3>
-              <span style="font-size: 12px; color: #64748b">
-                Tối ưu thứ tự khung giờ, khoảng cách & ngân sách thực tế
-              </span>
-            </div>
+          <div>
+            <h3 style="margin: 0; font-size: 17px; color: #1f2937">
+              Lập lộ trình &amp; Dự toán chi phí
+            </h3>
+            <span style="font-size: 12.5px; color: #4b5563">
+              Sắp xếp điểm dừng theo khung giờ, quãng đường và mức chi tiêu thực tế
+            </span>
           </div>
           <button
             type="button"
@@ -494,7 +623,6 @@
                 <label class="iti-card-radio">
                   <input type="radio" name="iti_companion" value="solo" />
                   <div class="iti-card-content iti-card-tall">
-                    <span class="iti-emoji">🚶</span>
                     <div class="iti-card-text">
                       <span class="iti-card-title">Đi 1 mình</span>
                       <span class="iti-card-sub">1 người</span>
@@ -504,7 +632,6 @@
                 <label class="iti-card-radio">
                   <input type="radio" name="iti_companion" value="couple" checked />
                   <div class="iti-card-content iti-card-tall">
-                    <span class="iti-emoji">💑</span>
                     <div class="iti-card-text">
                       <span class="iti-card-title">Cặp đôi</span>
                       <span class="iti-card-sub">2 người</span>
@@ -514,7 +641,6 @@
                 <label class="iti-card-radio">
                   <input type="radio" name="iti_companion" value="friends" />
                   <div class="iti-card-content iti-card-tall">
-                    <span class="iti-emoji">👯</span>
                     <div class="iti-card-text">
                       <span class="iti-card-title">Nhóm bạn</span>
                       <span class="iti-card-sub">Tùy chọn số người</span>
@@ -524,7 +650,6 @@
                 <label class="iti-card-radio">
                   <input type="radio" name="iti_companion" value="family" />
                   <div class="iti-card-content iti-card-tall">
-                    <span class="iti-emoji">👨‍👩‍👧</span>
                     <div class="iti-card-text">
                       <span class="iti-card-title">Gia đình</span>
                       <span class="iti-card-sub">Tùy chọn số người</span>
@@ -535,7 +660,6 @@
 
               <!-- Ghi chú tự động khi chọn Đi 1 mình / Cặp đôi -->
               <div id="iti-people-auto-note" class="iti-info-pill">
-                <i class="fa-solid fa-users"></i>
                 <span>Số người tham gia tự động: <strong id="iti-people-auto-count">2 người</strong></span>
               </div>
 
@@ -568,35 +692,35 @@
                   <label class="iti-card-radio">
                     <input type="radio" name="iti_days_opt" value="0.25" />
                     <div class="iti-card-content iti-card-stack">
-                      <span class="iti-card-title">⚡ 2 Tiếng</span>
-                      <span class="iti-card-sub">Tham quan nhanh</span>
+                      <span class="iti-card-title">2 tiếng</span>
+                      <span class="iti-card-sub">Đi nhanh</span>
                     </div>
                   </label>
                   <label class="iti-card-radio">
                     <input type="radio" name="iti_days_opt" value="0.5" />
                     <div class="iti-card-content iti-card-stack">
-                      <span class="iti-card-title">🌤️ Nửa ngày</span>
+                      <span class="iti-card-title">Nửa ngày</span>
                       <span class="iti-card-sub">1 buổi</span>
                     </div>
                   </label>
                   <label class="iti-card-radio">
                     <input type="radio" name="iti_days_opt" value="1" checked />
                     <div class="iti-card-content iti-card-stack">
-                      <span class="iti-card-title">☀️ 1 Ngày</span>
-                      <span class="iti-card-sub">Trọn vẹn</span>
+                      <span class="iti-card-title">1 ngày</span>
+                      <span class="iti-card-sub">Cả ngày</span>
                     </div>
                   </label>
                   <label class="iti-card-radio">
                     <input type="radio" name="iti_days_opt" value="2" />
                     <div class="iti-card-content iti-card-stack">
-                      <span class="iti-card-title">🌙 2N1Đ</span>
+                      <span class="iti-card-title">2N1Đ</span>
                       <span class="iti-card-sub">2 ngày 1 đêm</span>
                     </div>
                   </label>
                   <label class="iti-card-radio">
                     <input type="radio" name="iti_days_opt" value="3" />
                     <div class="iti-card-content iti-card-stack">
-                      <span class="iti-card-title">🏕️ 3N2Đ</span>
+                      <span class="iti-card-title">3N2Đ</span>
                       <span class="iti-card-sub">3 ngày 2 đêm</span>
                     </div>
                   </label>
@@ -644,11 +768,11 @@
                 <div class="iti-pill-group">
                   <label class="iti-pill">
                     <input type="radio" name="iti_vehicle" value="driving" checked />
-                    <span>🛵 Xe máy / Ô tô</span>
+                    <span>Xe máy / Ô tô</span>
                   </label>
                   <label class="iti-pill">
                     <input type="radio" name="iti_vehicle" value="walking" />
-                    <span>👟 Đi bộ</span>
+                    <span>Đi bộ</span>
                   </label>
                 </div>
               </div>
@@ -658,15 +782,15 @@
                 <div class="iti-pill-group">
                   <label class="iti-pill">
                     <input type="checkbox" class="iti-pref" id="iti-pref-tour" value="Du lịch" checked />
-                    <span>🏞️ Du lịch</span>
+                    <span>Điểm tham quan</span>
                   </label>
                   <label class="iti-pill">
                     <input type="checkbox" class="iti-pref" id="iti-pref-food" value="Quán ăn" checked />
-                    <span>🍜 Ăn uống</span>
+                    <span>Ăn uống</span>
                   </label>
                   <label class="iti-pill">
                     <input type="checkbox" class="iti-pref" id="iti-pref-stay" value="Khách sạn" />
-                    <span>🏨 Lưu trú</span>
+                    <span>Lưu trú</span>
                   </label>
                 </div>
               </div>
@@ -702,11 +826,10 @@
                 <label class="iti-card-radio">
                   <input type="radio" name="iti_discovery_mode" value="saved" checked />
                   <div class="iti-card-content iti-priority-card">
-                    <span class="iti-priority-emoji">❤️</span>
                     <div class="iti-priority-body">
                       <span class="iti-card-title">Ưu tiên điểm đã lưu</span>
                       <span class="iti-card-sub">
-                        Sắp xếp các địa điểm trong danh sách Đã lưu vào lộ trình trước tiên.
+                        Sắp xếp các địa điểm trong danh sách đã lưu vào lộ trình trước tiên.
                       </span>
                       <span id="iti-saved-count-badge" class="iti-saved-badge"></span>
                     </div>
@@ -716,11 +839,10 @@
                 <label class="iti-card-radio">
                   <input type="radio" name="iti_discovery_mode" value="new" />
                   <div class="iti-card-content iti-priority-card">
-                    <span class="iti-priority-emoji">✨</span>
                     <div class="iti-priority-body">
                       <span class="iti-card-title">Ưu tiên điểm mới</span>
                       <span class="iti-card-sub">
-                        Ưu tiên gợi ý những địa điểm bạn chưa lưu để có trải nghiệm mới mẻ hơn.
+                        Gợi ý các địa điểm chưa lưu để bạn đi thêm những nơi mới quanh Thoại Sơn.
                       </span>
                     </div>
                   </div>
@@ -776,13 +898,13 @@
             <!-- Thanh điều hướng bước -->
             <div class="iti-wizard-nav">
               <button type="button" id="iti-btn-prev" class="iti-nav-prev" style="visibility: hidden">
-                <i class="fa-solid fa-arrow-left"></i> Quay lại
+                Quay lại
               </button>
               <button type="button" id="iti-btn-next" class="iti-btn-primary iti-nav-next">
-                Tiếp tục <i class="fa-solid fa-arrow-right"></i>
+                Tiếp tục
               </button>
               <button type="button" id="btn-calc-budget" class="iti-btn-primary iti-nav-submit" style="display: none">
-                <i class="fa-solid fa-wand-magic-sparkles"></i> Lập Kế Hoạch & Tính Chi Phí
+                Lập kế hoạch &amp; Tính chi phí
               </button>
             </div>
           </div>
@@ -791,14 +913,14 @@
           <div id="iti-result-view" class="iti-result-view" style="display: none">
             <div class="iti-result-topbar">
               <button type="button" id="iti-btn-edit-answers" class="iti-action-mini-btn">
-                <i class="fa-solid fa-arrow-left"></i> Chỉnh lại câu trả lời
+                Chỉnh lại câu trả lời
               </button>
               <div class="iti-result-topbar-actions">
                 <button type="button" id="btn-generate-route" class="iti-btn-success iti-btn-compact">
-                  <i class="fa-solid fa-map-location-dot"></i> Vẽ Lộ Trình Lên Bản Đồ
+                  Vẽ lộ trình lên bản đồ
                 </button>
                 <button type="button" id="btn-clear-route" class="btn-clear-route iti-btn-compact" style="display: none">
-                  <i class="fa-solid fa-trash-can"></i> Xóa lộ trình
+                  Xóa lộ trình
                 </button>
               </div>
             </div>
@@ -814,7 +936,7 @@
 
             <!-- STICKY BUDGET BAR -->
             <div id="iti-sticky-bar">
-              <span class="iti-sticky-label">🗺️ <span id="iti-sticky-count">0 điểm</span></span>
+              <span class="iti-sticky-label"><span id="iti-sticky-count">0 điểm</span></span>
               <span id="iti-sticky-total">Lập kế hoạch để tính</span>
               <div style="display:flex;gap:4px;flex-shrink:0;">
                 <button type="button" class="iti-tier-btn" data-tier="budget">Tiết kiệm</button>
@@ -831,10 +953,7 @@
     <div id="actual-price-modal" class="bm-modal">
       <div class="bm-content" style="max-width: 460px">
         <div class="bm-header">
-          <h3>
-            <i class="fa-solid fa-receipt" style="color: #059669"></i> Đóng góp
-            Giá thực trả
-          </h3>
+          <h3>Đóng góp giá thực trả</h3>
           <button
             id="close-actual-price-modal"
             style="
@@ -925,7 +1044,6 @@
           <div class="file-upload-wrapper receipt-upload-row">
             <input type="file" id="cp-receipt-file" accept="image/*" hidden />
             <label for="cp-receipt-file" class="modern-file-label">
-              <i class="fa-solid fa-file-invoice"></i>
               <span id="cp-receipt-label"
                 >Đính kèm ảnh hóa đơn / bảng giá (Tùy chọn)</span
               >
@@ -965,7 +1083,6 @@
             "
           >
             <span id="cp-gps-status">
-              <i class="fa-solid fa-location-crosshairs" style="color: #0284c7"></i>
               GPS tùy chọn: giúp tăng độ tin cậy (≤ 300m)
             </span>
             <button
@@ -990,9 +1107,8 @@
           <button
             id="btn-submit-actual-price"
             class="modern-submit-btn"
-            style="background: linear-gradient(135deg, #059669, #10b981)"
           >
-            <i class="fa-solid fa-check-circle"></i> Gửi dữ liệu xác minh
+            Gửi dữ liệu xác minh
           </button>
         </div>
       </div>
@@ -1002,13 +1118,7 @@
     <div id="discrepancy-modal" class="bm-modal">
       <div class="bm-content" style="max-width: 480px">
         <div class="bm-header">
-          <h3>
-            <i
-              class="fa-solid fa-triangle-exclamation"
-              style="color: #dc2626"
-            ></i>
-            Báo cáo Chênh lệch giá
-          </h3>
+          <h3>Báo cáo chênh lệch giá</h3>
           <button
             id="close-discrepancy-modal"
             style="
@@ -1034,7 +1144,6 @@
               border: 1px solid #fecaca;
             "
           >
-            <i class="fa-solid fa-shield-halved"></i>
             <strong>Bảo mật danh tính:</strong> Thông tin cá nhân của bạn được
             bảo mật tuyệt đối và chỉ Ban quản trị cấp cao mới có quyền tiếp nhận
             xử lý.
@@ -1116,7 +1225,6 @@
               hidden
             />
             <label for="dr-evidence-files" class="modern-file-label">
-              <i class="fa-solid fa-file-invoice"></i>
               <span id="dr-evidence-label"
                 >Đính kèm ảnh bằng chứng / hóa đơn (Tùy chọn)</span
               >
@@ -1142,9 +1250,8 @@
           <button
             id="btn-submit-discrepancy"
             class="modern-submit-btn"
-            style="background: linear-gradient(135deg, #dc2626, #ef4444)"
           >
-            <i class="fa-solid fa-paper-plane"></i> Gửi Báo Cáo Vi Phạm
+            Gửi báo cáo vi phạm
           </button>
         </div>
       </div>
@@ -1154,10 +1261,7 @@
     <div id="explore-modal" class="bm-modal">
       <div class="bm-content" style="max-width: 600px; max-height: 88vh">
         <div class="bm-header">
-          <h3>
-            <i class="fa-solid fa-book-open" style="color: #059669"></i> Tìm
-            hiểu Du lịch Núi Sập & Cơ chế Giá
-          </h3>
+          <h3>Tìm hiểu Du lịch Núi Sập &amp; Cơ chế Giá</h3>
           <button
             id="close-explore-modal"
             style="
@@ -1180,9 +1284,8 @@
           "
         >
           <div class="info-card-block">
-            <h4 style="margin: 0 0 6px 0; color: #0f172a">
-              <i class="fa-solid fa-mountain-sun" style="color: #10b981"></i> 1.
-              Điểm đến Văn hóa - Tâm linh - Sinh thái Núi Sập
+            <h4 style="margin: 0 0 6px 0; color: #1f2937">
+              1. Điểm đến văn hóa và sinh thái Núi Sập
             </h4>
             <p style="margin: 0">
               Núi Sập (Thoại Sơn, An Giang) nổi bật với quần thể
@@ -1194,9 +1297,8 @@
           </div>
 
           <div class="info-card-block">
-            <h4 style="margin: 0 0 6px 0; color: #0f172a">
-              <i class="fa-solid fa-scale-balanced" style="color: #0052cc"></i>
-              2. Cơ chế Minh bạch giá 3 tầng trên hệ thống
+            <h4 style="margin: 0 0 6px 0; color: #1f2937">
+              2. Cơ chế minh bạch giá 3 tầng trên hệ thống
             </h4>
             <ul style="margin: 0; padding-left: 18px">
               <li>
@@ -1220,9 +1322,8 @@
           </div>
 
           <div class="info-card-block" style="margin-bottom: 0">
-            <h4 style="margin: 0 0 6px 0; color: #0f172a">
-              <i class="fa-solid fa-lightbulb" style="color: #f59e0b"></i> 3.
-              Hướng dẫn dành cho du khách
+            <h4 style="margin: 0 0 6px 0; color: #1f2937">
+              3. Hướng dẫn dành cho du khách
             </h4>
             <p style="margin: 0">
               Trước khi gọi món hoặc thuê dịch vụ, hãy bấm vào điểm trên bản đồ
@@ -1238,15 +1339,15 @@
 
     <!-- 4. GỌI LOGIC SAU KHI ĐÃ CÓ DOM VÀ CẤU HÌNH -->
     <script src="config.js?v=14"></script>
-    <script src="js/i18n.js?v=1"></script>
+    <script src="js/i18n.js?v=2"></script>
     <script src="js/offline-cache.js?v=1"></script>
     <script src="auth.js?v=5"></script>
-    <script src="phase2_verifier.js?v=13"></script>
-    <script type="module" src="js/app/main.js?v=3"></script>
+    <script src="phase2_verifier.js?v=14"></script>
+    <script type="module" src="js/app/main.js?v=7"></script>
     <script src="chatbot/chatbot-knowledge.js?v=13" defer></script>
     <script src="chatbot/chatbot.js?v=13" defer></script>
-    <script src="js/itinerary.js?v=3" defer></script>
-    <script src="js/specialties.js?v=4" defer></script>
-    <script src="motion.js?v=2" defer></script>
+    <script src="js/itinerary.js?v=4" defer></script>
+    <script src="js/specialties.js?v=5" defer></script>
+    <script src="motion.js?v=4" defer></script>
   </body>
 </html>

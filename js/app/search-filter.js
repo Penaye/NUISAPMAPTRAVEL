@@ -38,7 +38,7 @@ export function applyCombinedFilters() {
             l.geometry.coordinates[1],
             l.geometry.coordinates[0],
           );
-          return l.tempDist <= 5;
+          return l.tempDist <= 1;
         })
         .sort((a, b) => a.tempDist - b.tempDist);
     }
@@ -89,9 +89,15 @@ export function initSearchAndFilter() {
   const filterToggleBtn = document.getElementById("mobile-filter-toggle");
   const filterMenu = document.getElementById("filter-menu");
 
+  const syncFilterToggleState = (isOpen) => {
+    filterToggleBtn?.classList.toggle("is-open", Boolean(isOpen));
+    filterToggleBtn?.setAttribute("aria-expanded", isOpen ? "true" : "false");
+  };
+
   filterToggleBtn?.addEventListener("click", (e) => {
     e.stopPropagation();
-    filterMenu?.classList.toggle("show");
+    const isOpen = filterMenu?.classList.toggle("show");
+    syncFilterToggleState(isOpen);
   });
 
   document.addEventListener("click", (e) => {
@@ -102,6 +108,7 @@ export function initSearchAndFilter() {
       !filterToggleBtn?.contains(e.target)
     ) {
       filterMenu.classList.remove("show");
+      syncFilterToggleState(false);
     }
   });
 
@@ -120,6 +127,7 @@ export function initSearchAndFilter() {
       AppState.activeCategoryFilter = cat;
       applyCombinedFilters();
       document.getElementById("filter-menu")?.classList.remove("show");
+      syncFilterToggleState(false);
     });
   });
 

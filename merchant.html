@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Cổng Tiểu thương & Gói Ghim Nổi Bật - Du lịch Thoại Sơn</title>
+    <title>Cổng Tiểu thương - NUISAPMAPTRAVEL</title>
 
     <link
       href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
@@ -14,11 +14,11 @@
     <script src="toast.js" defer></script>
 
     <link rel="stylesheet" href="css/tokens-base.css?v=3" />
-    <link rel="stylesheet" href="css/merchant.css?v=1" />
-    <link rel="stylesheet" href="theme.css?v=3" />
+    <link rel="stylesheet" href="css/merchant.css?v=2" />
+    <link rel="stylesheet" href="theme.css?v=10" />
   </head>
   <body class="merchant-page-body">
-    <!-- TOP NAVBAR ĐỒNG BỘ -->
+    <!-- TOP NAVBAR ĐỒNG BỘ (CHỮ THUẦN) -->
     <header class="site-navbar">
       <a
         href="index.html"
@@ -26,22 +26,23 @@
         style="text-decoration: none"
         title="Về Bản đồ Du lịch Thoại Sơn"
       >
-        <div class="brand-logo-icon">
-          <i class="fa-solid fa-map-location-dot"></i>
-        </div>
+        <span class="brand-logo-mark" aria-hidden="true"></span>
         <div class="brand-text">
-          <span class="brand-title" data-i18n="nav.brand">Núi Sập – Thoại Sơn</span>
-          <span class="brand-subtitle">Cổng Tiểu thương B2B</span>
+          <div class="brand-title-row">
+            <span class="brand-title" data-i18n="nav.brand">NUISAPMAPTRAVEL</span>
+            <svg class="xmas-brand-star" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M12 2L14.4 9.6L22 12L14.4 14.4L12 22L9.6 14.4L2 12L9.6 9.6L12 2Z" />
+            </svg>
+          </div>
+          <span class="brand-subtitle">Bản đồ &amp; tra cứu giá dịch vụ</span>
         </div>
       </a>
 
       <nav class="site-nav-links">
         <a href="index.html" class="nav-link-btn" style="text-decoration: none">
-          <i class="fa-solid fa-map"></i>
           <span data-i18n="nav.map">Bản đồ</span>
         </a>
         <a href="specialties.html" class="nav-link-btn" style="text-decoration: none">
-          <i class="fa-solid fa-basket-shopping"></i>
           <span data-i18n="nav.specialties">Đặc sản</span>
         </a>
         <a
@@ -50,15 +51,15 @@
           aria-current="page"
           style="text-decoration: none"
         >
-          <i class="fa-solid fa-store"></i>
           <span data-i18n="nav.merchant">Tiểu thương</span>
         </a>
         <a href="about.html" class="nav-link-btn" style="text-decoration: none">
-          <i class="fa-solid fa-circle-info"></i>
           <span data-i18n="nav.about">Về chúng tôi</span>
         </a>
         <button type="button" class="lang-toggle-pill" data-lang-toggle>
-          VI | EN
+          <span class="lang-seg is-active">VI</span>
+          <span class="lang-sep" aria-hidden="true">|</span>
+          <span class="lang-seg">EN</span>
         </button>
       </nav>
     </header>
@@ -67,24 +68,22 @@
       <div class="mer-wrap">
         <section class="mer-hero">
           <div class="mer-hero-badge">
-            <i class="fa-solid fa-qrcode"></i>
-            <span>Merchant Self-Service • Thanh toán VietQR tự động</span>
+            <span>Dành cho hộ kinh doanh tại xã Thoại Sơn</span>
           </div>
-          <h1 data-i18n="merchant.title">Cổng Tiểu thương & Gói Ghim Nổi Bật</h1>
+          <h1 data-i18n="merchant.title">Cổng Tiểu thương &amp; Gói Ghim Nổi Bật</h1>
           <p data-i18n="merchant.subtitle">
-            Đăng ký điểm bán miễn phí trên bản đồ số Thoại Sơn và kích hoạt gói Ghim nổi bật qua VietQR.
+            Đăng ký điểm bán miễn phí trên bản đồ số Thoại Sơn và kích hoạt gói Ghim nổi bật qua chuyển khoản VietQR.
           </p>
         </section>
 
         <!-- Khung yêu cầu đăng nhập (ẩn khi đã login) -->
         <section id="mer-guest-box" class="mer-card" style="display: none; text-align: center; padding: 36px 20px">
-          <i class="fa-solid fa-store" style="font-size: 38px; color: #2563eb; margin-bottom: 12px"></i>
           <h3 style="margin: 0 0 8px">Đăng nhập để quản lý gian hàng của bạn</h3>
-          <p style="color: #64748b; max-width: 500px; margin: 0 auto 18px; font-size: 14px">
-            Chỉ cần tài khoản miễn phí để gửi hồ sơ đăng ký quán ăn, khách sạn hoặc đặc sản địa phương và mua gói Ghim nổi bật qua VietQR.
+          <p style="color: #4b5563; max-width: 500px; margin: 0 auto 18px; font-size: 14px">
+            Dùng tài khoản miễn phí để gửi hồ sơ đăng ký quán ăn, nhà nghỉ hoặc đặc sản địa phương và đăng ký gói Ghim nổi bật qua VietQR.
           </p>
           <a href="auth.html?redirect=merchant.html" class="mer-btn mer-btn-primary">
-            <i class="fa-solid fa-right-to-bracket"></i> Đăng nhập / Đăng ký ngay
+            Đăng nhập / Đăng ký
           </a>
         </section>
 
@@ -92,13 +91,13 @@
         <div id="mer-authed-root" style="display: none">
           <div class="mer-tabs" role="tablist">
             <button type="button" class="mer-tab-btn active" data-mer-tab="assets">
-              <i class="fa-solid fa-star"></i> Cơ sở của tôi & Gia hạn Ghim
+              Cơ sở của tôi &amp; Gia hạn Ghim
             </button>
             <button type="button" class="mer-tab-btn" data-mer-tab="apply">
-              <i class="fa-solid fa-plus-circle"></i> Đăng ký Quán / Gian hàng mới
+              Đăng ký Quán / Gian hàng mới
             </button>
             <button type="button" class="mer-tab-btn" data-mer-tab="history">
-              <i class="fa-solid fa-clock-rotate-left"></i> Đơn thanh toán & Hồ sơ
+              Đơn thanh toán &amp; Hồ sơ
             </button>
           </div>
 
@@ -106,11 +105,11 @@
           <section id="mer-panel-assets" class="mer-card">
             <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 14px">
               <div>
-                <h3 style="margin: 0; font-size: 17px">Địa điểm & Đặc sản thuộc quyền quản lý</h3>
-                <span style="font-size: 12.5px; color: #64748b">Chọn mục bên dưới để mua hoặc cộng dồn thời hạn gói Ghim nổi bật (⭐).</span>
+                <h3 style="margin: 0; font-size: 17px">Địa điểm &amp; Đặc sản thuộc quyền quản lý</h3>
+                <span style="font-size: 13px; color: #4b5563">Chọn mục bên dưới để đăng ký hoặc gia hạn thời gian Ghim nổi bật.</span>
               </div>
               <button type="button" id="btn-mer-go-apply" class="mer-btn mer-btn-outline">
-                <i class="fa-solid fa-plus"></i> Đăng ký cơ sở mới
+                Đăng ký cơ sở mới
               </button>
             </div>
             <div id="mer-assets-list" class="mer-grid-assets"></div>
@@ -119,7 +118,7 @@
           <!-- TAB 2: FORM ĐĂNG KÝ HỒ SƠ MỚI -->
           <section id="mer-panel-apply" class="mer-card" style="display: none">
             <h3 style="margin: 0 0 6px; font-size: 17px">Đăng ký Quán ăn / Lưu trú / Gian hàng Đặc sản mới</h3>
-            <p style="margin: 0 0 16px; font-size: 13px; color: #64748b">
+            <p style="margin: 0 0 16px; font-size: 13px; color: #4b5563">
               Hồ sơ sau khi Ban quản lý duyệt sẽ hiển thị công khai trên Bản đồ số hoặc chuyên trang Đặc sản Thoại Sơn.
             </p>
             <form id="mer-apply-form" class="mer-form-grid">
@@ -156,7 +155,7 @@
               </div>
               <div class="mer-field">
                 <label for="ma-name-en">Tên Tiếng Anh (Tùy chọn - cho khách quốc tế)</label>
-                <input type="text" id="ma-name-en" placeholder="VD: Co Tu Artisanal Shrimp Crackers" />
+                <input type="text" id="ma-name-en" placeholder="VD: Co Tu Shrimp Crackers" />
               </div>
               <div class="mer-field full">
                 <label for="ma-address">Địa chỉ chi tiết *</label>
@@ -169,8 +168,8 @@
               <div class="mer-field">
                 <label for="ma-lng">
                   Kinh độ (Lng - tùy chọn)
-                  <button type="button" id="btn-ma-gps" style="margin-left: 6px; border: none; background: none; color: #0052cc; font-size: 11.5px; font-weight: 700; cursor: pointer">
-                    <i class="fa-solid fa-location-crosshairs"></i> Lấy GPS hiện tại
+                  <button type="button" id="btn-ma-gps" style="margin-left: 6px; border: none; background: none; color: #0f766e; font-size: 12px; font-weight: 600; cursor: pointer">
+                    Lấy GPS hiện tại
                   </button>
                 </label>
                 <input type="text" id="ma-lng" placeholder="VD: 105.267768" />
@@ -185,15 +184,15 @@
               </div>
               <div class="mer-field full">
                 <label for="ma-desc">Mô tả giới thiệu (Tiếng Việt)</label>
-                <textarea id="ma-desc" placeholder="Giới thiệu món ngon, đặc trưng cơ sở, giờ mở cửa..."></textarea>
+                <textarea id="ma-desc" placeholder="Giới thiệu món ăn, đặc trưng cơ sở, giờ mở cửa..."></textarea>
               </div>
               <div class="mer-field full">
                 <label for="ma-desc-en">Mô tả Tiếng Anh (Tùy chọn)</label>
-                <textarea id="ma-desc-en" placeholder="Short English description for international visitors..."></textarea>
+                <textarea id="ma-desc-en" placeholder="Short English description for visitors..."></textarea>
               </div>
               <div class="mer-field full" style="margin-top: 4px">
                 <button type="submit" id="btn-ma-submit" class="mer-btn mer-btn-primary" style="width: fit-content">
-                  <i class="fa-solid fa-paper-plane"></i> Gửi hồ sơ đăng ký
+                  Gửi hồ sơ đăng ký
                 </button>
               </div>
             </form>
@@ -215,20 +214,18 @@
     <div id="mer-vietqr-modal" class="mer-modal-backdrop" role="dialog" aria-modal="true">
       <div class="mer-modal-dialog">
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px">
-          <h3 style="margin: 0; font-size: 17px">
-            <i class="fa-solid fa-star" style="color: #f59e0b"></i> Kích hoạt / Gia hạn Ghim Nổi Bật
-          </h3>
+          <h3 style="margin: 0; font-size: 17px">Kích hoạt / Gia hạn Ghim nổi bật</h3>
           <button type="button" id="mer-modal-close" style="border: none; background: none; font-size: 20px; cursor: pointer">
             <i class="fa-solid fa-xmark"></i>
           </button>
         </div>
-        <div id="mer-modal-target-label" style="font-size: 13px; color: #475569; margin-bottom: 10px"></div>
+        <div id="mer-modal-target-label" style="font-size: 13px; color: #4b5563; margin-bottom: 10px"></div>
 
         <!-- Bước 1: Chọn gói -->
         <div id="mer-step-choose">
           <div id="mer-pkg-container" class="mer-pkg-list"></div>
           <button type="button" id="btn-mer-create-order" class="mer-btn mer-btn-gold" style="width: 100%">
-            <i class="fa-solid fa-qrcode"></i> Tạo đơn & Nhận mã VietQR
+            Tạo đơn &amp; Nhận mã VietQR
           </button>
         </div>
 
@@ -236,26 +233,26 @@
         <div id="mer-step-qr" style="display: none">
           <div class="mer-vietqr-box">
             <img id="mer-qr-img" alt="Mã thanh toán VietQR" />
-            <div style="margin-top: 10px; font-size: 12.5px; color: #334155; text-align: left">
+            <div style="margin-top: 10px; font-size: 12.5px; color: #374151; text-align: left">
               <div><strong>Ngân hàng:</strong> <span id="mer-qr-bank"></span></div>
               <div style="margin-top: 3px">
                 <strong>Số tài khoản:</strong> <span id="mer-qr-acc"></span>
-                <button type="button" id="btn-copy-acc" style="margin-left: 6px; border: 1px solid #cbd5e1; background: #fff; border-radius: 6px; padding: 1px 6px; font-size: 11px; cursor: pointer">Copy</button>
+                <button type="button" id="btn-copy-acc" style="margin-left: 6px; border: 1px solid #d1d5db; background: #fff; border-radius: 6px; padding: 1px 6px; font-size: 11px; cursor: pointer">Sao chép</button>
               </div>
               <div style="margin-top: 3px"><strong>Chủ TK:</strong> <span id="mer-qr-name"></span></div>
-              <div style="margin-top: 3px"><strong>Số tiền:</strong> <strong id="mer-qr-amount" style="color: #059669"></strong></div>
+              <div style="margin-top: 3px"><strong>Số tiền:</strong> <strong id="mer-qr-amount" style="color: #0f766e"></strong></div>
             </div>
 
             <div style="margin-top: 10px; font-size: 12px; color: #92400e; font-weight: 600">
-              Nội dung chuyển khoản bắt buộc (để duyệt tự động):
+              Nội dung chuyển khoản bắt buộc:
             </div>
             <div class="mer-transfer-code">
               <span id="mer-qr-content">NSTV-...</span>
               <button type="button" id="btn-copy-transfer" class="mer-btn mer-btn-gold" style="padding: 6px 11px; font-size: 12px">
-                <i class="fa-solid fa-copy"></i> Sao chép nội dung CK
+                Sao chép nội dung CK
               </button>
             </div>
-            <p style="font-size: 11.5px; color: #64748b; margin: 10px 0 0">
+            <p style="font-size: 11.5px; color: #6b7280; margin: 10px 0 0">
               Sau khi chuyển khoản, Ban quản trị sẽ xác nhận và hệ thống tự động cộng dồn số ngày Ghim nổi bật cho cơ sở của bạn.
             </p>
           </div>
@@ -264,8 +261,9 @@
     </div>
 
     <script src="config.js?v=14"></script>
-    <script src="js/i18n.js?v=1"></script>
+    <script src="js/i18n.js?v=2"></script>
     <script src="auth.js?v=5"></script>
-    <script src="js/merchant-portal.js?v=1" defer></script>
+    <script src="js/merchant-portal.js?v=2" defer></script>
+    <script src="motion.js?v=4" defer></script>
   </body>
 </html>

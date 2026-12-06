@@ -77,17 +77,18 @@ export function updateAudioBtnUI(isPlaying) {
   const btn = document.getElementById("btn-audio");
   if (!btn) return;
   if (isPlaying) {
-    btn.innerHTML = `<i class="fa-solid fa-circle-pause"></i> Dừng`;
-    btn.style.background = "#ef4444";
+    btn.textContent = "Dừng nghe";
+    btn.classList.add("active");
   } else {
-    btn.innerHTML = `<i class="fa-solid fa-volume-high"></i> Nghe`;
-    btn.style.background = "#8b5cf6";
+    btn.textContent = "Nghe thuyết minh";
+    btn.classList.remove("active");
   }
 }
 
 export function removeLoadingScreen() {
   const loader = document.getElementById("global-loader");
   if (loader && loader.style.display !== "none") {
+    loader.style.pointerEvents = "none";
     loader.style.opacity = "0";
     setTimeout(() => (loader.style.display = "none"), 300);
   }

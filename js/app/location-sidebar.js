@@ -320,10 +320,10 @@ export function updateBookmarkButtonUI() {
   if (!btn) return;
   if (AppState.userBookmarkedIds.includes(AppState.activeLocationId)) {
     btn.classList.add("active");
-    btn.innerHTML = `<i class="fa-solid fa-bookmark"></i> Đã lưu`;
+    btn.textContent = "Đã lưu";
   } else {
     btn.classList.remove("active");
-    btn.innerHTML = `<i class="fa-regular fa-bookmark"></i> Lưu`;
+    btn.textContent = "Lưu";
   }
 }
 
@@ -380,8 +380,8 @@ export function openLocationSidebar(feature) {
     if (phone || website) {
       sbContactEl.style.display = "flex";
       sbContactEl.innerHTML = `
-        ${phone ? `<a href="tel:${escapeHTML(phone)}"><i class="fa-solid fa-phone"></i> ${escapeHTML(phone)}</a>` : ""}
-        ${website ? `<a href="${sanitizeUrl(website)}" target="_blank" rel="noopener noreferrer"><i class="fa-solid fa-globe"></i> Website</a>` : ""}
+        ${phone ? `<a href="tel:${escapeHTML(phone)}">Điện thoại: ${escapeHTML(phone)}</a>` : ""}
+        ${website ? `<a href="${sanitizeUrl(website)}" target="_blank" rel="noopener noreferrer">Trang web</a>` : ""}
       `;
     } else {
       sbContactEl.style.display = "none";
@@ -397,7 +397,7 @@ export function openLocationSidebar(feature) {
       feature.geometry.coordinates[0],
     );
     distanceTag.style.display = "inline-block";
-    distanceTag.innerHTML = `<i class="fa-solid fa-location-arrow"></i> Cách ${dist.toFixed(1)} km`;
+    distanceTag.textContent = `Cách ${dist.toFixed(1)} km`;
   } else {
     distanceTag.style.display = "none";
   }

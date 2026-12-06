@@ -250,19 +250,22 @@ body {
   font-weight: 700;
 }
 .map-style-btn {
-  background: white;
-  border: none;
-  border-radius: 8px;
-  width: 44px;
-  height: 44px;
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
-  font-size: 16px;
+  background: #ffffff;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  flex: 1;
+  height: 36px;
+  box-shadow: none;
+  font-size: 12.5px;
+  font-weight: 500;
   cursor: pointer;
-  color: #64748b;
+  color: #4b5563;
 }
 .map-style-btn.active {
-  color: #0052cc;
-  font-weight: bold;
+  background: #f0fdfa;
+  border-color: #0f766e;
+  color: #0f766e;
+  font-weight: 600;
 }
 
 /* ========================================= */
@@ -275,45 +278,42 @@ body {
   right: auto;
   transform: translateX(-50%);
   z-index: var(--z-bottom-nav, 400);
-  background: rgba(255, 255, 255, 0.96);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  padding: 6px 16px;
-  border-radius: 999px;
-  border: 1px solid rgba(15, 23, 42, 0.08);
-  box-shadow: 0 8px 28px rgba(15, 23, 42, 0.16);
+  background: #ffffff;
+  padding: 5px 12px;
+  border-radius: 8px;
+  border: 1px solid #e5e7eb;
+  box-shadow: 0 2px 8px rgba(17, 24, 39, 0.08);
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 6px;
   white-space: nowrap;
 }
 #auth-section .separator {
   width: 1px;
-  height: 20px;
+  height: 16px;
   padding: 0;
   min-height: 0;
-  background: #cbd5e1;
+  background: #e5e7eb;
   flex-shrink: 0;
 }
 #auth-section a,
 #auth-section span:not(.separator) {
   display: flex;
   align-items: center;
-  gap: 7px;
   cursor: pointer;
-  font-size: 13.5px;
-  font-weight: 600;
-  color: #1e293b;
-  min-height: 40px;
+  font-size: 13px;
+  font-weight: 500;
+  color: #1f2937;
+  min-height: 36px;
   padding: 6px 10px;
-  border-radius: 999px;
-  transition: background 0.2s, color 0.2s;
+  border-radius: 6px;
+  transition: background-color 0.2s ease, color 0.2s ease;
   text-decoration: none;
 }
 #auth-section a:hover,
 #auth-section span:not(.separator):hover {
-  background: #eff6ff;
-  color: #0052cc;
+  background: #f3f4f6;
+  color: #0f766e;
 }
 
 

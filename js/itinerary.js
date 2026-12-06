@@ -368,10 +368,7 @@
             ? `<div class="iti-leg-connector">
                 <span class="iti-leg-line"></span>
                 <span class="iti-leg-info">
-                  <i class="fa-solid fa-route" aria-hidden="true"></i>
-                  ${stop.legDistanceKm ?? 0} km &nbsp;•&nbsp;
-                  <i class="fa-solid fa-clock" aria-hidden="true"></i>
-                  ~${stop.travelMinutes ?? 2} phút
+                  ${stop.legDistanceKm ?? 0} km &nbsp;·&nbsp; ~${stop.travelMinutes ?? 2} phút
                 </span>
                 <span class="iti-leg-line"></span>
                </div>`
@@ -381,7 +378,7 @@
         const altCount = this._countAlternatives(stop);
         const altBtn = altCount > 0
           ? `<button type="button" class="iti-swap-btn" data-idx="${idx}" title="Đổi điểm khác">
-               <i class="fa-solid fa-shuffle" aria-hidden="true"></i> Đổi điểm
+               Đổi điểm
              </button>`
           : "";
 
@@ -407,7 +404,7 @@
             <div class="iti-card-actions">
               ${altBtn}
               <button type="button" class="iti-fly-btn" data-idx="${idx}" title="Xem trên bản đồ">
-                <i class="fa-solid fa-map-pin" aria-hidden="true"></i>
+                Bản đồ
               </button>
             </div>
           </div>`;
@@ -516,7 +513,7 @@
       const dropdown = document.createElement("div");
       dropdown.className = "iti-swap-dropdown";
       dropdown.innerHTML = `
-        <div class="iti-swap-title"><i class="fa-solid fa-shuffle"></i> Chọn điểm thay thế</div>
+        <div class="iti-swap-title">Chọn điểm thay thế</div>
         ${candidates
           .map(
             ({ loc, dist }) => `
@@ -761,10 +758,10 @@
       }
 
       box.innerHTML = `
-        <div style="margin-top:14px;padding:12px;border-radius:12px;background:#fffbeb;border:1px solid #fde68a;">
+        <div style="margin-top:14px;padding:12px;border-radius:8px;background:#fafafa;border:1px solid #e5e7eb;">
           <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;">
-            <strong style="font-size:13px;color:#92400e;">
-              <i class="fa-solid fa-gift"></i> Gợi ý mua đặc sản gần điểm kết thúc (${esc(lastStop.name)})
+            <strong style="font-size:13px;color:#1f2937;">
+              Gợi ý mua đặc sản gần điểm kết thúc (${esc(lastStop.name)})
             </strong>
           </div>
           <div style="display:flex;flex-direction:column;gap:8px;">
@@ -776,21 +773,21 @@
                     ? `${Math.round(sp.distKm * 1000)} m`
                     : `${sp.distKm.toFixed(1)} km`;
                 return `
-                  <label style="display:flex;align-items:flex-start;gap:10px;padding:8px 10px;background:#ffffff;border:1px solid #fef3c7;border-radius:10px;cursor:pointer;">
-                    <input type="checkbox" class="iti-spec-checkbox" data-spec-id="${esc(sp.id)}" ${checked} style="margin-top:3px;accent-color:#d97706;width:16px;height:16px;" />
+                  <label style="display:flex;align-items:flex-start;gap:10px;padding:8px 10px;background:#ffffff;border:1px solid #e5e7eb;border-radius:6px;cursor:pointer;">
+                    <input type="checkbox" class="iti-spec-checkbox" data-spec-id="${esc(sp.id)}" ${checked} style="margin-top:3px;accent-color:#0f766e;width:16px;height:16px;" />
                     <div style="flex:1;min-width:0;">
                       <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;">
-                        <span style="font-weight:700;font-size:13px;color:#1e293b;">${esc(sp.name)}</span>
-                        <span style="font-size:11px;font-weight:600;color:#b45309;background:#fef3c7;padding:2px 7px;border-radius:999px;">
+                        <span style="font-weight:600;font-size:13px;color:#1f2937;">${esc(sp.name)}</span>
+                        <span style="font-size:11.5px;font-weight:500;color:#4b5563;background:#f3f4f6;padding:2px 7px;border-radius:6px;">
                           Cách ${distText}
                         </span>
                       </div>
-                      <div style="font-size:12px;color:#475569;margin-top:2px;">
-                        <i class="fa-solid fa-tag" style="color:#d97706;"></i> ${esc(sp.price_range || "Liên hệ")}
-                        ${sp.seller_name ? ` • ${esc(sp.seller_name)}` : ""}
+                      <div style="font-size:12px;color:#4b5563;margin-top:2px;">
+                        ${esc(sp.price_range || "Liên hệ")}
+                        ${sp.seller_name ? ` · ${esc(sp.seller_name)}` : ""}
                       </div>
-                      <a href="specialties.html?spec=${encodeURIComponent(sp.id)}" target="_blank" rel="noopener noreferrer" style="display:inline-block;margin-top:4px;font-size:11px;color:#0052cc;font-weight:600;text-decoration:none;">
-                        Xem chi tiết đặc sản <i class="fa-solid fa-arrow-up-right-from-square" style="font-size:10px;"></i>
+                      <a href="specialties.html?spec=${encodeURIComponent(sp.id)}" target="_blank" rel="noopener noreferrer" style="display:inline-block;margin-top:4px;font-size:11.5px;color:#0f766e;font-weight:600;text-decoration:none;">
+                        Xem chi tiết đặc sản
                       </a>
                     </div>
                   </label>
@@ -798,8 +795,8 @@
               })
               .join("")}
           </div>
-          <div style="font-size:11px;color:#92400e;margin-top:8px;">
-            <i class="fa-solid fa-circle-info"></i> Tick chọn để cộng trực tiếp vào tổng dự toán chi phí chuyến đi.
+          <div style="font-size:11.5px;color:#6b7280;margin-top:8px;">
+            Chọn để cộng vào tổng dự toán chi phí chuyến đi.
           </div>
         </div>
       `;
@@ -825,18 +822,18 @@
         result.withinUserBudget === null
           ? ""
           : result.withinUserBudget
-            ? `<div class="budget-budget-check ok"><i class="fa-solid fa-circle-check"></i> Phù hợp với ngân sách dự kiến</div>`
-            : `<div class="budget-budget-check over"><i class="fa-solid fa-circle-exclamation"></i> Vượt ngân sách dự kiến</div>`;
+            ? `<div class="budget-budget-check ok">Phù hợp với ngân sách dự kiến</div>`
+            : `<div class="budget-budget-check over">Vượt ngân sách dự kiến</div>`;
 
       const breakdownHtml = result.breakdown
         .map(
           (b) => `
         <div class="budget-breakdown-item">
           <div>
-            <strong style="color:#1e293b;">${esc(b.category)}</strong>
-            <span style="display:block;font-size:11px;color:${b.hasData ? "#64748b" : "#d97706"};">${esc(b.detail)}</span>
+            <strong style="color:#1f2937;">${esc(b.category)}</strong>
+            <span style="display:block;font-size:11.5px;color:${b.hasData ? "#6b7280" : "#b45309"};">${esc(b.detail)}</span>
           </div>
-          <div style="font-weight:700;color:#0052cc;white-space:nowrap;">
+          <div style="font-weight:600;color:#0f766e;white-space:nowrap;">
             ${b.hasData ? `${fmt(b.min)} – ${fmt(b.max)} đ` : "Chưa có dữ liệu"}
           </div>
         </div>`,
@@ -845,51 +842,51 @@
 
       const dayLabel =
         result.days < 0.5
-          ? "2 Tiếng"
+          ? "2 tiếng"
           : result.days === 0.5
             ? "Nửa ngày"
-            : `${result.days} Ngày`;
+            : `${result.days} ngày`;
 
       resContainer.innerHTML = `
         <div class="budget-summary-box">
-          <div class="budget-range-title">Dự toán tổng (${result.people} người • ${dayLabel})</div>
+          <div class="budget-range-title">Dự toán tổng (${result.people} người · ${dayLabel})</div>
           <div id="iti-summary-total-range" class="budget-range-value">${fmt(result.totalMin)} – ${fmt(result.totalMax)} VNĐ</div>
-          <div style="font-size:12px;color:#047857;">
+          <div style="font-size:12.5px;color:#0f766e;">
             Trung bình: <strong id="iti-summary-per-person">${fmt(result.perPersonMin)} – ${fmt(result.perPersonMax)} đ/người</strong>
           </div>
           ${budgetCheckHtml}
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 4px;">
           <button type="button" id="btn-iti-reoptimize" class="iti-action-mini-btn">
-            <i class="fa-solid fa-wand-sparkles"></i> Tối ưu thứ tự
+            Tối ưu thứ tự
           </button>
           <button type="button" id="btn-iti-view-route" class="iti-action-mini-btn success">
-            <i class="fa-solid fa-map-location-dot"></i> Xem tuyến bản đồ
+            Xem tuyến bản đồ
           </button>
           <button type="button" id="btn-iti-gmaps" class="iti-action-mini-btn">
-            <i class="fa-brands fa-google"></i> Chỉ đường Google Maps
+            Mở Google Maps
           </button>
           <button type="button" id="btn-iti-share" class="iti-action-mini-btn">
-            <i class="fa-solid fa-share-nodes"></i> Chia sẻ
+            Chia sẻ liên kết
           </button>
           <button type="button" id="btn-iti-copy" class="iti-action-mini-btn">
-            <i class="fa-solid fa-copy"></i> Copy
+            Sao chép tóm tắt
           </button>
         </div>
-        <h4 style="font-size:13px;margin:12px 0 6px;color:#1e293b;">Chi tiết các khoản:</h4>
-        <div style="background:#fff;border:1px solid #e2e8f0;border-radius:8px;padding:8px 12px;margin-bottom:12px;">
+        <h4 style="font-size:13px;margin:12px 0 6px;color:#1f2937;">Chi tiết các khoản:</h4>
+        <div style="background:#fff;border:1px solid #e5e7eb;border-radius:8px;padding:8px 12px;margin-bottom:12px;">
           ${breakdownHtml}
-          <div id="iti-breakdown-spec-row" class="budget-breakdown-item" style="display:none;border-top:1px dashed #fde68a;margin-top:6px;padding-top:6px;">
+          <div id="iti-breakdown-spec-row" class="budget-breakdown-item" style="display:none;border-top:1px dashed #e5e7eb;margin-top:6px;padding-top:6px;">
             <div>
-              <strong style="color:#92400e;">🎁 Quà đặc sản đã chọn</strong>
-              <span class="iti-spec-breakdown-detail" style="display:block;font-size:11px;color:#b45309;"></span>
+              <strong style="color:#1f2937;">Quà đặc sản đã chọn</strong>
+              <span class="iti-spec-breakdown-detail" style="display:block;font-size:11.5px;color:#6b7280;"></span>
             </div>
-            <div class="iti-spec-breakdown-val" style="font-weight:700;color:#d97706;white-space:nowrap;"></div>
+            <div class="iti-spec-breakdown-val" style="font-weight:600;color:#0f766e;white-space:nowrap;"></div>
           </div>
         </div>
         ${result.missingDataNotes.length > 0 ? `
         <div style="background:#fffbeb;border:1px solid #fde68a;border-radius:8px;padding:10px 12px;font-size:12px;color:#92400e;margin-bottom:12px;">
-          <strong><i class="fa-solid fa-circle-info"></i> Lưu ý dữ liệu:</strong>
+          <strong>Lưu ý dữ liệu:</strong>
           <ul style="margin:6px 0 0 18px;padding:0;">
             ${result.missingDataNotes.map((n) => `<li>${esc(n)}</li>`).join("")}
           </ul>
@@ -1008,7 +1005,7 @@
         return;
       }
       const checked = this.currentPlan.filter((s) => this.checkState[s.id] !== false);
-      let lines = [`📍 Lộ trình Núi Sập – Thoại Sơn (${this.people} người):`];
+      let lines = [`Lộ trình Núi Sập – Thoại Sơn (${this.people} người):`];
       checked.forEach((stop, i) => {
         const cost = computeLocationCost(
           stop.rawFeature || { id: stop.id },
@@ -1018,9 +1015,9 @@
         const costStr = cost.hasData
           ? `~${fmt(Math.round(cost.min / this.people))}đ/người`
           : "Chưa rõ giá";
-        lines.push(`  ${i + 1}. ${stop.slotLabel || `Chặng ${i + 1}`} — ${stop.name} (${costStr})`);
+        lines.push(`  ${i + 1}. ${stop.slotLabel || `Chặng ${i + 1}`} - ${stop.name} (${costStr})`);
         if (i < checked.length - 1 && stop.legDistanceKm) {
-          lines.push(`     ↓ ${stop.legDistanceKm} km • ~${stop.travelMinutes} phút`);
+          lines.push(`     (${stop.legDistanceKm} km, ~${stop.travelMinutes} phút)`);
         }
       });
       let totalMin = 0;
@@ -1032,8 +1029,8 @@
       });
       const pMin = Math.round(totalMin / this.people);
       const pMax = Math.round(totalMax / this.people);
-      lines.push(`💰 Dự kiến: ${fmt(pMin)} – ${fmt(pMax)} đ/người`);
-      lines.push(`🔗 ${location.origin}${location.pathname}?plan=${this.currentPlan.map((s) => s.id).join(",")}&people=${this.people}&tier=${this.tier}`);
+      lines.push(`Dự kiến: ${fmt(pMin)} – ${fmt(pMax)} đ/người`);
+      lines.push(`${location.origin}${location.pathname}?plan=${this.currentPlan.map((s) => s.id).join(",")}&people=${this.people}&tier=${this.tier}`);
       this._copyToClipboard(lines.join("\n"), "Đã copy tóm tắt lộ trình!");
     },
 
@@ -1455,12 +1452,12 @@
         } finally {
           if (btn) {
             btn.disabled = false;
-            btn.innerHTML = '<i class="fa-solid fa-wand-magic-sparkles"></i> Lập Kế Hoạch & Tính Chi Phí';
+            btn.textContent = "Lập kế hoạch & Tính chi phí";
           }
         }
       });
 
-      // "Vẽ lộ trình" (legacy btn-generate-route)
+      // "Vẽ lộ trình"
       document.getElementById("btn-generate-route")?.addEventListener("click", async () => {
         const btn = document.getElementById("btn-generate-route");
         if (btn) {
@@ -1473,7 +1470,7 @@
         } finally {
           if (btn) {
             btn.disabled = false;
-            btn.innerHTML = '<i class="fa-solid fa-map-location-dot"></i> Vẽ Lộ Trình Lên Bản Đồ';
+            btn.textContent = "Vẽ lộ trình lên bản đồ";
           }
         }
       });

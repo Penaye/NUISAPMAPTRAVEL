@@ -264,12 +264,12 @@
 
       if (assets.length === 0) {
         listEl.innerHTML = `
-          <div style="grid-column:1/-1;text-align:center;padding:24px;background:#f8fafc;border-radius:12px;border:1px dashed #cbd5e1;">
-            <p style="margin:0 0 10px;color:#475569;font-size:14px;">
+          <div style="grid-column:1/-1;text-align:center;padding:24px;background:#fafafa;border-radius:8px;border:1px dashed #d1d5db;">
+            <p style="margin:0 0 12px;color:#4b5563;font-size:14px;">
               Tài khoản của bạn hiện chưa có cơ sở hoặc đặc sản nào được gắn quyền sở hữu.
             </p>
             <button type="button" id="btn-empty-apply" class="mer-btn mer-btn-primary">
-              <i class="fa-solid fa-plus-circle"></i> Đăng ký cơ sở đầu tiên
+              Đăng ký cơ sở đầu tiên
             </button>
           </div>`;
         document.getElementById("btn-empty-apply")?.addEventListener("click", () => {
@@ -288,21 +288,21 @@
         card.innerHTML = `
           <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
             <span class="mer-badge ${a.target_type === "specialty" ? "pending" : "approved"}">
-              ${a.target_type === "specialty" ? "🎁 Đặc sản" : "📍 Địa điểm"}
+              ${a.target_type === "specialty" ? "Đặc sản" : "Địa điểm"}
             </span>
-            <span style="font-size:11.5px;color:#64748b;">${esc(ZONE_LABELS[a.zone] || "Núi Sập")}</span>
+            <span style="font-size:12px;color:#6b7280;">${esc(ZONE_LABELS[a.zone] || "Núi Sập")}</span>
           </div>
-          <div style="font-weight:800;font-size:15px;color:#0f172a;">${esc(a.name)}</div>
-          <div style="font-size:12.5px;color:${a.activeBoost ? "#b45309" : "#64748b"};">
+          <div style="font-weight:700;font-size:15px;color:#1f2937;">${esc(a.name)}</div>
+          <div style="font-size:12.5px;color:${a.activeBoost ? "#0f766e" : "#6b7280"};">
             ${
               a.activeBoost
-                ? `<i class="fa-solid fa-star" style="color:#f59e0b"></i> <strong>Đang Ghim nổi bật</strong> (hạn: ${esc(expStr)})`
-                : `<i class="fa-regular fa-circle"></i> Chưa kích hoạt gói Ghim nổi bật`
+                ? `<strong>Đang Ghim nổi bật</strong> (hạn: ${esc(expStr)})`
+                : `Chưa kích hoạt gói Ghim nổi bật`
             }
           </div>
           <div style="margin-top:auto;padding-top:6px;">
             <button type="button" class="mer-btn mer-btn-gold btn-open-boost" style="width:100%">
-              <i class="fa-solid fa-bolt"></i> ${a.activeBoost ? "Gia hạn thêm ngày" : "Đăng ký Ghim nổi bật"}
+              ${a.activeBoost ? "Gia hạn thêm ngày" : "Đăng ký Ghim nổi bật"}
             </button>
           </div>
         `;
@@ -396,7 +396,7 @@
         );
       } finally {
         btn.disabled = false;
-        btn.innerHTML = '<i class="fa-solid fa-qrcode"></i> Tạo đơn & Nhận mã VietQR';
+        btn.textContent = "Tạo đơn & Nhận mã VietQR";
       }
     },
 
@@ -465,7 +465,7 @@
         );
       } finally {
         btn.disabled = false;
-        btn.innerHTML = '<i class="fa-solid fa-paper-plane"></i> Gửi hồ sơ đăng ký';
+        btn.textContent = "Gửi hồ sơ đăng ký";
       }
     },
 

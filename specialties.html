@@ -2,13 +2,10 @@
 <html lang="vi" class="spec-page-html">
   <head>
     <meta charset="utf-8" />
-    <meta
-      name="viewport"
-      content="width=device-width, initial-scale=1.0"
-    />
-    <title>Đặc sản Thoại Sơn, An Giang - Du lịch Núi Sập</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Đặc sản Thoại Sơn - NUISAPMAPTRAVEL</title>
 
-    <!-- Font & Icons -->
+    <!-- FontAwesome chỉ dùng cho nút chức năng tìm kiếm / đóng -->
     <link
       href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
       rel="stylesheet"
@@ -20,12 +17,12 @@
     <script src="toast.js" defer></script>
 
     <!-- Stylesheets đồng bộ hệ thống -->
-    <link rel="stylesheet" href="css/tokens-base.css?v=2" />
-    <link rel="stylesheet" href="css/specialties.css?v=3" />
-    <link rel="stylesheet" href="theme.css?v=3" />
+    <link rel="stylesheet" href="css/tokens-base.css?v=3" />
+    <link rel="stylesheet" href="css/specialties.css?v=4" />
+    <link rel="stylesheet" href="theme.css?v=10" />
   </head>
   <body class="spec-page-body">
-    <!-- TOP NAVBAR ĐỒNG BỘ VỚI TRANG BẢN ĐỒ -->
+    <!-- TOP NAVBAR ĐỒNG BỘ (CHỮ THUẦN) -->
     <header class="site-navbar">
       <a
         href="index.html"
@@ -33,12 +30,15 @@
         style="text-decoration: none"
         title="Quay về Bản đồ Du lịch Núi Sập"
       >
-        <div class="brand-logo-icon">
-          <i class="fa-solid fa-map-location-dot"></i>
-        </div>
+        <span class="brand-logo-mark" aria-hidden="true"></span>
         <div class="brand-text">
-          <span class="brand-title" data-i18n="nav.brand">Núi Sập – Thoại Sơn</span>
-          <span class="brand-subtitle" data-i18n="spec.hero_title">Đặc sản Thoại Sơn, An Giang</span>
+          <div class="brand-title-row">
+            <span class="brand-title" data-i18n="nav.brand">NUISAPMAPTRAVEL</span>
+            <svg class="xmas-brand-star" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M12 2L14.4 9.6L22 12L14.4 14.4L12 22L9.6 14.4L2 12L9.6 9.6L12 2Z" />
+            </svg>
+          </div>
+          <span class="brand-subtitle">Bản đồ &amp; tra cứu giá dịch vụ</span>
         </div>
       </a>
 
@@ -49,7 +49,6 @@
           style="text-decoration: none"
           title="Bản đồ Du lịch Núi Sập"
         >
-          <i class="fa-solid fa-map"></i>
           <span data-i18n="nav.map">Bản đồ</span>
         </a>
         <a
@@ -59,7 +58,6 @@
           style="text-decoration: none"
           title="Đặc sản Thoại Sơn"
         >
-          <i class="fa-solid fa-basket-shopping"></i>
           <span data-i18n="nav.specialties">Đặc sản</span>
         </a>
         <a
@@ -68,7 +66,6 @@
           style="text-decoration: none"
           title="Cổng Tiểu thương & Gói Ghim Nổi Bật"
         >
-          <i class="fa-solid fa-store"></i>
           <span data-i18n="nav.merchant">Tiểu thương</span>
         </a>
         <a
@@ -77,47 +74,33 @@
           style="text-decoration: none"
           title="Về chúng tôi"
         >
-          <i class="fa-solid fa-circle-info"></i>
           <span data-i18n="nav.about">Về chúng tôi</span>
         </a>
         <button type="button" class="lang-toggle-pill" data-lang-toggle>
-          VI | EN
+          <span class="lang-seg is-active">VI</span>
+          <span class="lang-sep" aria-hidden="true">|</span>
+          <span class="lang-seg">EN</span>
         </button>
       </nav>
     </header>
 
     <!-- NỘI DUNG TRANG ĐẶC SẢN -->
     <main id="specialties-page-root" class="spec-page-main">
-      <!-- Hero giới thiệu gọn gàng -->
+      <!-- Hero bất đối xứng (65 / 35) -->
       <section class="spec-hero">
         <div class="spec-hero-inner">
-          <div class="spec-hero-badge">
-            <i class="fa-solid fa-basket-shopping"></i>
-            <span data-i18n="spec.hero_badge">Tinh hoa địa phương • Liên tuyến Thoại Sơn</span>
+          <div class="spec-hero-copy">
+            <div class="spec-hero-badge">
+              <span data-i18n="spec.hero_badge">Xã Thoại Sơn · Tỉnh An Giang</span>
+            </div>
+            <h1 data-i18n="spec.hero_title">Đặc sản Thoại Sơn, An Giang</h1>
+            <p data-i18n="spec.hero_desc">
+              Danh sách quà biếu, món ăn vặt và nông sản địa phương quanh khu vực
+              Núi Sập, có sẵn khoảng giá tham khảo và vị trí điểm bán.
+            </p>
           </div>
-          <h1 data-i18n="spec.hero_title">Đặc sản Thoại Sơn, An Giang</h1>
-          <p data-i18n="spec.hero_desc">
-            Khám phá quà biếu, món ăn vặt và nông sản đặc trưng vùng Núi Sập –
-            Thoại Sơn với giá tham khảo minh bạch và chỉ đường tận nơi.
-          </p>
-          <div style="margin-top: 12px">
-            <a
-              href="merchant.html"
-              style="
-                display: inline-flex;
-                align-items: center;
-                gap: 6px;
-                padding: 7px 14px;
-                border-radius: 999px;
-                background: #fffbeb;
-                border: 1px solid #fcd34d;
-                color: #92400e;
-                font-size: 12.5px;
-                font-weight: 700;
-                text-decoration: none;
-              "
-            >
-              <i class="fa-solid fa-store"></i>
+          <div class="spec-hero-action">
+            <a href="merchant.html" class="spec-merchant-link">
               <span data-i18n="spec.merchant_cta">Đăng ký gian hàng / Ghim nổi bật</span>
             </a>
           </div>
@@ -142,49 +125,24 @@
               id="spec-clear-search"
               aria-label="Xóa từ khóa"
             >
-              <i class="fa-solid fa-circle-xmark"></i>
+              <i class="fa-solid fa-xmark"></i>
             </button>
           </div>
 
           <div class="spec-cats" id="spec-cats" role="tablist">
-            <button
-              type="button"
-              class="spec-cat-chip active"
-              data-cat="all"
-            >
-              <i class="fa-solid fa-layer-group" aria-hidden="true"></i>
+            <button type="button" class="spec-cat-chip active" data-cat="all">
               <span data-i18n="spec.cat_all">Tất cả</span>
             </button>
-            <button
-              type="button"
-              class="spec-cat-chip"
-              data-cat="qua-bieu"
-            >
-              <i class="fa-solid fa-gift" aria-hidden="true"></i>
+            <button type="button" class="spec-cat-chip" data-cat="qua-bieu">
               <span data-i18n="spec.cat_gift">Quà biếu</span>
             </button>
-            <button
-              type="button"
-              class="spec-cat-chip"
-              data-cat="an-vat"
-            >
-              <i class="fa-solid fa-cookie-bite" aria-hidden="true"></i>
+            <button type="button" class="spec-cat-chip" data-cat="an-vat">
               <span data-i18n="spec.cat_snack">Ăn vặt</span>
             </button>
-            <button
-              type="button"
-              class="spec-cat-chip"
-              data-cat="nong-san"
-            >
-              <i class="fa-solid fa-wheat-awn" aria-hidden="true"></i>
+            <button type="button" class="spec-cat-chip" data-cat="nong-san">
               <span data-i18n="spec.cat_agri">Nông sản</span>
             </button>
-            <button
-              type="button"
-              class="spec-cat-chip"
-              data-cat="khac"
-            >
-              <i class="fa-solid fa-basket-shopping" aria-hidden="true"></i>
+            <button type="button" class="spec-cat-chip" data-cat="khac">
               <span data-i18n="spec.cat_other">Khác</span>
             </button>
             <select
@@ -192,12 +150,12 @@
               aria-label="Lọc theo khu vực"
               style="
                 padding: 8px 12px;
-                border-radius: 999px;
-                border: 1px solid #cbd5e1;
+                border-radius: 6px;
+                border: 1px solid #d1d5db;
                 background: #ffffff;
-                color: #1e293b;
+                color: #1f2937;
                 font-size: 13px;
-                font-weight: 600;
+                font-weight: 500;
                 cursor: pointer;
                 outline: none;
               "
@@ -247,10 +205,10 @@
 
     <!-- Scripts -->
     <script src="config.js?v=14"></script>
-    <script src="js/i18n.js?v=1"></script>
+    <script src="js/i18n.js?v=2"></script>
     <script src="js/offline-cache.js?v=1"></script>
     <script src="auth.js?v=5"></script>
-    <script src="js/specialties.js?v=4" defer></script>
-    <script src="motion.js?v=2" defer></script>
+    <script src="js/specialties.js?v=5" defer></script>
+    <script src="motion.js?v=4" defer></script>
   </body>
 </html>

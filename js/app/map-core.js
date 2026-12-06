@@ -17,7 +17,29 @@ import { checkGlobalAuth } from "./auth-bookmarks-ui.js";
 const ONLINE_MAP_STYLE =
   "https://basemaps.cartocdn.com/gl/voyager-gl-style/style.json";
 
-// Style nền tối giản dùng khi thiết bị mất mạng hoàn toàn để MapLibre vẫn render được các điểm từ cache
+// Style dự phòng đường phố OpenStreetMap nếu máy chủ vector CartoDB bị chậm hoặc lỗi
+const OSM_RASTER_FALLBACK_STYLE = {
+  version: 8,
+  sources: {
+    "osm-tiles": {
+      type: "raster",
+      tiles: ["https://tile.openstreetmap.org/{z}/{x}/{y}.png"],
+      tileSize: 256,
+      attribution: "© OpenStreetMap contributors",
+    },
+  },
+  layers: [
+    {
+      id: "osm-tiles-layer",
+      type: "raster",
+      source: "osm-tiles",
+      minzoom: 0,
+      maxzoom: 19,
+    },
+  ],
+};
+
+// Style nền tối giản CHỈ dùng khi thiết bị mất mạng hoàn toàn (navigator.onLine === false)
 const OFFLINE_FALLBACK_STYLE = {
   version: 8,
   sources: {},
@@ -31,6 +53,7 @@ const OFFLINE_FALLBACK_STYLE = {
 };
 
 let usingOfflineMapStyle = false;
+let usingOsmFallback = false;
 let initialDataBootstrapped = false;
 
 export function initMap() {
@@ -41,12 +64,10 @@ export function initMap() {
       style: usingOfflineMapStyle ? OFFLINE_FALLBACK_STYLE : ONLINE_MAP_STYLE,
       center: DEFAULT_CENTER,
       zoom: 13,
+      minZoom: 5,
       maxZoom: 18.5,
+      dragPan: true,
       clickTolerance: 14, // Cho phép tay chạm rung nhẹ trên điện thoại mà không bị nuốt click
-      maxBounds: [
-        [Math.min(...lngs) - 0.2, Math.min(...lats) - 0.2],
-        [Math.max(...lngs) + 0.2, Math.max(...lats) + 0.2],
-      ],
     });
 
     AppState.setMap(mapInstance);
@@ -68,26 +89,43 @@ export function initMap() {
     };
 
     mapInstance.on("load", bootstrapOnce);
+    // Render các điểm địa điểm ngay khi style nền vừa sẵn sàng mà không phải đợi tải xong 100% tile phụ
+    mapInstance.once("style.load", bootstrapOnce);
 
-    // Nếu sóng yếu làm treo việc tải style bản đồ CartoDB > 4.5s, chuyển sang nền offline để hiện dữ liệu cache
+    // Chỉ chuyển sang nền xám offline nếu thực sự mất mạng; nếu có mạng mà CartoDB quá 10s chưa phản hồi thì chuyển sang nền OSM thật
     const styleFallbackTimer = setTimeout(() => {
-      if (!initialDataBootstrapped && !usingOfflineMapStyle) {
-        usingOfflineMapStyle = true;
-        mapInstance.setStyle(OFFLINE_FALLBACK_STYLE);
-        mapInstance.once("styledata", bootstrapOnce);
+      if (!initialDataBootstrapped) {
+        if (navigator.onLine === false && !usingOfflineMapStyle) {
+          usingOfflineMapStyle = true;
+          mapInstance.setStyle(OFFLINE_FALLBACK_STYLE);
+          mapInstance.once("styledata", bootstrapOnce);
+        } else if (navigator.onLine !== false && !usingOsmFallback) {
+          usingOsmFallback = true;
+          usingOfflineMapStyle = true; // Tắt layer symbol cần glyphs vector khi dùng nền raster OSM
+          mapInstance.setStyle(OSM_RASTER_FALLBACK_STYLE);
+          mapInstance.once("styledata", bootstrapOnce);
+        }
       }
-    }, 4500);
+    }, 10000);
 
     mapInstance.on("load", () => clearTimeout(styleFallbackTimer));
+    mapInstance.on("style.load", () => clearTimeout(styleFallbackTimer));
 
     mapInstance.on("error", (e) => {
-      console.warn("MapLibre Error:", e);
-      if (!initialDataBootstrapped && !usingOfflineMapStyle) {
+      // Không ghi đè bản đồ thành nền xám khi chỉ lỗi 1 tile lẻ hoặc khi vẫn đang có mạng!
+      const isStyleLoadFailure =
+        e &&
+        e.error &&
+        String(e.error.message || "").toLowerCase().includes("style");
+      if (!initialDataBootstrapped && navigator.onLine === false && !usingOfflineMapStyle) {
         usingOfflineMapStyle = true;
         mapInstance.setStyle(OFFLINE_FALLBACK_STYLE);
         mapInstance.once("styledata", bootstrapOnce);
-      } else {
-        removeLoadingScreen();
+      } else if (!initialDataBootstrapped && isStyleLoadFailure && !usingOsmFallback) {
+        usingOsmFallback = true;
+        usingOfflineMapStyle = true;
+        mapInstance.setStyle(OSM_RASTER_FALLBACK_STYLE);
+        mapInstance.once("styledata", bootstrapOnce);
       }
     });
 
@@ -113,28 +151,6 @@ export function addMapLayers() {
   const map = AppState.map;
   if (!map) return;
 
-  const maskGeoJSON = {
-    type: "FeatureCollection",
-    features: [
-      {
-        type: "Feature",
-        geometry: {
-          type: "Polygon",
-          coordinates: [
-            [
-              [-180, -85],
-              [180, -85],
-              [180, 85],
-              [-180, 85],
-              [-180, -85],
-            ],
-            regionCoords,
-          ],
-        },
-      },
-    ],
-  };
-
   const boundaryGeoJSON = {
     type: "FeatureCollection",
     features: [
@@ -145,23 +161,35 @@ export function addMapLayers() {
     ],
   };
 
-  if (!map.getSource("mask-src")) {
-    map.addSource("mask-src", { type: "geojson", data: maskGeoJSON });
-    map.addLayer({
-      id: "mask-layer",
-      type: "fill",
-      source: "mask-src",
-      paint: { "fill-color": "#000000", "fill-opacity": 0.65 },
-    });
+  if (!map.getSource("boundary-src")) {
     map.addSource("boundary-src", { type: "geojson", data: boundaryGeoJSON });
+    // Viền sáng phía dưới giúp đường ranh giới đỏ nổi bật rõ trên cả bản đồ đường phố lẫn vệ tinh
+    map.addLayer({
+      id: "boundary-line-casing",
+      type: "line",
+      source: "boundary-src",
+      layout: {
+        "line-join": "round",
+        "line-cap": "round",
+      },
+      paint: {
+        "line-color": "#ffffff",
+        "line-width": 6.5,
+        "line-opacity": 0.85,
+      },
+    });
     map.addLayer({
       id: "boundary-line",
       type: "line",
       source: "boundary-src",
+      layout: {
+        "line-join": "round",
+        "line-cap": "round",
+      },
       paint: {
-        "line-color": "#ef4444",
-        "line-width": 3,
-        "line-dasharray": [2, 2],
+        "line-color": "#dc2626",
+        "line-width": 3.5,
+        "line-opacity": 0.98,
       },
     });
     map.addSource("route-src", {

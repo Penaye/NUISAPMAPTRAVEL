@@ -394,9 +394,8 @@
         if (featured) {
           const badge = document.createElement("span");
           badge.className = "spec-featured-badge";
-          badge.innerHTML = `<i class="fa-solid fa-star" aria-hidden="true"></i> ${
-            window.I18n && window.I18n.getLang() === "en" ? "Featured" : "Nổi bật"
-          }`;
+          badge.textContent =
+            window.I18n && window.I18n.getLang() === "en" ? "Featured" : "Nổi bật";
           media.appendChild(badge);
         }
 
@@ -406,8 +405,7 @@
           <h3 class="spec-card-title">${escapeHTML(displayName)}</h3>
           <div class="spec-card-price">${escapeHTML(displayPrice)}</div>
           <div class="spec-card-seller">
-            <i class="fa-solid fa-store" aria-hidden="true"></i>
-            <span>${escapeHTML(item.seller_name)}${zoneName ? ` • ${escapeHTML(zoneName)}` : ""}</span>
+            <span>${escapeHTML(item.seller_name)}${zoneName ? ` · ${escapeHTML(zoneName)}` : ""}</span>
           </div>
         `;
 
@@ -467,17 +465,16 @@
 
         <div class="spec-detail-badges">
           <span class="spec-cat-tag">
-            <i class="fa-solid fa-tag" aria-hidden="true"></i>
             ${escapeHTML(catLabel)}
           </span>
           ${
             zoneLabel
-              ? `<span class="spec-cat-tag" style="background:#eff6ff;color:#1d4ed8;"><i class="fa-solid fa-location-dot" aria-hidden="true"></i> ${escapeHTML(zoneLabel)}</span>`
+              ? `<span class="spec-cat-tag" style="background:#f0fdfa;color:#0f766e;">${escapeHTML(zoneLabel)}</span>`
               : ""
           }
           ${
             featured
-              ? `<span class="spec-featured-badge"><i class="fa-solid fa-star" aria-hidden="true"></i> ${isEn ? "Featured" : "Nổi bật"}</span>`
+              ? `<span class="spec-featured-badge">${isEn ? "Featured" : "Nổi bật"}</span>`
               : ""
           }
         </div>
@@ -499,18 +496,15 @@
 
         <div class="spec-detail-card">
           <div class="spec-meta-row">
-            <i class="fa-solid fa-store" aria-hidden="true"></i>
             <div><strong>${isEn ? "Seller:" : "Cơ sở bán:"}</strong> ${escapeHTML(item.seller_name)}</div>
           </div>
           <div class="spec-meta-row">
-            <i class="fa-solid fa-location-dot" aria-hidden="true"></i>
             <div><strong>${isEn ? "Address:" : "Địa chỉ:"}</strong> ${escapeHTML(item.address)}</div>
           </div>
         </div>
 
         <div class="spec-detail-actions">
           <button type="button" class="spec-action-btn spec-btn-route" id="spec-btn-directions">
-            <i class="fa-solid fa-diamond-turn-right" aria-hidden="true"></i>
             ${isEn ? "Directions" : "Chỉ đường"}
           </button>
           ${
@@ -518,13 +512,11 @@
               ? `<a class="spec-action-btn spec-btn-buy" id="spec-btn-contact" href="${escapeHTML(
                   safeContact,
                 )}" target="_blank" rel="noopener noreferrer">
-                  <i class="fa-solid fa-bag-shopping" aria-hidden="true"></i>
                   ${isEn ? "Contact / Buy" : "Liên hệ / Mua ngay"}
                 </a>`
               : ""
           }
           <button type="button" class="spec-action-btn spec-btn-copy" id="spec-btn-copy-link">
-            <i class="fa-solid fa-link" aria-hidden="true"></i>
             ${isEn ? "Copy Link" : "Sao chép liên kết"}
           </button>
         </div>

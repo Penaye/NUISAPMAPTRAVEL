@@ -25,7 +25,7 @@
       "filter.tourism": "Du lịch",
       "filter.food": "Quán ăn",
       "filter.hotel": "Khách sạn",
-      "filter.near_me": "Gần tôi (5km)",
+      "filter.near_me": "Gần tôi (1km)",
     },
     en: {
       "nav.map": "Map",
@@ -40,7 +40,7 @@
       "filter.tourism": "Attractions",
       "filter.food": "Dining",
       "filter.hotel": "Hotels",
-      "filter.near_me": "Near Me (5km)",
+      "filter.near_me": "Near Me (1km)",
     },
   };
 
@@ -145,9 +145,11 @@
   function syncToggleButtons() {
     document.querySelectorAll("[data-lang-toggle]").forEach((btn) => {
       const isEn = currentLang === "en";
-      btn.innerHTML = isEn
-        ? '<span style="opacity:.6">VI</span><span style="margin:0 3px;opacity:.4">|</span><strong style="color:#0052cc">EN</strong>'
-        : '<strong style="color:#0052cc">VI</strong><span style="margin:0 3px;opacity:.4">|</span><span style="opacity:.6">EN</span>';
+      btn.innerHTML = `
+        <span class="lang-seg ${!isEn ? "is-active" : ""}">VI</span>
+        <span class="lang-sep" aria-hidden="true">|</span>
+        <span class="lang-seg ${isEn ? "is-active" : ""}">EN</span>
+      `;
       btn.setAttribute(
         "title",
         isEn ? "Chuyển sang Tiếng Việt" : "Switch to English",

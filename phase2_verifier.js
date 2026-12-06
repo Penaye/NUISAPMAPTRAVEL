@@ -693,7 +693,7 @@ window.Phase2Engine = {
         foodMax = people * totalMeals * perMealMax;
 
         breakdown.push({
-          category: "🍜 Ăn uống & Giải khát",
+          category: "Ăn uống & Giải khát",
           hasData: true,
           sampleSize: foodItems.length,
           min: foodMin,
@@ -705,7 +705,7 @@ window.Phase2Engine = {
           "Khoản Ăn uống: Chưa có dữ liệu bảng giá từ các quán ăn trên hệ thống.",
         );
         breakdown.push({
-          category: "🍜 Ăn uống & Giải khát",
+          category: "Ăn uống & Giải khát",
           hasData: false,
           sampleSize: 0,
           min: 0,
@@ -736,7 +736,7 @@ window.Phase2Engine = {
         stayMax = roomsNeeded * nights * roomMax;
 
         breakdown.push({
-          category: "🏨 Lưu trú qua đêm",
+          category: "Lưu trú qua đêm",
           hasData: true,
           sampleSize: stayItems.length,
           min: stayMin,
@@ -748,7 +748,7 @@ window.Phase2Engine = {
           "Khoản Lưu trú: Chưa có bảng giá khách sạn/nhà nghỉ trong cơ sở dữ liệu.",
         );
         breakdown.push({
-          category: "🏨 Lưu trú qua đêm",
+          category: "Lưu trú qua đêm",
           hasData: false,
           sampleSize: 0,
           min: 0,
@@ -775,7 +775,7 @@ window.Phase2Engine = {
       tourMax = people * estStops * (qTourMax.q3 || 40000);
 
       breakdown.push({
-        category: "🎟️ Vé tham quan & Dịch vụ",
+        category: "Vé tham quan & Dịch vụ",
         hasData: true,
         sampleSize: tourItems.length,
         min: tourMin,
@@ -784,7 +784,7 @@ window.Phase2Engine = {
       });
     } else {
       breakdown.push({
-        category: "🎟️ Vé tham quan & Dịch vụ",
+        category: "Vé tham quan & Dịch vụ",
         hasData: true,
         sampleSize: 0,
         min: 0,
