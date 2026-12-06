@@ -620,47 +620,351 @@
 }
 
 /* =============================================================
-   ITINERARY MODULE — itinerary.css  v1.0
-   Styles cho Vertical Timeline, Sticky Budget Bar, Swap Dropdown
-   và Template Chips (window.ItineraryModule)
+   ITINERARY WIZARD V4 — Step-by-Step Q&A UI
    ============================================================= */
-
-/* ── Template Chips ─────────────────────────────────────────── */
-.iti-template-row {
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
-  margin-bottom: 4px;
-}
-
-.iti-template-chip {
+.iti-wizard-progress {
+  margin-bottom: 18px;
+  padding: 12px 14px;
   background: #f8fafc;
   border: 1px solid #e2e8f0;
-  border-radius: 20px;
-  padding: 8px 14px;
-  min-height: 44px;
+  border-radius: 14px;
+}
+
+.iti-progress-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.iti-step-badge {
+  font-size: 12px;
+  font-weight: 800;
+  color: #0052cc;
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  padding: 3px 10px;
+  border-radius: 999px;
+}
+
+.iti-step-title {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #475569;
+  text-align: right;
+}
+
+.iti-progress-track {
+  width: 100%;
+  height: 6px;
+  background: #e2e8f0;
+  border-radius: 999px;
+  overflow: hidden;
+  margin-bottom: 10px;
+}
+
+.iti-progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #0052cc, #3b82f6);
+  border-radius: 999px;
+  transition: width 0.28s ease;
+}
+
+.iti-step-dots {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.iti-step-dot {
+  flex: 1;
+  height: 28px;
+  border-radius: 8px;
+  border: 1px solid #e2e8f0;
+  background: #ffffff;
+  color: #64748b;
+  font-size: 12px;
+  font-weight: 700;
   cursor: pointer;
+  transition: all 0.2s ease;
+  font-family: inherit;
+}
+
+.iti-step-dot:hover {
+  border-color: #93c5fd;
+  color: #0052cc;
+}
+
+.iti-step-dot.completed {
+  background: #eff6ff;
+  border-color: #93c5fd;
+  color: #0052cc;
+}
+
+.iti-step-dot.active {
+  background: linear-gradient(135deg, #0052cc, #2563eb);
+  border-color: #0052cc;
+  color: #ffffff;
+  box-shadow: 0 2px 8px rgba(0, 82, 204, 0.25);
+}
+
+/* Step panels */
+.iti-wizard-step {
+  display: none;
+  animation: itiStepIn 0.22s ease;
+}
+
+.iti-wizard-step.active {
+  display: block;
+}
+
+@keyframes itiStepIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.iti-q-heading {
+  margin: 0 0 6px;
+  font-size: 16.5px;
+  font-weight: 800;
+  color: #0f172a;
+}
+
+.iti-q-sub {
+  margin: 0 0 16px;
   font-size: 13px;
+  line-height: 1.45;
+  color: #64748b;
+}
+
+/* Step 1: 2x2 companion cards */
+.iti-companion-grid-2 {
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.iti-card-tall {
+  justify-content: flex-start;
+  padding: 13px 14px;
+  gap: 10px;
+  border-radius: 12px;
+}
+
+.iti-card-tall .iti-emoji {
+  font-size: 22px;
+  line-height: 1;
+}
+
+.iti-card-text {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  justify-content: center;
+  align-items: flex-start;
   gap: 2px;
-  transition: background 0.15s, border-color 0.15s;
-  font-family: inherit;
-  color: #1e293b;
 }
 
-.iti-template-chip:hover,
-.iti-template-chip:focus {
+.iti-card-title {
+  font-size: 13.5px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.iti-card-sub {
+  font-size: 11.5px;
+  font-weight: 500;
+  opacity: 0.78;
+  line-height: 1.3;
+}
+
+.iti-info-pill {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  border-radius: 10px;
   background: #eff6ff;
-  border-color: #0052cc;
-  outline: none;
+  border: 1px solid #bfdbfe;
+  color: #1e40af;
+  font-size: 13px;
 }
 
-.iti-template-chip .tpl-sub {
-  font-size: 10px;
-  color: #64748b;
+.iti-custom-people-box {
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: #f8fafc;
+  border: 1.5px solid #cbd5e1;
+  animation: itiStepIn 0.2s ease;
+}
+
+.iti-custom-people-box .iti-stepper-box {
+  max-width: 220px;
+}
+
+/* Step 2: Duration grid */
+.iti-days-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 8px;
+}
+
+.iti-card-stack {
+  flex-direction: column;
+  text-align: center;
+  padding: 10px 6px;
+  gap: 3px;
+  border-radius: 12px;
+}
+
+/* Step 4: Priority cards (Saved vs New) */
+.iti-priority-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 10px;
+}
+
+.iti-priority-card {
+  justify-content: flex-start;
+  align-items: flex-start;
+  text-align: left;
+  padding: 14px 16px;
+  gap: 12px;
+  border-radius: 14px;
+}
+
+.iti-priority-emoji {
+  font-size: 24px;
+  line-height: 1;
+  margin-top: 2px;
+  flex-shrink: 0;
+}
+
+.iti-priority-body {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.iti-saved-badge {
+  display: inline-block;
+  margin-top: 2px;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #0052cc;
+}
+
+/* Step 5: Budget 5 chips + formatted hint */
+.iti-budget-grid-5 {
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.iti-budget-hint {
+  margin-top: 8px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #047857;
+  background: #ecfdf5;
+  border: 1px solid #a7f3d0;
+  border-radius: 10px;
+  padding: 8px 12px;
+}
+
+/* Wizard Navigation Footer */
+.iti-wizard-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 20px;
+  padding-top: 14px;
+  border-top: 1px solid #e2e8f0;
+}
+
+.iti-nav-prev {
+  height: 44px;
+  padding: 0 16px;
+  border-radius: 10px;
+  border: 1.5px solid #cbd5e1;
+  background: #ffffff;
+  color: #334155;
+  font-size: 13.5px;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: inherit;
+  transition: all 0.2s ease;
+}
+
+.iti-nav-prev:hover {
+  background: #f1f5f9;
+  border-color: #94a3b8;
+}
+
+.iti-nav-next,
+.iti-nav-submit {
+  flex: 1;
+  max-width: 280px;
+  margin-left: auto;
+}
+
+/* Result View Topbar */
+.iti-result-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.iti-result-topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.iti-btn-compact {
+  flex: 0 1 auto !important;
+  height: 38px !important;
+  padding: 0 14px !important;
+  font-size: 12.5px !important;
+}
+
+@media (max-width: 640px) {
+  .iti-days-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .iti-budget-grid-5 {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .iti-wizard-nav {
+    flex-wrap: nowrap;
+  }
+  .iti-nav-next,
+  .iti-nav-submit {
+    max-width: none;
+  }
+  .iti-result-topbar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .iti-result-topbar-actions {
+    width: 100%;
+  }
+  .iti-result-topbar-actions .iti-btn-compact {
+    flex: 1 !important;
+  }
 }
 
 /* ── Vertical Timeline ──────────────────────────────────────── */
@@ -1083,22 +1387,6 @@
   #iti-sticky-total {
     width: 100%;
     font-size: 14px;
-  }
-
-  .iti-template-row {
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    padding-bottom: 6px;
-    -webkit-overflow-scrolling: touch;
-    scrollbar-width: none;
-  }
-
-  .iti-template-row::-webkit-scrollbar {
-    display: none;
-  }
-
-  .iti-template-chip {
-    flex-shrink: 0;
   }
 
   .iti-actions-row {

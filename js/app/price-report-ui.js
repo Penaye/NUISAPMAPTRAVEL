@@ -221,6 +221,23 @@ export function initPriceReportUI() {
     drDateEl.max = todayStr;
   }
 
+  // Chỉ hiện nút mở camera trên thiết bị điện thoại / cảm ứng di động (ẩn trên PC)
+  const isMobileDevice =
+    /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(
+      navigator.userAgent || "",
+    ) ||
+    (window.matchMedia &&
+      window.matchMedia("(pointer: coarse)").matches &&
+      (navigator.maxTouchPoints || 0) > 0);
+  if (isMobileDevice) {
+    document.querySelectorAll(".mobile-only-camera").forEach((el) => {
+      el.classList.add("is-mobile-visible");
+    });
+  }
+
+  let selectedCpReceiptFile = null;
+  let capturedDrCameraFiles = [];
+
   // Trạng thái tọa độ GPS tùy chọn (Proof-of-Presence <= 300m được server tự tính)
   let capturedUserGps = null;
 
@@ -310,12 +327,27 @@ export function initPriceReportUI() {
     });
 
   document.getElementById("cp-receipt-file")?.addEventListener("change", (e) => {
-    const file = e.target.files[0];
+    const file = e.target.files[0] || null;
+    selectedCpReceiptFile = file;
+    const camInput = document.getElementById("cp-receipt-camera");
+    if (camInput) camInput.value = "";
     const label = document.getElementById("cp-receipt-label");
     if (label) {
       label.textContent = file
         ? `Đã chọn: ${file.name}`
         : "Đính kèm ảnh hóa đơn / bảng giá (Tùy chọn)";
+    }
+  });
+
+  document.getElementById("cp-receipt-camera")?.addEventListener("change", (e) => {
+    const file = e.target.files[0] || null;
+    if (!file) return;
+    selectedCpReceiptFile = file;
+    const fileInput = document.getElementById("cp-receipt-file");
+    if (fileInput) fileInput.value = "";
+    const label = document.getElementById("cp-receipt-label");
+    if (label) {
+      label.textContent = `Đã chụp: ${file.name}`;
     }
   });
 
@@ -342,7 +374,11 @@ export function initPriceReportUI() {
         document.getElementById("cp-transaction-date").value || todayStr;
       const condType =
         document.getElementById("cp-condition-type").value || "normal";
-      const receiptFile = document.getElementById("cp-receipt-file")?.files[0];
+      const receiptFile =
+        selectedCpReceiptFile ||
+        document.getElementById("cp-receipt-file")?.files[0] ||
+        document.getElementById("cp-receipt-camera")?.files[0] ||
+        null;
 
       if (!serviceName || !unit || isNaN(actualPrice) || actualPrice < 0) {
         return window.Toast?.show(
@@ -440,6 +476,9 @@ export function initPriceReportUI() {
           ?.classList.remove("active");
         document.getElementById("cp-actual-price").value = "";
         document.getElementById("cp-receipt-file").value = "";
+        const cpCamEl = document.getElementById("cp-receipt-camera");
+        if (cpCamEl) cpCamEl.value = "";
+        selectedCpReceiptFile = null;
         document.getElementById("cp-receipt-label").textContent =
           "Đính kèm ảnh hóa đơn / bảng giá (Tùy chọn)";
         loadLocationPrices(AppState.activeLocationId);
@@ -483,16 +522,31 @@ export function initPriceReportUI() {
       }
     });
 
+  const updateDrEvidenceLabel = () => {
+    const fileCount =
+      document.getElementById("dr-evidence-files")?.files?.length || 0;
+    const total = fileCount + capturedDrCameraFiles.length;
+    const label = document.getElementById("dr-evidence-label");
+    if (label) {
+      label.textContent =
+        total > 0
+          ? `Đã chọn ${total} ảnh bằng chứng`
+          : "Đính kèm ảnh bằng chứng / hóa đơn (Tùy chọn)";
+    }
+  };
+
   document
     .getElementById("dr-evidence-files")
+    ?.addEventListener("change", updateDrEvidenceLabel);
+
+  document
+    .getElementById("dr-evidence-camera")
     ?.addEventListener("change", (e) => {
-      const count = e.target.files.length;
-      const label = document.getElementById("dr-evidence-label");
-      if (label) {
-        label.textContent =
-          count > 0
-            ? `Đã chọn ${count} ảnh bằng chứng`
-            : "Đính kèm ảnh bằng chứng / hóa đơn (Tùy chọn)";
+      const file = e.target.files?.[0];
+      if (file) {
+        capturedDrCameraFiles.push(file);
+        e.target.value = "";
+        updateDrEvidenceLabel();
       }
     });
 
@@ -520,9 +574,12 @@ export function initPriceReportUI() {
       const condType =
         document.getElementById("dr-condition-type").value || "normal";
       const desc = document.getElementById("dr-description").value.trim();
-      const files = Array.from(
-        document.getElementById("dr-evidence-files")?.files || [],
-      );
+      const files = [
+        ...Array.from(
+          document.getElementById("dr-evidence-files")?.files || [],
+        ),
+        ...capturedDrCameraFiles,
+      ];
 
       if (
         !serviceName ||
@@ -592,6 +649,9 @@ export function initPriceReportUI() {
         document.getElementById("dr-description").value = "";
         document.getElementById("dr-charged-price").value = "";
         document.getElementById("dr-evidence-files").value = "";
+        const drCamEl = document.getElementById("dr-evidence-camera");
+        if (drCamEl) drCamEl.value = "";
+        capturedDrCameraFiles = [];
         document.getElementById("dr-evidence-label").textContent =
           "Đính kèm ảnh bằng chứng / hóa đơn (Tùy chọn)";
       } catch (err) {

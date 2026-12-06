@@ -202,11 +202,12 @@ body, input, button, select, textarea {
 .sidebar.open .sb-content > *:nth-child(5){animation-delay:.36s} .sidebar.open .sb-content > *:nth-child(n+6){animation-delay:.42s}
 .close-btn { border-radius: 50% !important; background: rgba(255,255,255,.9) !important; box-shadow: var(--sh-2); transition: transform .35s var(--spring), background .2s !important; }
 .close-btn:hover { transform: rotate(90deg) scale(1.1); background: #fee2e2 !important; color: #dc2626 !important; }
-.carousel-container { border-radius: 0 0 var(--r-lg) var(--r-lg); overflow: hidden; }
+.gallery-header { border-radius: 0 0 var(--r-lg) var(--r-lg); overflow: hidden; }
+.carousel-container { overflow: visible !important; }
 .carousel-container img { transition: transform 1.2s var(--ease); }
-.carousel-container:hover img { transform: scale(1.06); }
-.carousel-btn { backdrop-filter: blur(8px); background: rgba(255,255,255,.75) !important; border-radius: 50% !important; transition: transform .25s var(--spring), background .2s !important; }
-.carousel-btn:hover { transform: scale(1.15); background: #fff !important; }
+.carousel-container:hover img { transform: scale(1.03); }
+.carousel-btn { backdrop-filter: blur(8px); background: rgba(255,255,255,.85) !important; color: #0f172a !important; border-radius: 50% !important; transition: transform .25s var(--spring), background .2s !important; }
+.carousel-btn:hover { transform: translateY(-50%) scale(1.12); background: #fff !important; }
 .indicator { transition: width .35s var(--ease), background .3s !important; border-radius: 99px !important; }
 .indicator.active { width: 22px !important; }
 .sb-distance-badge, .sb-badge { border-radius: 999px !important; font-weight: 700 !important; }

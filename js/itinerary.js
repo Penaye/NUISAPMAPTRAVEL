@@ -111,49 +111,15 @@
     };
   };
 
-  // ── Template Presets ──────────────────────────────────────
-  const TEMPLATES = [
-    {
-      id: "quick",
-      label: "⚡ Tham quan nhanh",
-      sub: "2 tiếng",
-      days: "0.25",
-      companion: "couple",
-      prefs: ["Du lịch", "Quán ăn"],
-      meals: "1",
-      stay: "false",
-    },
-    {
-      id: "halfday",
-      label: "🌤️ Nửa ngày",
-      sub: "1 buổi",
-      days: "0.5",
-      companion: "friends",
-      prefs: ["Du lịch", "Quán ăn"],
-      meals: "1",
-      stay: "false",
-    },
-    {
-      id: "fullday",
-      label: "☀️ Trọn vẹn 1 ngày",
-      sub: "8 tiếng",
-      days: "1",
-      companion: "friends",
-      prefs: ["Du lịch", "Quán ăn"],
-      meals: "2",
-      stay: "false",
-    },
-    {
-      id: "family",
-      label: "👨‍👩‍👧 Gia đình cuối tuần",
-      sub: "2 ngày 1 đêm",
-      days: "2",
-      companion: "family",
-      prefs: ["Du lịch", "Quán ăn", "Khách sạn"],
-      meals: "3",
-      stay: "true",
-    },
-  ];
+  // ── Wizard Step Metadata ──────────────────────────────────
+  const STEP_TITLES = {
+    1: "Đối tượng & Số người",
+    2: "Thời gian & Khu vực",
+    3: "Phương tiện & Nhu cầu",
+    4: "Ưu tiên địa điểm",
+    5: "Ngân sách dự kiến",
+  };
+  const TOTAL_STEPS = 5;
 
   const STORAGE_KEY = "nuisap_itinerary_draft";
   const DRAFT_TTL_MS = 24 * 60 * 60 * 1000; // 24h
@@ -163,6 +129,8 @@
     currentPlan: [],       // Array of enriched location objects from Phase2Engine
     people: 2,
     tier: "standard",      // 'budget' | 'standard' | 'comfort'
+    currentStep: 1,
+    activeBudgetPreset: "0", // '0' | '200000' | '500000' | '1000000' | 'custom'
     checkState: {},        // { [locId]: boolean }
     specialties: [],       // Danh sách đặc sản active (có tọa độ)
     selectedSpecialtyIds: {}, // { [specId]: boolean }
@@ -170,10 +138,14 @@
 
     // ── Init ────────────────────────────────────────────────
     init() {
+      this._bindWizardEvents();
       this._bindFormEvents();
-      this._bindTemplateChips();
       this._bindActionButtons();
       this._bindClearRoute();
+      this._syncCompanionPeopleUI(false);
+      this._updateSavedCountBadge();
+      this._updateBudgetHint();
+      this._goToStep(1, false);
       this._loadSpecialties();
       this._restoreDraftOrUrl();
     },
@@ -272,6 +244,7 @@
       // Open modal & render (chỉ tự mở khi người dùng bấm từ URL chia sẻ hoặc chatbot)
       if (openModal) {
         document.getElementById("itinerary-modal")?.classList.add("active");
+        this._showResultView();
       }
       this._syncFormFromState();
       this._renderTimeline();
@@ -301,14 +274,16 @@
         return null;
       }
 
-      const people = parseInt(document.getElementById("bg-people")?.value) || 2;
+      const people = parseInt(document.getElementById("bg-people")?.value) || this.people || 2;
       const days = document.getElementById("bg-days")?.value || "1";
       const mealsPerDay = parseInt(document.getElementById("bg-meals")?.value) || 2;
       const needStay = document.getElementById("bg-stay")?.value === "true";
       const maxBudget = parseFloat(document.getElementById("bg-max-budget")?.value) || 0;
-      const companion = document.querySelector('input[name="iti_companion"]:checked')?.value || "friends";
+      const companion = document.querySelector('input[name="iti_companion"]:checked')?.value || "couple";
       const vehicle = document.querySelector('input[name="iti_vehicle"]:checked')?.value || "driving";
-      const prioritizeBookmarks = document.getElementById("bg-prioritize-bookmarks")?.checked !== false;
+      const discoveryMode =
+        document.querySelector('input[name="iti_discovery_mode"]:checked')?.value || "saved";
+      const prioritizeBookmarks = discoveryMode === "saved";
       const zoneScope = document.getElementById("bg-zone-scope")?.value || "all";
       const conditionType = document.getElementById("bg-condition")?.value || "normal";
       const startPoint = window.userLocation || [105.267768, 10.262644];
@@ -325,6 +300,7 @@
         conditionType,
         zoneScope,
         userLocation: startPoint,
+        discoveryMode,
         prioritizeBookmarks,
         bookmarkedIds: window.userBookmarkedIds || [],
       };
@@ -349,12 +325,13 @@
       else if (perPerson >= 1000000) this.tier = "comfort";
       else this.tier = "standard";
 
-      // Show legacy breakdown at top
+      // Show breakdown at top + timeline + specialties in result view
       this._renderBreakdownSummary(result);
-      // Render new vertical timeline
       this._renderTimeline();
+      this._renderNearbySpecialties();
       this._updateStickyBar();
       this._saveToLocalStorage();
+      this._showResultView();
 
       // Show clear-route button, hide initially
       const clearBtn = document.getElementById("btn-clear-route");
@@ -371,7 +348,7 @@
 
       if (this.currentPlan.length === 0) {
         container.innerHTML =
-          "<p style='color:#64748b;font-size:13px;text-align:center;padding:16px 0'>Chưa có lộ trình. Hãy lập kế hoạch hoặc chọn template!</p>";
+          "<p style='color:#64748b;font-size:13px;text-align:center;padding:16px 0'>Chưa có lộ trình phù hợp. Bạn hãy thử điều chỉnh lại câu trả lời nhé!</p>";
         return;
       }
 
@@ -919,12 +896,9 @@
         </div>` : ""}
         <h4 style="font-size:13px;margin:10px 0 6px;color:#1e293b;">
           Lộ trình điểm dừng (${result.recommendedLocations.length} điểm):
-        </h4>
-        <div id="iti-timeline-container"></div>
-        <div id="iti-specialties-suggestions"></div>`;
+        </h4>`;
 
       this._bindResultActions();
-      this._renderNearbySpecialties();
       this._syncSummaryTotalsWithSpecialties();
     },
 
@@ -1170,48 +1144,290 @@
       }
     },
 
+    // ── Wizard Navigation (Câu 1 -> Câu 5 -> Kết quả) ───────
+    _bindWizardEvents() {
+      document.getElementById("iti-btn-prev")?.addEventListener("click", () => {
+        this._goToStep(this.currentStep - 1, true);
+      });
+
+      document.getElementById("iti-btn-next")?.addEventListener("click", () => {
+        if (!this._validateStep(this.currentStep)) return;
+        this._goToStep(this.currentStep + 1, true);
+      });
+
+      document.querySelectorAll(".iti-step-dot").forEach((dot) => {
+        dot.addEventListener("click", () => {
+          const targetStep = parseInt(dot.dataset.gotoStep, 10);
+          if (isNaN(targetStep)) return;
+          if (targetStep > this.currentStep && !this._validateStep(this.currentStep)) return;
+          this._goToStep(targetStep, true);
+        });
+      });
+
+      document.getElementById("iti-btn-edit-answers")?.addEventListener("click", () => {
+        this._showWizardView(1);
+      });
+    },
+
+    _validateStep(step) {
+      if (step === 3) {
+        const prefs = document.querySelectorAll(".iti-pref:checked");
+        if (prefs.length === 0) {
+          window.Toast?.show("Vui lòng chọn ít nhất 1 loại địa điểm!", "info");
+          return false;
+        }
+      }
+      return true;
+    },
+
+    _goToStep(step, scrollTop = true) {
+      const clamped = Math.min(TOTAL_STEPS, Math.max(1, parseInt(step, 10) || 1));
+      this.currentStep = clamped;
+
+      document.querySelectorAll(".iti-wizard-step").forEach((sec) => {
+        sec.classList.toggle("active", Number(sec.dataset.step) === clamped);
+      });
+
+      const badge = document.getElementById("iti-step-badge");
+      if (badge) badge.textContent = `Câu ${clamped} / ${TOTAL_STEPS}`;
+
+      const title = document.getElementById("iti-step-title");
+      if (title) title.textContent = STEP_TITLES[clamped] || "";
+
+      const fill = document.getElementById("iti-progress-fill");
+      if (fill) fill.style.width = `${Math.round((clamped / TOTAL_STEPS) * 100)}%`;
+
+      document.querySelectorAll(".iti-step-dot").forEach((dot) => {
+        const s = Number(dot.dataset.gotoStep);
+        dot.classList.toggle("active", s === clamped);
+        dot.classList.toggle("completed", s < clamped);
+      });
+
+      const prevBtn = document.getElementById("iti-btn-prev");
+      const nextBtn = document.getElementById("iti-btn-next");
+      const submitBtn = document.getElementById("btn-calc-budget");
+
+      if (prevBtn) prevBtn.style.visibility = clamped === 1 ? "hidden" : "visible";
+      if (nextBtn) nextBtn.style.display = clamped < TOTAL_STEPS ? "flex" : "none";
+      if (submitBtn) submitBtn.style.display = clamped === TOTAL_STEPS ? "flex" : "none";
+
+      if (clamped === 4) {
+        this._updateSavedCountBadge();
+      }
+      if (clamped === 5) {
+        this._syncBudgetWithPeople();
+        this._updateBudgetHint();
+      }
+
+      if (scrollTop) {
+        const body = document.getElementById("iti-modal-scroll-body");
+        if (body) body.scrollTo({ top: 0, behavior: "smooth" });
+      }
+    },
+
+    _showWizardView(step = 1) {
+      const wiz = document.getElementById("iti-wizard-view");
+      const res = document.getElementById("iti-result-view");
+      if (wiz) wiz.style.display = "block";
+      if (res) res.style.display = "none";
+      this._goToStep(step, true);
+    },
+
+    _showResultView() {
+      const wiz = document.getElementById("iti-wizard-view");
+      const res = document.getElementById("iti-result-view");
+      if (wiz) wiz.style.display = "none";
+      if (res) res.style.display = "block";
+      const body = document.getElementById("iti-modal-scroll-body");
+      if (body) body.scrollTo({ top: 0, behavior: "smooth" });
+    },
+
+    // ── Câu 1: Đồng bộ số người theo đối tượng ──────────────
+    _syncCompanionPeopleUI(userTriggered = true) {
+      const comp =
+        document.querySelector('input[name="iti_companion"]:checked')?.value || "couple";
+      const customWrap = document.getElementById("iti-people-custom-wrap");
+      const autoNote = document.getElementById("iti-people-auto-note");
+      const autoCount = document.getElementById("iti-people-auto-count");
+      const inp = document.getElementById("bg-people");
+
+      if (comp === "solo") {
+        this.people = 1;
+        if (inp) inp.value = 1;
+        if (customWrap) customWrap.style.display = "none";
+        if (autoNote) autoNote.style.display = "flex";
+        if (autoCount) autoCount.textContent = "1 người";
+      } else if (comp === "couple") {
+        this.people = 2;
+        if (inp) inp.value = 2;
+        if (customWrap) customWrap.style.display = "none";
+        if (autoNote) autoNote.style.display = "flex";
+        if (autoCount) autoCount.textContent = "2 người";
+      } else {
+        // Nhóm bạn hoặc Gia đình: mở tùy chọn số người
+        if (userTriggered && this.people <= 2) {
+          this.people = 4;
+        }
+        if (inp) inp.value = this.people;
+        if (customWrap) customWrap.style.display = "block";
+        if (autoNote) autoNote.style.display = "none";
+      }
+
+      this._syncBudgetWithPeople();
+      this._updateBudgetHint();
+      this._updateStickyBar();
+    },
+
+    // ── Câu 4: Cập nhật số lượng điểm đã lưu ────────────────
+    _updateSavedCountBadge() {
+      const badge = document.getElementById("iti-saved-count-badge");
+      if (!badge) return;
+      const count = Array.isArray(window.userBookmarkedIds)
+        ? window.userBookmarkedIds.length
+        : 0;
+      badge.textContent =
+        count > 0
+          ? `Bạn hiện có ${count} địa điểm đã lưu`
+          : "Chưa có địa điểm đã lưu (hệ thống sẽ chọn điểm nổi bật gần bạn)";
+    },
+
+    // ── Câu 5: Đồng bộ ngân sách theo số người & gợi ý ──────
+    _syncBudgetWithPeople() {
+      const label = document.getElementById("iti-budget-people-label");
+      if (label) label.textContent = `${this.people} người`;
+
+      const preset = this.activeBudgetPreset;
+      const inp = document.getElementById("bg-max-budget");
+      if (!inp) return;
+
+      if (preset && preset !== "0" && preset !== "custom") {
+        const perPerson = Number(preset);
+        if (perPerson > 0) {
+          inp.value = perPerson * this.people;
+        }
+      }
+    },
+
+    _updateBudgetHint() {
+      const hint = document.getElementById("iti-budget-formatted-hint");
+      const inp = document.getElementById("bg-max-budget");
+      if (!hint || !inp) return;
+      const val = Number(inp.value) || 0;
+      if (val <= 0) {
+        hint.textContent =
+          "Không giới hạn ngân sách — hiển thị toàn bộ địa điểm phù hợp.";
+      } else {
+        const perPerson = Math.round(val / Math.max(1, this.people));
+        hint.textContent = `Tổng ngân sách cả đoàn: ${fmt(val)} VNĐ (~${fmt(perPerson)} đ/người)`;
+      }
+    },
+
     // ── Form event bindings ──────────────────────────────────
     _bindFormEvents() {
-      // People stepper
+      // Câu 1: Companion radio -> tự động gán 1 / 2 hoặc hiện stepper
+      document.querySelectorAll('input[name="iti_companion"]').forEach((radio) => {
+        radio.addEventListener("change", () => {
+          this._syncCompanionPeopleUI(true);
+        });
+      });
+
+      // People stepper (dùng cho Nhóm bạn / Gia đình)
       document.getElementById("bg-people-minus")?.addEventListener("click", () => {
         const inp = document.getElementById("bg-people");
         if (!inp) return;
-        const v = Math.max(1, parseInt(inp.value || "2") - 1);
+        const v = Math.max(1, parseInt(inp.value || "2", 10) - 1);
         inp.value = v;
         this.people = v;
+        this._syncBudgetWithPeople();
+        this._updateBudgetHint();
         this._updateStickyBar();
       });
       document.getElementById("bg-people-plus")?.addEventListener("click", () => {
         const inp = document.getElementById("bg-people");
         if (!inp) return;
-        const v = Math.min(100, parseInt(inp.value || "2") + 1);
+        const v = Math.min(100, parseInt(inp.value || "2", 10) + 1);
         inp.value = v;
         this.people = v;
+        this._syncBudgetWithPeople();
+        this._updateBudgetHint();
         this._updateStickyBar();
       });
       document.getElementById("bg-people")?.addEventListener("change", (e) => {
-        const v = Math.min(100, Math.max(1, parseInt(e.target.value) || 2));
+        const v = Math.min(100, Math.max(1, parseInt(e.target.value, 10) || 2));
         e.target.value = v;
         this.people = v;
+        this._syncBudgetWithPeople();
+        this._updateBudgetHint();
         this._updateStickyBar();
       });
 
-      // Budget preset chips → update tier
+      // Câu 2: Duration radio -> đồng bộ #bg-days & gợi ý lưu trú nếu >= 2 ngày
+      document.querySelectorAll('input[name="iti_days_opt"]').forEach((radio) => {
+        radio.addEventListener("change", () => {
+          const hiddenDays = document.getElementById("bg-days");
+          if (hiddenDays) hiddenDays.value = radio.value;
+          const daysNum = parseFloat(radio.value) || 1;
+          const stayEl = document.getElementById("bg-stay");
+          const prefStay = document.getElementById("iti-pref-stay");
+          if (daysNum >= 2) {
+            if (stayEl) stayEl.value = "true";
+            if (prefStay) prefStay.checked = true;
+          } else {
+            if (stayEl) stayEl.value = "false";
+          }
+        });
+      });
+
+      // Câu 5: Budget preset chips -> tự điền số tiền hoặc chọn Tùy chỉnh
       document.querySelectorAll(".budget-preset-chip").forEach((chip) => {
         chip.addEventListener("click", () => {
           document.querySelectorAll(".budget-preset-chip").forEach((c) => c.classList.remove("active"));
           chip.classList.add("active");
-          const perPerson = Number(chip.dataset.perPerson || 0);
+          const presetVal = chip.dataset.perPerson || "0";
+          this.activeBudgetPreset = presetVal;
           const inp = document.getElementById("bg-max-budget");
+
+          if (presetVal === "custom") {
+            if (inp) {
+              inp.focus();
+              inp.select();
+            }
+            this._updateBudgetHint();
+            return;
+          }
+
+          const perPerson = Number(presetVal || 0);
           if (inp) {
-            inp.value = perPerson > 0 ? perPerson * (parseInt(document.getElementById("bg-people")?.value) || 2) : "";
+            inp.value = perPerson > 0 ? perPerson * this.people : "";
           }
           if (perPerson === 0) this.tier = "standard";
           else if (perPerson <= 200000) this.tier = "budget";
           else if (perPerson >= 1000000) this.tier = "comfort";
           else this.tier = "standard";
+
+          this._updateBudgetHint();
           this._updateStickyBar();
         });
+      });
+
+      // Người dùng tự nhập số tiền trực tiếp -> tự chuyển sang chip Tùy chỉnh / Không giới hạn
+      document.getElementById("bg-max-budget")?.addEventListener("input", (e) => {
+        const val = Number(e.target.value) || 0;
+        const targetPreset = val > 0 ? "custom" : "0";
+        this.activeBudgetPreset = targetPreset;
+        document.querySelectorAll(".budget-preset-chip").forEach((c) => {
+          c.classList.toggle("active", c.dataset.perPerson === targetPreset);
+        });
+        if (val > 0) {
+          const perPerson = val / Math.max(1, this.people);
+          if (perPerson <= 250000) this.tier = "budget";
+          else if (perPerson >= 900000) this.tier = "comfort";
+          else this.tier = "standard";
+        } else {
+          this.tier = "standard";
+        }
+        this._updateBudgetHint();
+        this._updateStickyBar();
       });
 
       // Tier quick-select in sticky bar
@@ -1224,40 +1440,6 @@
           this._renderTimeline(); // re-render với giá mới
         });
       });
-    },
-
-    _bindTemplateChips() {
-      document.querySelectorAll(".iti-template-chip").forEach((chip) => {
-        chip.addEventListener("click", () => {
-          const tplId = chip.dataset.tpl;
-          const tpl = TEMPLATES.find((t) => t.id === tplId);
-          if (!tpl) return;
-          this._applyTemplate(tpl);
-        });
-      });
-    },
-
-    _applyTemplate(tpl) {
-      // Fill form
-      const daysEl = document.getElementById("bg-days");
-      if (daysEl) daysEl.value = tpl.days;
-
-      const mealsEl = document.getElementById("bg-meals");
-      if (mealsEl) mealsEl.value = tpl.meals;
-
-      const stayEl = document.getElementById("bg-stay");
-      if (stayEl) stayEl.value = tpl.stay;
-
-      // Companion
-      const compEl = document.querySelector(`input[name="iti_companion"][value="${tpl.companion}"]`);
-      if (compEl) compEl.checked = true;
-
-      // Prefs
-      document.querySelectorAll(".iti-pref").forEach((cb) => {
-        cb.checked = tpl.prefs.includes(cb.value);
-      });
-
-      window.Toast?.show(`Đã chọn template: ${tpl.label}`, "info");
     },
 
     _bindActionButtons() {
@@ -1317,6 +1499,14 @@
     _syncFormFromState() {
       const peopleEl = document.getElementById("bg-people");
       if (peopleEl) peopleEl.value = this.people;
+
+      const compVal =
+        this.people === 1 ? "solo" : this.people === 2 ? "couple" : "friends";
+      const compRadio = document.querySelector(
+        `input[name="iti_companion"][value="${compVal}"]`,
+      );
+      if (compRadio) compRadio.checked = true;
+      this._syncCompanionPeopleUI(false);
 
       // Sync tier buttons
       document.querySelectorAll(".iti-tier-btn").forEach((btn) => {

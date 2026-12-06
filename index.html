@@ -31,12 +31,12 @@
     <!-- 3. CSS GIAO DIỆN CHÍNH & CHATBOT (MODULAR) -->
     <link rel="stylesheet" href="css/tokens-base.css?v=2" />
     <link rel="stylesheet" href="css/map-controls.css?v=1" />
-    <link rel="stylesheet" href="css/sidebar-reviews.css?v=2" />
+    <link rel="stylesheet" href="css/sidebar-reviews.css?v=5" />
     <link rel="stylesheet" href="css/modals.css?v=1" />
     <link rel="stylesheet" href="css/map-responsive.css?v=1" />
     <link rel="stylesheet" href="chatbot/chatbot.css?v=15" />
-    <link rel="stylesheet" href="css/itinerary.css?v=3" />
-    <link rel="stylesheet" href="theme.css?v=3" />
+    <link rel="stylesheet" href="css/itinerary.css?v=4" />
+    <link rel="stylesheet" href="theme.css?v=4" />
   </head>
   <body>
     <!-- LOADER -->
@@ -463,309 +463,364 @@
 
         <!-- BODY -->
         <div class="iti-modal-body" id="iti-modal-scroll-body">
-
-          <!-- TEMPLATE PRESETS (rendered by ItineraryModule) -->
-          <div class="iti-section" style="margin-bottom:12px;">
-            <label class="iti-field-label">🗺️ Chọn nhanh lộ trình mẫu</label>
-            <div class="iti-template-row">
-              <button type="button" class="iti-template-chip" data-tpl="quick">
-                ⚡ Tham quan nhanh<span class="tpl-sub">~2 tiếng</span>
-              </button>
-              <button type="button" class="iti-template-chip" data-tpl="halfday">
-                🌤️ Nửa ngày<span class="tpl-sub">1 buổi</span>
-              </button>
-              <button type="button" class="iti-template-chip" data-tpl="fullday">
-                ☀️ Trọn vẹn 1 ngày<span class="tpl-sub">8 tiếng</span>
-              </button>
-              <button type="button" class="iti-template-chip" data-tpl="family">
-                👨‍👩‍👧 Gia đình cuối tuần<span class="tpl-sub">2 ngày 1 đêm</span>
-              </button>
+          <!-- WIZARD VIEW: Từng lượt trả lời Câu 1 -> Câu 5 -->
+          <div id="iti-wizard-view" class="iti-wizard-view">
+            <!-- Thanh tiến trình -->
+            <div class="iti-wizard-progress">
+              <div class="iti-progress-meta">
+                <span id="iti-step-badge" class="iti-step-badge">Câu 1 / 5</span>
+                <span id="iti-step-title" class="iti-step-title">Đối tượng chuyến đi</span>
+              </div>
+              <div class="iti-progress-track">
+                <div id="iti-progress-fill" class="iti-progress-fill" style="width: 20%"></div>
+              </div>
+              <div class="iti-step-dots" id="iti-step-dots" role="tablist" aria-label="Các bước lập lộ trình">
+                <button type="button" class="iti-step-dot active" data-goto-step="1" title="Câu 1: Đối tượng">1</button>
+                <button type="button" class="iti-step-dot" data-goto-step="2" title="Câu 2: Thời gian & Khu vực">2</button>
+                <button type="button" class="iti-step-dot" data-goto-step="3" title="Câu 3: Phương tiện & Nhu cầu">3</button>
+                <button type="button" class="iti-step-dot" data-goto-step="4" title="Câu 4: Ưu tiên địa điểm">4</button>
+                <button type="button" class="iti-step-dot" data-goto-step="5" title="Câu 5: Ngân sách">5</button>
+              </div>
             </div>
-          </div>
 
-          <!-- Phần 1: Đối tượng chuyến đi -->
-          <div class="iti-section">
-            <label class="iti-field-label">1. Đối tượng chuyến đi</label>
-            <div class="iti-companion-grid">
-              <label class="iti-card-radio">
-                <input type="radio" name="iti_companion" value="solo" />
-                <div class="iti-card-content">
-                  <span class="iti-emoji">🚶</span>
-                  <span>Đi 1 mình</span>
-                </div>
-              </label>
-              <label class="iti-card-radio">
-                <input
-                  type="radio"
-                  name="iti_companion"
-                  value="couple"
-                  checked
-                />
-                <div class="iti-card-content">
-                  <span class="iti-emoji">💑</span>
-                  <span>Cặp đôi</span>
-                </div>
-              </label>
-              <label class="iti-card-radio">
-                <input type="radio" name="iti_companion" value="friends" />
-                <div class="iti-card-content">
-                  <span class="iti-emoji">👯</span>
-                  <span>Nhóm bạn</span>
-                </div>
-              </label>
-              <label class="iti-card-radio">
-                <input type="radio" name="iti_companion" value="family" />
-                <div class="iti-card-content">
-                  <span class="iti-emoji">👨‍👩‍👧</span>
-                  <span>Gia đình</span>
-                </div>
-              </label>
-            </div>
-          </div>
+            <!-- CÂU 1: Đối tượng & Số người -->
+            <section class="iti-wizard-step active" data-step="1">
+              <h4 class="iti-q-heading">Câu 1: Bạn dự định đi cùng ai?</h4>
+              <p class="iti-q-sub">
+                Đi 1 mình tự đặt 1 người, cặp đôi tự đặt 2 người. Nhóm bạn hoặc gia đình sẽ mở tùy chọn số người.
+              </p>
 
-          <!-- Phần 2: Số người, Thời gian & Thời điểm -->
-          <div class="iti-grid-3">
-            <div>
-              <label class="iti-field-label">Số người tham gia *</label>
-              <div class="iti-stepper-box">
-                <button
-                  type="button"
-                  id="bg-people-minus"
-                  class="iti-step-btn"
-                  title="Giảm 1 người"
-                >
-                  <i class="fa-solid fa-minus"></i>
+              <div class="iti-companion-grid iti-companion-grid-2">
+                <label class="iti-card-radio">
+                  <input type="radio" name="iti_companion" value="solo" />
+                  <div class="iti-card-content iti-card-tall">
+                    <span class="iti-emoji">🚶</span>
+                    <div class="iti-card-text">
+                      <span class="iti-card-title">Đi 1 mình</span>
+                      <span class="iti-card-sub">1 người</span>
+                    </div>
+                  </div>
+                </label>
+                <label class="iti-card-radio">
+                  <input type="radio" name="iti_companion" value="couple" checked />
+                  <div class="iti-card-content iti-card-tall">
+                    <span class="iti-emoji">💑</span>
+                    <div class="iti-card-text">
+                      <span class="iti-card-title">Cặp đôi</span>
+                      <span class="iti-card-sub">2 người</span>
+                    </div>
+                  </div>
+                </label>
+                <label class="iti-card-radio">
+                  <input type="radio" name="iti_companion" value="friends" />
+                  <div class="iti-card-content iti-card-tall">
+                    <span class="iti-emoji">👯</span>
+                    <div class="iti-card-text">
+                      <span class="iti-card-title">Nhóm bạn</span>
+                      <span class="iti-card-sub">Tùy chọn số người</span>
+                    </div>
+                  </div>
+                </label>
+                <label class="iti-card-radio">
+                  <input type="radio" name="iti_companion" value="family" />
+                  <div class="iti-card-content iti-card-tall">
+                    <span class="iti-emoji">👨‍👩‍👧</span>
+                    <div class="iti-card-text">
+                      <span class="iti-card-title">Gia đình</span>
+                      <span class="iti-card-sub">Tùy chọn số người</span>
+                    </div>
+                  </div>
+                </label>
+              </div>
+
+              <!-- Ghi chú tự động khi chọn Đi 1 mình / Cặp đôi -->
+              <div id="iti-people-auto-note" class="iti-info-pill">
+                <i class="fa-solid fa-users"></i>
+                <span>Số người tham gia tự động: <strong id="iti-people-auto-count">2 người</strong></span>
+              </div>
+
+              <!-- Chỉ hiển thị khi chọn Nhóm bạn hoặc Gia đình -->
+              <div id="iti-people-custom-wrap" class="iti-custom-people-box" style="display: none">
+                <label class="iti-field-label" for="bg-people">Chọn số người tham gia *</label>
+                <div class="iti-stepper-box">
+                  <button type="button" id="bg-people-minus" class="iti-step-btn" title="Giảm 1 người">
+                    <i class="fa-solid fa-minus"></i>
+                  </button>
+                  <input type="number" id="bg-people" min="1" max="100" value="2" />
+                  <button type="button" id="bg-people-plus" class="iti-step-btn" title="Tăng 1 người">
+                    <i class="fa-solid fa-plus"></i>
+                  </button>
+                </div>
+              </div>
+            </section>
+
+            <!-- CÂU 2: Thời lượng, Thời điểm & Khu vực -->
+            <section class="iti-wizard-step" data-step="2">
+              <h4 class="iti-q-heading">Câu 2: Thời gian & Khu vực bạn muốn khám phá?</h4>
+              <p class="iti-q-sub">
+                Chọn thời lượng chuyến đi để hệ thống sắp xếp khung giờ và số điểm dừng hợp lý.
+              </p>
+
+              <div class="iti-section">
+                <label class="iti-field-label">Thời lượng chuyến đi *</label>
+                <input type="hidden" id="bg-days" value="1" />
+                <div class="iti-days-grid">
+                  <label class="iti-card-radio">
+                    <input type="radio" name="iti_days_opt" value="0.25" />
+                    <div class="iti-card-content iti-card-stack">
+                      <span class="iti-card-title">⚡ 2 Tiếng</span>
+                      <span class="iti-card-sub">Tham quan nhanh</span>
+                    </div>
+                  </label>
+                  <label class="iti-card-radio">
+                    <input type="radio" name="iti_days_opt" value="0.5" />
+                    <div class="iti-card-content iti-card-stack">
+                      <span class="iti-card-title">🌤️ Nửa ngày</span>
+                      <span class="iti-card-sub">1 buổi</span>
+                    </div>
+                  </label>
+                  <label class="iti-card-radio">
+                    <input type="radio" name="iti_days_opt" value="1" checked />
+                    <div class="iti-card-content iti-card-stack">
+                      <span class="iti-card-title">☀️ 1 Ngày</span>
+                      <span class="iti-card-sub">Trọn vẹn</span>
+                    </div>
+                  </label>
+                  <label class="iti-card-radio">
+                    <input type="radio" name="iti_days_opt" value="2" />
+                    <div class="iti-card-content iti-card-stack">
+                      <span class="iti-card-title">🌙 2N1Đ</span>
+                      <span class="iti-card-sub">2 ngày 1 đêm</span>
+                    </div>
+                  </label>
+                  <label class="iti-card-radio">
+                    <input type="radio" name="iti_days_opt" value="3" />
+                    <div class="iti-card-content iti-card-stack">
+                      <span class="iti-card-title">🏕️ 3N2Đ</span>
+                      <span class="iti-card-sub">3 ngày 2 đêm</span>
+                    </div>
+                  </label>
+                </div>
+              </div>
+
+              <div class="iti-grid-2">
+                <div>
+                  <label class="iti-field-label" for="bg-condition">Thời điểm áp dụng giá</label>
+                  <select id="bg-condition" class="iti-select">
+                    <option value="normal">Ngày thường (Tiêu chuẩn)</option>
+                    <option value="weekend">Cuối tuần (Thứ 7 / CN)</option>
+                    <option value="holiday">Dịp Lễ / Tết</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="iti-field-label" for="bg-zone-scope" data-i18n="iti.zone_label">Khu vực khám phá</label>
+                  <select id="bg-zone-scope" class="iti-select">
+                    <option value="all" data-i18n="iti.zone_inter" selected>
+                      Toàn xã Thoại Sơn (Hồ Ông Thoại – Trúc Lâm – Núi Sập)
+                    </option>
+                    <option value="ho_ong_thoai" data-i18n="zone.ho_ong_thoai">
+                      Khu Hồ Ông Thoại – Đền thờ
+                    </option>
+                    <option value="truc_lam" data-i18n="zone.truc_lam">
+                      Khu Thiền viện Trúc Lâm
+                    </option>
+                    <option value="trung_tam" data-i18n="zone.trung_tam">
+                      Trung tâm Núi Sập – Đồi Mộng Mơ
+                    </option>
+                  </select>
+                </div>
+              </div>
+            </section>
+
+            <!-- CÂU 3: Phương tiện, Loại địa điểm & Ăn nghỉ -->
+            <section class="iti-wizard-step" data-step="3">
+              <h4 class="iti-q-heading">Câu 3: Phương tiện & Nhu cầu trải nghiệm?</h4>
+              <p class="iti-q-sub">
+                Chọn cách di chuyển, loại điểm muốn ghé và nhu cầu ăn uống, lưu trú.
+              </p>
+
+              <div class="iti-section">
+                <label class="iti-field-label">Phương tiện di chuyển</label>
+                <div class="iti-pill-group">
+                  <label class="iti-pill">
+                    <input type="radio" name="iti_vehicle" value="driving" checked />
+                    <span>🛵 Xe máy / Ô tô</span>
+                  </label>
+                  <label class="iti-pill">
+                    <input type="radio" name="iti_vehicle" value="walking" />
+                    <span>👟 Đi bộ</span>
+                  </label>
+                </div>
+              </div>
+
+              <div class="iti-section">
+                <label class="iti-field-label">Loại địa điểm muốn ghé (chọn ít nhất 1)</label>
+                <div class="iti-pill-group">
+                  <label class="iti-pill">
+                    <input type="checkbox" class="iti-pref" id="iti-pref-tour" value="Du lịch" checked />
+                    <span>🏞️ Du lịch</span>
+                  </label>
+                  <label class="iti-pill">
+                    <input type="checkbox" class="iti-pref" id="iti-pref-food" value="Quán ăn" checked />
+                    <span>🍜 Ăn uống</span>
+                  </label>
+                  <label class="iti-pill">
+                    <input type="checkbox" class="iti-pref" id="iti-pref-stay" value="Khách sạn" />
+                    <span>🏨 Lưu trú</span>
+                  </label>
+                </div>
+              </div>
+
+              <div class="iti-grid-2">
+                <div>
+                  <label class="iti-field-label" for="bg-meals">Nhu cầu ăn uống</label>
+                  <select id="bg-meals" class="iti-select">
+                    <option value="0">Không ăn chính (Chỉ tham quan)</option>
+                    <option value="1">1 bữa / ngày</option>
+                    <option value="2" selected>2 bữa / ngày (Trưa & Chiều)</option>
+                    <option value="3">3 bữa / ngày (Sáng, Trưa, Tối)</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="iti-field-label" for="bg-stay">Nhu cầu lưu trú</label>
+                  <select id="bg-stay" class="iti-select">
+                    <option value="false" selected>Không lưu trú qua đêm</option>
+                    <option value="true">Có thuê phòng lưu trú</option>
+                  </select>
+                </div>
+              </div>
+            </section>
+
+            <!-- CÂU 4: Ưu tiên điểm đã lưu hay điểm mới -->
+            <section class="iti-wizard-step" data-step="4">
+              <h4 class="iti-q-heading">Câu 4: Bạn muốn ưu tiên địa điểm nào?</h4>
+              <p class="iti-q-sub">
+                Chọn giữ các điểm bạn đã đánh dấu yêu thích hay ưu tiên gợi ý các điểm mới để khám phá thêm.
+              </p>
+
+              <div class="iti-priority-grid">
+                <label class="iti-card-radio">
+                  <input type="radio" name="iti_discovery_mode" value="saved" checked />
+                  <div class="iti-card-content iti-priority-card">
+                    <span class="iti-priority-emoji">❤️</span>
+                    <div class="iti-priority-body">
+                      <span class="iti-card-title">Ưu tiên điểm đã lưu</span>
+                      <span class="iti-card-sub">
+                        Sắp xếp các địa điểm trong danh sách Đã lưu vào lộ trình trước tiên.
+                      </span>
+                      <span id="iti-saved-count-badge" class="iti-saved-badge"></span>
+                    </div>
+                  </div>
+                </label>
+
+                <label class="iti-card-radio">
+                  <input type="radio" name="iti_discovery_mode" value="new" />
+                  <div class="iti-card-content iti-priority-card">
+                    <span class="iti-priority-emoji">✨</span>
+                    <div class="iti-priority-body">
+                      <span class="iti-card-title">Ưu tiên điểm mới</span>
+                      <span class="iti-card-sub">
+                        Ưu tiên gợi ý những địa điểm bạn chưa lưu để có trải nghiệm mới mẻ hơn.
+                      </span>
+                    </div>
+                  </div>
+                </label>
+              </div>
+            </section>
+
+            <!-- CÂU 5: Ngân sách dự kiến -->
+            <section class="iti-wizard-step" data-step="5">
+              <h4 class="iti-q-heading">Câu 5: Ngân sách tối đa cho cả đoàn?</h4>
+              <p class="iti-q-sub">
+                Đang tính cho <strong id="iti-budget-people-label">2 người</strong>. Chọn mức gợi ý để tự điền số tiền hoặc chọn <strong>Tùy chỉnh</strong> để tự nhập.
+              </p>
+
+              <div class="iti-budget-grid iti-budget-grid-5">
+                <button type="button" class="budget-preset-chip active" data-per-person="0">
+                  <span class="bp-title">Không giới hạn</span>
+                  <span class="bp-sub">Tất cả mức giá</span>
                 </button>
+                <button type="button" class="budget-preset-chip" data-per-person="200000">
+                  <span class="bp-title">Tiết kiệm</span>
+                  <span class="bp-sub">~200k / người</span>
+                </button>
+                <button type="button" class="budget-preset-chip" data-per-person="500000">
+                  <span class="bp-title">Phổ thông</span>
+                  <span class="bp-sub">~500k / người</span>
+                </button>
+                <button type="button" class="budget-preset-chip" data-per-person="1000000">
+                  <span class="bp-title">Thoải mái</span>
+                  <span class="bp-sub">~1 triệu / người</span>
+                </button>
+                <button type="button" class="budget-preset-chip" data-per-person="custom">
+                  <span class="bp-title">Tùy chỉnh</span>
+                  <span class="bp-sub">Tự nhập số tiền</span>
+                </button>
+              </div>
+
+              <div class="iti-budget-input-wrap">
                 <input
                   type="number"
-                  id="bg-people"
-                  min="1"
-                  max="100"
-                  value="2"
+                  id="bg-max-budget"
+                  min="0"
+                  step="50000"
+                  placeholder="Để trống = Không giới hạn (hoặc chọn mức ở trên để tự điền)"
                 />
-                <button
-                  type="button"
-                  id="bg-people-plus"
-                  class="iti-step-btn"
-                  title="Tăng 1 người"
-                >
-                  <i class="fa-solid fa-plus"></i>
+                <span class="iti-currency-tag">VNĐ</span>
+              </div>
+              <div id="iti-budget-formatted-hint" class="iti-budget-hint">
+                Không giới hạn ngân sách — hiển thị toàn bộ địa điểm phù hợp.
+              </div>
+            </section>
+
+            <!-- Thanh điều hướng bước -->
+            <div class="iti-wizard-nav">
+              <button type="button" id="iti-btn-prev" class="iti-nav-prev" style="visibility: hidden">
+                <i class="fa-solid fa-arrow-left"></i> Quay lại
+              </button>
+              <button type="button" id="iti-btn-next" class="iti-btn-primary iti-nav-next">
+                Tiếp tục <i class="fa-solid fa-arrow-right"></i>
+              </button>
+              <button type="button" id="btn-calc-budget" class="iti-btn-primary iti-nav-submit" style="display: none">
+                <i class="fa-solid fa-wand-magic-sparkles"></i> Lập Kế Hoạch & Tính Chi Phí
+              </button>
+            </div>
+          </div>
+
+          <!-- RESULT VIEW: Hiển thị sau khi lập lộ trình -->
+          <div id="iti-result-view" class="iti-result-view" style="display: none">
+            <div class="iti-result-topbar">
+              <button type="button" id="iti-btn-edit-answers" class="iti-action-mini-btn">
+                <i class="fa-solid fa-arrow-left"></i> Chỉnh lại câu trả lời
+              </button>
+              <div class="iti-result-topbar-actions">
+                <button type="button" id="btn-generate-route" class="iti-btn-success iti-btn-compact">
+                  <i class="fa-solid fa-map-location-dot"></i> Vẽ Lộ Trình Lên Bản Đồ
+                </button>
+                <button type="button" id="btn-clear-route" class="btn-clear-route iti-btn-compact" style="display: none">
+                  <i class="fa-solid fa-trash-can"></i> Xóa lộ trình
                 </button>
               </div>
             </div>
 
-            <div>
-              <label class="iti-field-label">Thời lượng chuyến đi *</label>
-              <select id="bg-days" class="iti-select">
-                <option value="0.25">⚡ 2 Tiếng (Tham quan nhanh)</option>
-                <option value="0.5">🌤️ Nửa ngày (1 buổi)</option>
-                <option value="1" selected>☀️ 1 Ngày trọn vẹn</option>
-                <option value="2">🌙 2 Ngày 1 Đêm</option>
-                <option value="3">🏕️ 3 Ngày 2 Đêm</option>
-              </select>
-            </div>
+            <!-- KẾT QUẢ DỰ TOÁN -->
+            <div id="budget-result-container" style="display: none"></div>
 
-            <div>
-              <label class="iti-field-label">Thời điểm áp dụng giá</label>
-              <select id="bg-condition" class="iti-select">
-                <option value="normal">Ngày thường (Tiêu chuẩn)</option>
-                <option value="weekend">Cuối tuần (Thứ 7 / CN)</option>
-                <option value="holiday">Dịp Lễ / Tết</option>
-              </select>
-            </div>
-            <div>
-              <label class="iti-field-label" data-i18n="iti.zone_label">Khu vực khám phá</label>
-              <select id="bg-zone-scope" class="iti-select">
-                <option value="all" data-i18n="iti.zone_inter" selected>
-                  Toàn xã Thoại Sơn (Hồ Ông Thoại – Trúc Lâm – Núi Sập)
-                </option>
-                <option value="ho_ong_thoai" data-i18n="zone.ho_ong_thoai">
-                  Khu Hồ Ông Thoại – Đền thờ
-                </option>
-                <option value="truc_lam" data-i18n="zone.truc_lam">
-                  Khu Thiền viện Trúc Lâm
-                </option>
-                <option value="trung_tam" data-i18n="zone.trung_tam">
-                  Trung tâm Núi Sập – Đồi Mộng Mơ
-                </option>
-              </select>
-            </div>
-          </div>
+            <!-- VERTICAL TIMELINE (render bởi ItineraryModule) -->
+            <div id="iti-timeline-container"></div>
 
-          <!-- Phần 3: Nhu cầu Ăn uống & Lưu trú -->
-          <div class="iti-grid-2">
-            <div>
-              <label class="iti-field-label">Nhu cầu ăn uống</label>
-              <select id="bg-meals" class="iti-select">
-                <option value="0">Không ăn chính (Chỉ tham quan)</option>
-                <option value="1">1 bữa / ngày</option>
-                <option value="2" selected>2 bữa / ngày (Trưa & Chiều)</option>
-                <option value="3">3 bữa / ngày (Sáng, Trưa, Tối)</option>
-              </select>
-            </div>
-            <div>
-              <label class="iti-field-label">Nhu cầu lưu trú</label>
-              <select id="bg-stay" class="iti-select">
-                <option value="false" selected>Không lưu trú qua đêm</option>
-                <option value="true">Có thuê phòng lưu trú</option>
-              </select>
-            </div>
-          </div>
+            <!-- GỢI Ý ĐẶC SẢN GẦN ĐIỂM CUỐI -->
+            <div id="iti-specialties-suggestions"></div>
 
-          <!-- Phần 4: Phương tiện & Loại địa điểm muốn ghé -->
-          <div class="iti-grid-transport-pref">
-            <div>
-              <label class="iti-field-label">Phương tiện</label>
-              <div class="iti-pill-group">
-                <label class="iti-pill">
-                  <input
-                    type="radio"
-                    name="iti_vehicle"
-                    value="driving"
-                    checked
-                  />
-                  <span>🛵 Xe máy/Ô tô</span>
-                </label>
-                <label class="iti-pill">
-                  <input type="radio" name="iti_vehicle" value="walking" />
-                  <span>👟 Đi bộ</span>
-                </label>
+            <!-- STICKY BUDGET BAR -->
+            <div id="iti-sticky-bar">
+              <span class="iti-sticky-label">🗺️ <span id="iti-sticky-count">0 điểm</span></span>
+              <span id="iti-sticky-total">Lập kế hoạch để tính</span>
+              <div style="display:flex;gap:4px;flex-shrink:0;">
+                <button type="button" class="iti-tier-btn" data-tier="budget">Tiết kiệm</button>
+                <button type="button" class="iti-tier-btn active" data-tier="standard">Tiêu chuẩn</button>
+                <button type="button" class="iti-tier-btn" data-tier="comfort">Thoải mái</button>
               </div>
-            </div>
-
-            <div>
-              <label class="iti-field-label">Loại địa điểm muốn ghé</label>
-              <div class="iti-pill-group">
-                <label class="iti-pill">
-                  <input
-                    type="checkbox"
-                    class="iti-pref"
-                    id="iti-pref-tour"
-                    value="Du lịch"
-                    checked
-                  />
-                  <span>🏞️ Du lịch</span>
-                </label>
-                <label class="iti-pill">
-                  <input
-                    type="checkbox"
-                    class="iti-pref"
-                    id="iti-pref-food"
-                    value="Quán ăn"
-                    checked
-                  />
-                  <span>🍜 Ăn uống</span>
-                </label>
-                <label class="iti-pill">
-                  <input
-                    type="checkbox"
-                    class="iti-pref"
-                    id="iti-pref-stay"
-                    value="Khách sạn"
-                  />
-                  <span>🏨 Lưu trú</span>
-                </label>
-              </div>
-            </div>
-          </div>
-
-          <!-- Phần 5: Ngân sách dự kiến -->
-          <div class="iti-section" style="margin-bottom: 16px">
-            <div class="iti-budget-header">
-              <label class="iti-field-label" style="margin-bottom: 0">
-                Ngân sách tối đa cả đoàn (VNĐ - Tùy chọn)
-              </label>
-              <label class="iti-bookmark-toggle">
-                <input type="checkbox" id="bg-prioritize-bookmarks" checked />
-                <span>Ưu tiên điểm Đã lưu ❤️</span>
-              </label>
-            </div>
-
-            <div class="iti-budget-grid">
-              <button
-                type="button"
-                class="budget-preset-chip active"
-                data-per-person="0"
-              >
-                <span class="bp-title">Không giới hạn</span>
-                <span class="bp-sub">Tất cả mức giá</span>
-              </button>
-              <button
-                type="button"
-                class="budget-preset-chip"
-                data-per-person="200000"
-              >
-                <span class="bp-title">Tiết kiệm</span>
-                <span class="bp-sub">~200k / người</span>
-              </button>
-              <button
-                type="button"
-                class="budget-preset-chip"
-                data-per-person="500000"
-              >
-                <span class="bp-title">Phổ thông</span>
-                <span class="bp-sub">~500k / người</span>
-              </button>
-              <button
-                type="button"
-                class="budget-preset-chip"
-                data-per-person="1000000"
-              >
-                <span class="bp-title">Thoải mái</span>
-                <span class="bp-sub">~1 triệu / người</span>
-              </button>
-            </div>
-
-            <div class="iti-budget-input-wrap">
-              <input
-                type="number"
-                id="bg-max-budget"
-                min="0"
-                step="50000"
-                placeholder="Để trống = Không giới hạn (Hoặc chọn mức gợi ý ở trên)"
-              />
-              <span class="iti-currency-tag">VNĐ</span>
-            </div>
-          </div>
-
-          <!-- Phần 6: Các nút hành động chính -->
-          <div class="iti-action-bar">
-            <button type="button" id="btn-calc-budget" class="iti-btn-primary">
-              <i class="fa-solid fa-wand-magic-sparkles"></i> Lập Kế Hoạch &
-              Tính Chi Phí
-            </button>
-            <button
-              type="button"
-              id="btn-generate-route"
-              class="iti-btn-success"
-            >
-              <i class="fa-solid fa-map-location-dot"></i> Vẽ Lộ Trình Lên Bản
-              Đồ
-            </button>
-            <button
-              type="button"
-              id="btn-clear-route"
-              class="btn-clear-route"
-              style="display: none"
-            >
-              <i class="fa-solid fa-trash-can"></i> Xóa lộ trình
-            </button>
-          </div>
-
-          <!-- KẾT QUẢ DỰ TOÁN & TIMELINE ĐIỂM DỪNG -->
-          <div id="budget-result-container" style="display: none"></div>
-
-          <!-- VERTICAL TIMELINE (render bởi ItineraryModule) -->
-          <div id="iti-timeline-container"></div>
-
-          <!-- STICKY BUDGET BAR -->
-          <div id="iti-sticky-bar">
-            <span class="iti-sticky-label">🗺️ <span id="iti-sticky-count">0 điểm</span></span>
-            <span id="iti-sticky-total">Lập kế hoạch để tính</span>
-            <div style="display:flex;gap:4px;flex-shrink:0;">
-              <button type="button" class="iti-tier-btn" data-tier="budget">Tiết kiệm</button>
-              <button type="button" class="iti-tier-btn active" data-tier="standard">Tiêu chuẩn</button>
-              <button type="button" class="iti-tier-btn" data-tier="comfort">Thoải mái</button>
             </div>
           </div>
         </div>
@@ -867,13 +922,29 @@
             <option value="peak_season">Mùa cao điểm lễ hội</option>
           </select>
 
-          <div class="file-upload-wrapper">
+          <div class="file-upload-wrapper receipt-upload-row">
             <input type="file" id="cp-receipt-file" accept="image/*" hidden />
             <label for="cp-receipt-file" class="modern-file-label">
               <i class="fa-solid fa-file-invoice"></i>
               <span id="cp-receipt-label"
                 >Đính kèm ảnh hóa đơn / bảng giá (Tùy chọn)</span
               >
+            </label>
+            <input
+              type="file"
+              id="cp-receipt-camera"
+              accept="image/*"
+              capture="environment"
+              hidden
+            />
+            <label
+              for="cp-receipt-camera"
+              id="cp-camera-btn"
+              class="modern-camera-btn mobile-only-camera"
+              title="Mở camera chụp hóa đơn"
+            >
+              <i class="fa-solid fa-camera"></i>
+              <span>Chụp ảnh</span>
             </label>
           </div>
 
@@ -1036,7 +1107,7 @@
             placeholder="Mô tả cụ thể sự việc (tối thiểu 10 ký tự): số lượng, điều kiện thỏa thuận, lý do cơ sở đưa ra... *"
           ></textarea>
 
-          <div class="file-upload-wrapper">
+          <div class="file-upload-wrapper receipt-upload-row">
             <input
               type="file"
               id="dr-evidence-files"
@@ -1045,10 +1116,26 @@
               hidden
             />
             <label for="dr-evidence-files" class="modern-file-label">
-              <i class="fa-solid fa-camera"></i>
+              <i class="fa-solid fa-file-invoice"></i>
               <span id="dr-evidence-label"
                 >Đính kèm ảnh bằng chứng / hóa đơn (Tùy chọn)</span
               >
+            </label>
+            <input
+              type="file"
+              id="dr-evidence-camera"
+              accept="image/*"
+              capture="environment"
+              hidden
+            />
+            <label
+              for="dr-evidence-camera"
+              id="dr-camera-btn"
+              class="modern-camera-btn mobile-only-camera"
+              title="Mở camera chụp bằng chứng"
+            >
+              <i class="fa-solid fa-camera"></i>
+              <span>Chụp ảnh</span>
             </label>
           </div>
 
@@ -1154,11 +1241,11 @@
     <script src="js/i18n.js?v=1"></script>
     <script src="js/offline-cache.js?v=1"></script>
     <script src="auth.js?v=5"></script>
-    <script src="phase2_verifier.js?v=12"></script>
+    <script src="phase2_verifier.js?v=13"></script>
     <script type="module" src="js/app/main.js?v=3"></script>
     <script src="chatbot/chatbot-knowledge.js?v=13" defer></script>
     <script src="chatbot/chatbot.js?v=13" defer></script>
-    <script src="js/itinerary.js?v=2" defer></script>
+    <script src="js/itinerary.js?v=3" defer></script>
     <script src="js/specialties.js?v=4" defer></script>
     <script src="motion.js?v=2" defer></script>
   </body>

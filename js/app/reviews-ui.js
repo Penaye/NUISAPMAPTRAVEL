@@ -69,15 +69,24 @@ export async function loadLocationReviews(locId) {
         if (validUrls.length > 0) {
           const grid = document.createElement("div");
           grid.className = "review-images-grid";
-          validUrls.forEach((safeUrl) => {
+          validUrls.forEach((safeUrl, idx) => {
             const img = document.createElement("img");
             img.src = safeUrl;
             img.className = "review-image-display";
             img.style.marginTop = "0";
-            img.style.cursor = "pointer";
-            img.addEventListener("click", () =>
-              window.open(safeUrl, "_blank", "noopener,noreferrer"),
-            );
+            img.style.cursor = "zoom-in";
+            img.title = "Bấm để xem ảnh lớn";
+            img.addEventListener("click", () => {
+              if (typeof window.openImageLightbox === "function") {
+                window.openImageLightbox(
+                  validUrls,
+                  idx,
+                  `Ảnh đánh giá của ${r.guest_name || "du khách"}`,
+                );
+              } else {
+                window.open(safeUrl, "_blank", "noopener,noreferrer");
+              }
+            });
             grid.appendChild(img);
           });
           itemDiv.appendChild(grid);

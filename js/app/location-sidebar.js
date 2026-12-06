@@ -14,6 +14,290 @@ import { drawRoute } from "./routing.js";
 import { loadLocationReviews, resetReviewForm } from "./reviews-ui.js";
 import { loadLocationPrices } from "./price-report-ui.js";
 
+// ── Fullscreen Image Lightbox Viewer (có Zoom & Kéo ảnh) ────
+let lightboxState = {
+  el: null,
+  images: [],
+  index: 0,
+  caption: "",
+  scale: 1,
+  tx: 0,
+  ty: 0,
+};
+
+function ensureLightboxDOM() {
+  if (lightboxState.el) return lightboxState.el;
+
+  const overlay = document.createElement("div");
+  overlay.id = "img-lightbox-overlay";
+  overlay.className = "img-lightbox-overlay";
+  overlay.setAttribute("role", "dialog");
+  overlay.setAttribute("aria-modal", "true");
+  overlay.setAttribute("aria-label", "Xem ảnh phóng to");
+  overlay.innerHTML = `
+    <div class="img-lightbox-topbar">
+      <div class="img-lightbox-meta">
+        <span id="img-lightbox-counter" class="img-lightbox-counter">1 / 1</span>
+        <span id="img-lightbox-caption" class="img-lightbox-caption"></span>
+      </div>
+      <div class="img-lightbox-controls">
+        <div class="img-lightbox-zoom-group" aria-label="Điều khiển thu phóng">
+          <button type="button" id="img-lightbox-zoom-out" class="img-lightbox-tool-btn" title="Thu nhỏ (-)" aria-label="Thu nhỏ">
+            <i class="fa-solid fa-magnifying-glass-minus"></i>
+          </button>
+          <button type="button" id="img-lightbox-zoom-reset" class="img-lightbox-tool-btn img-lightbox-zoom-label" title="Đặt lại 100%">
+            100%
+          </button>
+          <button type="button" id="img-lightbox-zoom-in" class="img-lightbox-tool-btn" title="Phóng to (+)" aria-label="Phóng to">
+            <i class="fa-solid fa-magnifying-glass-plus"></i>
+          </button>
+        </div>
+        <button type="button" id="img-lightbox-close" class="img-lightbox-close" aria-label="Đóng ảnh">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+    </div>
+    <button type="button" id="img-lightbox-prev" class="img-lightbox-nav prev" aria-label="Ảnh trước">
+      <i class="fa-solid fa-chevron-left"></i>
+    </button>
+    <div class="img-lightbox-stage">
+      <img id="img-lightbox-img" class="img-lightbox-img" alt="Ảnh địa điểm" />
+    </div>
+    <button type="button" id="img-lightbox-next" class="img-lightbox-nav next" aria-label="Ảnh tiếp theo">
+      <i class="fa-solid fa-chevron-right"></i>
+    </button>
+  `;
+  document.body.appendChild(overlay);
+
+  const imgEl = overlay.querySelector("#img-lightbox-img");
+  const zoomInBtn = overlay.querySelector("#img-lightbox-zoom-in");
+  const zoomOutBtn = overlay.querySelector("#img-lightbox-zoom-out");
+  const zoomResetBtn = overlay.querySelector("#img-lightbox-zoom-reset");
+
+  const applyTransform = () => {
+    if (!imgEl) return;
+    if (lightboxState.scale <= 1) {
+      lightboxState.scale = 1;
+      lightboxState.tx = 0;
+      lightboxState.ty = 0;
+    }
+    imgEl.style.transform = `translate3d(${lightboxState.tx}px, ${lightboxState.ty}px, 0) scale(${lightboxState.scale})`;
+    imgEl.classList.toggle("is-zoomed", lightboxState.scale > 1);
+    if (zoomResetBtn) {
+      zoomResetBtn.textContent = `${Math.round(lightboxState.scale * 100)}%`;
+    }
+    if (zoomOutBtn) zoomOutBtn.disabled = lightboxState.scale <= 1;
+    if (zoomInBtn) zoomInBtn.disabled = lightboxState.scale >= 3.5;
+  };
+
+  const resetZoom = () => {
+    lightboxState.scale = 1;
+    lightboxState.tx = 0;
+    lightboxState.ty = 0;
+    applyTransform();
+  };
+
+  const setZoom = (nextScale) => {
+    lightboxState.scale = Math.min(3.5, Math.max(1, Number(nextScale.toFixed(2))));
+    applyTransform();
+  };
+
+  const closeLightbox = () => {
+    resetZoom();
+    overlay.classList.remove("active");
+  };
+
+  const renderSlide = () => {
+    const imgs = lightboxState.images;
+    if (!imgs.length) return;
+    const total = imgs.length;
+    lightboxState.index = ((lightboxState.index % total) + total) % total;
+    resetZoom();
+
+    const counterEl = overlay.querySelector("#img-lightbox-counter");
+    const captionEl = overlay.querySelector("#img-lightbox-caption");
+    const prevBtn = overlay.querySelector("#img-lightbox-prev");
+    const nextBtn = overlay.querySelector("#img-lightbox-next");
+
+    if (imgEl) {
+      imgEl.src = imgs[lightboxState.index];
+      imgEl.alt = lightboxState.caption || "Ảnh địa điểm";
+    }
+    if (counterEl) {
+      counterEl.textContent = `${lightboxState.index + 1} / ${total}`;
+      counterEl.style.display = total > 1 ? "inline-block" : "none";
+    }
+    if (captionEl) captionEl.textContent = lightboxState.caption || "";
+    if (prevBtn) prevBtn.style.display = total > 1 ? "flex" : "none";
+    if (nextBtn) nextBtn.style.display = total > 1 ? "flex" : "none";
+  };
+
+  overlay._renderSlide = renderSlide;
+  overlay._closeLightbox = closeLightbox;
+
+  zoomInBtn?.addEventListener("click", (e) => {
+    e.stopPropagation();
+    setZoom(lightboxState.scale + 0.5);
+  });
+  zoomOutBtn?.addEventListener("click", (e) => {
+    e.stopPropagation();
+    setZoom(lightboxState.scale - 0.5);
+  });
+  zoomResetBtn?.addEventListener("click", (e) => {
+    e.stopPropagation();
+    resetZoom();
+  });
+
+  // Double-click vào ảnh để phóng to 200% / thu về 100%
+  imgEl?.addEventListener("dblclick", (e) => {
+    e.stopPropagation();
+    setZoom(lightboxState.scale > 1 ? 1 : 2);
+  });
+
+  // Cuộn chuột để thu phóng
+  overlay.addEventListener(
+    "wheel",
+    (e) => {
+      if (!overlay.classList.contains("active")) return;
+      e.preventDefault();
+      setZoom(lightboxState.scale + (e.deltaY < 0 ? 0.25 : -0.25));
+    },
+    { passive: false },
+  );
+
+  // Kéo ảnh bằng chuột khi đang zoom
+  let isDragging = false;
+  let dragStartX = 0;
+  let dragStartY = 0;
+  let origTx = 0;
+  let origTy = 0;
+
+  imgEl?.addEventListener("mousedown", (e) => {
+    if (lightboxState.scale <= 1) return;
+    e.preventDefault();
+    isDragging = true;
+    dragStartX = e.clientX;
+    dragStartY = e.clientY;
+    origTx = lightboxState.tx;
+    origTy = lightboxState.ty;
+    imgEl.classList.add("is-dragging");
+  });
+
+  window.addEventListener("mousemove", (e) => {
+    if (!isDragging) return;
+    lightboxState.tx = origTx + (e.clientX - dragStartX);
+    lightboxState.ty = origTy + (e.clientY - dragStartY);
+    applyTransform();
+  });
+
+  window.addEventListener("mouseup", () => {
+    if (!isDragging) return;
+    isDragging = false;
+    imgEl?.classList.remove("is-dragging");
+  });
+
+  overlay.querySelector("#img-lightbox-close")?.addEventListener("click", closeLightbox);
+  overlay.querySelector("#img-lightbox-prev")?.addEventListener("click", (e) => {
+    e.stopPropagation();
+    lightboxState.index -= 1;
+    renderSlide();
+  });
+  overlay.querySelector("#img-lightbox-next")?.addEventListener("click", (e) => {
+    e.stopPropagation();
+    lightboxState.index += 1;
+    renderSlide();
+  });
+
+  // Bấm vào nền tối để đóng
+  overlay.addEventListener("click", (e) => {
+    if (e.target === overlay || e.target.classList.contains("img-lightbox-stage")) {
+      closeLightbox();
+    }
+  });
+
+  // Phím mũi tên, +/- và Esc
+  document.addEventListener("keydown", (e) => {
+    if (!overlay.classList.contains("active")) return;
+    if (e.key === "Escape") closeLightbox();
+    else if (e.key === "+" || e.key === "=") setZoom(lightboxState.scale + 0.5);
+    else if (e.key === "-" || e.key === "_") setZoom(lightboxState.scale - 0.5);
+    else if (e.key === "0") resetZoom();
+    else if (e.key === "ArrowLeft" && lightboxState.images.length > 1) {
+      lightboxState.index -= 1;
+      renderSlide();
+    } else if (e.key === "ArrowRight" && lightboxState.images.length > 1) {
+      lightboxState.index += 1;
+      renderSlide();
+    }
+  });
+
+  // Vuốt trái/phải đổi ảnh khi ở 100%, kéo ảnh khi đang zoom
+  let touchStartX = 0;
+  let touchStartY = 0;
+  let touchOrigTx = 0;
+  let touchOrigTy = 0;
+
+  overlay.addEventListener(
+    "touchstart",
+    (e) => {
+      if (e.touches.length === 1) {
+        touchStartX = e.touches[0].clientX;
+        touchStartY = e.touches[0].clientY;
+        touchOrigTx = lightboxState.tx;
+        touchOrigTy = lightboxState.ty;
+        if (lightboxState.scale > 1) imgEl?.classList.add("is-dragging");
+      }
+    },
+    { passive: true },
+  );
+
+  overlay.addEventListener(
+    "touchmove",
+    (e) => {
+      if (lightboxState.scale > 1 && e.touches.length === 1) {
+        lightboxState.tx = touchOrigTx + (e.touches[0].clientX - touchStartX);
+        lightboxState.ty = touchOrigTy + (e.touches[0].clientY - touchStartY);
+        applyTransform();
+      }
+    },
+    { passive: true },
+  );
+
+  overlay.addEventListener(
+    "touchend",
+    (e) => {
+      imgEl?.classList.remove("is-dragging");
+      if (lightboxState.scale > 1) return;
+      if (lightboxState.images.length <= 1 || !e.changedTouches.length) return;
+      const dx = e.changedTouches[0].clientX - touchStartX;
+      if (Math.abs(dx) > 45) {
+        lightboxState.index += dx < 0 ? 1 : -1;
+        renderSlide();
+      }
+    },
+    { passive: true },
+  );
+
+  lightboxState.el = overlay;
+  return overlay;
+}
+
+export function openImageLightbox(images, startIndex = 0, caption = "") {
+  const valid = (Array.isArray(images) ? images : [images])
+    .map((u) => sanitizeUrl(u))
+    .filter(Boolean);
+  if (!valid.length) return;
+
+  const overlay = ensureLightboxDOM();
+  lightboxState.images = valid;
+  lightboxState.index = Math.max(0, Math.min(valid.length - 1, Number(startIndex) || 0));
+  lightboxState.caption = caption || "";
+  overlay._renderSlide();
+  overlay.classList.add("active");
+}
+
+window.openImageLightbox = openImageLightbox;
+
 export function closeSidebar() {
   const sidebar = document.getElementById("info-sidebar");
   sidebar?.classList.remove("open");
@@ -130,14 +414,23 @@ export function openLocationSidebar(feature) {
   const nextBtn = document.getElementById("sb-carousel-next");
   const indContainer = document.getElementById("sb-carousel-indicators");
   carouselContainer.innerHTML = "";
+  carouselContainer.style.transform = "translateX(0%)";
   indContainer.innerHTML = "";
 
-  images.forEach((url, index) => {
-    const safeSrc =
+  const safeImages = images.map(
+    (url) =>
       sanitizeUrl(url) ||
-      "https://placehold.co/600x400/ccc/white?text=No+Image";
+      "https://placehold.co/600x400/ccc/white?text=No+Image",
+  );
+
+  safeImages.forEach((safeSrc, index) => {
     const img = document.createElement("img");
     img.src = safeSrc;
+    img.alt = localizedName || "Ảnh địa điểm";
+    img.title = "Bấm để xem ảnh lớn";
+    img.addEventListener("click", () => {
+      openImageLightbox(safeImages, index, localizedName || "");
+    });
     carouselContainer.appendChild(img);
     const ind = document.createElement("div");
     ind.className = `indicator ${index === 0 ? "active" : ""}`;

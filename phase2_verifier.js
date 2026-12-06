@@ -396,7 +396,13 @@ window.Phase2Engine = {
     const bookmarkedIds = Array.isArray(params.bookmarkedIds)
       ? params.bookmarkedIds.map(Number)
       : [];
-    const prioritizeBookmarks = params.prioritizeBookmarks !== false;
+    const discoveryMode =
+      params.discoveryMode === "new" || params.discoveryMode === "saved"
+        ? params.discoveryMode
+        : params.prioritizeBookmarks === false
+          ? "new"
+          : "saved";
+    const prioritizeBookmarks = discoveryMode === "saved";
     const excludedIds = Array.isArray(params.excludedIds)
       ? params.excludedIds.map(Number)
       : [];
@@ -602,7 +608,12 @@ window.Phase2Engine = {
         );
         // Điểm càng thấp càng tốt (Quy đổi ưu tiên thành giảm khoảng cách ảo)
         let score = dist;
-        if (prioritizeBookmarks && cand.isBookmarked) score -= 2.5;
+        if (discoveryMode === "saved") {
+          if (cand.isBookmarked) score -= 2.5;
+        } else if (discoveryMode === "new") {
+          if (!cand.isBookmarked) score -= 2.5;
+          else score += 2.5;
+        }
         if (cand.hasPriceData) score -= 0.4;
         // Nếu đi Toàn xã Thoại Sơn >= nửa ngày, khuyến khích ghé đủ các khu vực (Hồ Ông Thoại / Trúc Lâm / Trung tâm)
         if (
