@@ -14,6 +14,7 @@ export async function loadLocationPrices(locId) {
 
   try {
     let listedItems = [];
+    let rpcStatsRows = null;
     let communityReports = [];
     let usedOfflineFallback = false;
 
@@ -24,21 +25,32 @@ export async function loadLocationPrices(locId) {
       );
     } else {
       try {
-        const [listedRes, communityRes] = await Promise.all([
+        const [listedRes, rpcRes] = await Promise.all([
           AppState.supabase
             .from("price_items")
             .select("*")
             .eq("location_id", locId)
             .order("updated_at", { ascending: false }),
-          AppState.supabase
-            .from("community_price_reports")
-            .select("*")
-            .eq("location_id", locId)
-            .eq("is_test_data", false),
+          window.Phase2Engine?.fetchLocationPriceStats
+            ? window.Phase2Engine.fetchLocationPriceStats(
+                AppState.supabase,
+                locId,
+              )
+            : Promise.resolve({ data: null, error: new Error("no_rpc_helper") }),
         ]);
         if (listedRes.error) throw listedRes.error;
         listedItems = listedRes.data || [];
-        communityReports = communityRes.data || [];
+        if (!rpcRes?.error && Array.isArray(rpcRes?.data)) {
+          rpcStatsRows = rpcRes.data;
+        } else {
+          // Tương thích ngược nếu chưa chạy migration 06 trên Supabase
+          const legacyRes = await AppState.supabase
+            .from("community_price_reports")
+            .select("*")
+            .eq("location_id", locId)
+            .eq("is_test_data", false);
+          communityReports = legacyRes.data || [];
+        }
       } catch (netErr) {
         usedOfflineFallback = true;
         listedItems = (AppState.allPriceItemsCache || []).filter(
@@ -79,14 +91,19 @@ export async function loadLocationPrices(locId) {
     const condMap = window.Phase2Engine?.CONFIG.CONDITION_LABELS || {};
 
     listedItems.forEach((item) => {
-      const evalResult = window.Phase2Engine
-        ? window.Phase2Engine.evaluatePriceItem(item, communityReports)
-        : {
-            verifiedCount: 0,
-            unverifiedCount: 0,
-            status: "no_data",
-            statusMessage: "",
-          };
+      const evalResult =
+        rpcStatsRows !== null && window.Phase2Engine?.evaluatePriceItemFromStats
+          ? window.Phase2Engine.evaluatePriceItemFromStats(item, rpcStatsRows)
+          : window.Phase2Engine
+            ? window.Phase2Engine.evaluatePriceItem(item, communityReports)
+            : {
+                verifiedCount: 0,
+                unverifiedCount: 0,
+                onSiteCount: 0,
+                onSiteRatio: 0,
+                status: "no_data",
+                statusMessage: "",
+              };
 
       const isOld =
         Math.floor((new Date() - new Date(item.updated_at)) / 86400000) > 90;
@@ -100,6 +117,10 @@ export async function loadLocationPrices(locId) {
 
       let communityHtml = "";
       if (evalResult.verifiedCount > 0) {
+        const gpsBadgeHtml =
+          evalResult.onSiteCount > 0
+            ? ` • <span style="color:#0284c7; font-weight:600;" title="Tỷ lệ báo cáo có GPS xác thực trong bán kính 300m"><i class="fa-solid fa-location-dot"></i> Tại chỗ: ${Math.round(evalResult.onSiteRatio)}%</span>`
+            : "";
         communityHtml = `
           <div class="price-stats-sub">
             <div style="display:flex; justify-content:space-between; align-items:center;">
@@ -107,7 +128,7 @@ export async function loadLocationPrices(locId) {
               <span style="color:#059669; font-weight:700;">${fmt(evalResult.medianPrice)} ${escapeHTML(item.unit)}</span>
             </div>
             <div style="font-size:11px; color:#64748b; margin-top:3px;">
-              Số mẫu hợp lệ: <strong>${evalResult.verifiedCount}</strong> (${escapeHTML(evalResult.dateRangeText)})
+              Số mẫu hợp lệ: <strong>${evalResult.verifiedCount}</strong> (${escapeHTML(evalResult.dateRangeText)})${gpsBadgeHtml}
               ${evalResult.unverifiedCount > 0 ? ` • Chờ duyệt: ${evalResult.unverifiedCount}` : ""}
             </div>
             <div class="price-badge-status ${evalResult.status}">
@@ -200,6 +221,62 @@ export function initPriceReportUI() {
     drDateEl.max = todayStr;
   }
 
+  // Trạng thái tọa độ GPS tùy chọn (Proof-of-Presence <= 300m được server tự tính)
+  let capturedUserGps = null;
+
+  function setGpsStatusUI(html, bg = "#f8fafc", border = "#e2e8f0", color = "#475569") {
+    const box = document.getElementById("cp-gps-box");
+    const statusEl = document.getElementById("cp-gps-status");
+    if (statusEl) statusEl.innerHTML = html;
+    if (box) {
+      box.style.background = bg;
+      box.style.borderColor = border;
+      box.style.color = color;
+    }
+  }
+
+  function requestOptionalGps(silent = false) {
+    if (!navigator.geolocation) {
+      if (!silent) {
+        setGpsStatusUI(
+          '<i class="fa-solid fa-location-slash"></i> Trình duyệt không hỗ trợ GPS (vẫn gửi được bình thường).',
+        );
+      }
+      return;
+    }
+
+    setGpsStatusUI(
+      '<i class="fa-solid fa-spinner fa-spin" style="color:#0284c7"></i> Đang lấy tọa độ GPS tùy chọn...',
+    );
+
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        const lat = Number(pos.coords.latitude);
+        const lng = Number(pos.coords.longitude);
+        if (Number.isFinite(lat) && Number.isFinite(lng)) {
+          capturedUserGps = { lat, lng };
+          setGpsStatusUI(
+            '<i class="fa-solid fa-circle-check" style="color:#059669"></i> Đã gắn tọa độ GPS (server sẽ tự xác thực ≤ 300m).',
+            "#ecfdf5",
+            "#a7f3d0",
+            "#065f46",
+          );
+        }
+      },
+      () => {
+        capturedUserGps = null;
+        setGpsStatusUI(
+          '<i class="fa-solid fa-location-crosshairs" style="color:#64748b"></i> Không có GPS — bạn vẫn có thể gửi báo cáo bình thường.',
+        );
+      },
+      { enableHighAccuracy: true, timeout: 6000, maximumAge: 60000 },
+    );
+  }
+
+  document
+    .getElementById("btn-cp-locate-gps")
+    ?.addEventListener("click", () => requestOptionalGps(false));
+
   document
     .getElementById("btn-open-actual-price")
     ?.addEventListener("click", () => {
@@ -209,7 +286,9 @@ export function initPriceReportUI() {
           "info",
         );
       }
+      capturedUserGps = null;
       document.getElementById("actual-price-modal")?.classList.add("active");
+      requestOptionalGps(true);
     });
 
   document
@@ -291,23 +370,57 @@ export function initPriceReportUI() {
           }
         }
 
-        const { error } = await AppState.supabase
+        const payload = {
+          location_id: AppState.activeLocationId,
+          price_item_id: priceItemId ? parseInt(priceItemId) : null,
+          service_name: serviceName,
+          unit: unit,
+          actual_price: actualPrice,
+          transaction_date: txDate,
+          condition_type: condType,
+          user_id: AppState.currentAuthUser.id,
+          receipt_url: receiptUrl,
+        };
+        if (capturedUserGps) {
+          payload.user_lat = capturedUserGps.lat;
+          payload.user_lng = capturedUserGps.lng;
+        }
+
+        let { error } = await AppState.supabase
           .from("community_price_reports")
-          .insert([
-            {
-              location_id: AppState.activeLocationId,
-              price_item_id: priceItemId ? parseInt(priceItemId) : null,
-              service_name: serviceName,
-              unit: unit,
-              actual_price: actualPrice,
-              transaction_date: txDate,
-              condition_type: condType,
-              user_id: AppState.currentAuthUser.id,
-              receipt_url: receiptUrl,
-            },
-          ]);
+          .insert([payload]);
+
+        // Tương thích ngược nếu cột user_lat/user_lng chưa được migrate trên DB
+        if (
+          error &&
+          capturedUserGps &&
+          /user_lat|user_lng|column/i.test(error.message || "")
+        ) {
+          delete payload.user_lat;
+          delete payload.user_lng;
+          const retry = await AppState.supabase
+            .from("community_price_reports")
+            .insert([payload]);
+          error = retry.error;
+        }
 
         if (error) {
+          const msg = String(error.message || "");
+          if (msg.includes("RATE_LIMIT_DAILY")) {
+            throw new Error(
+              "Bạn đã đạt giới hạn tối đa 3 báo cáo giá mỗi ngày. Vui lòng thử lại sau 24 giờ.",
+            );
+          }
+          if (msg.includes("RATE_LIMIT_SERVICE_DAILY")) {
+            throw new Error(
+              "Bạn đã gửi báo cáo giá cho dịch vụ này trong 24 giờ qua. Vui lòng thử lại vào ngày mai.",
+            );
+          }
+          if (msg.includes("RATE_LIMIT_LOCATION_7D")) {
+            throw new Error(
+              "Bạn đã gửi báo cáo giá cho dịch vụ này gần đây. Vui lòng thử lại sau.",
+            );
+          }
           if (error.code === "23505") {
             throw new Error(
               "Bạn đã gửi giá cho dịch vụ này trong ngày hôm nay rồi.",
@@ -317,7 +430,9 @@ export function initPriceReportUI() {
         }
 
         window.Toast?.show(
-          "Đã ghi nhận giá thực trả! Dữ liệu đang chờ kiểm duyệt.",
+          capturedUserGps
+            ? "Đã ghi nhận giá thực trả kèm tọa độ GPS xác thực! Dữ liệu đang chờ kiểm duyệt."
+            : "Đã ghi nhận giá thực trả! Dữ liệu đang chờ kiểm duyệt.",
           "success",
         );
         document

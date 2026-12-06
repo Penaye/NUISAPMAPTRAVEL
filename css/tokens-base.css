@@ -279,3 +279,25 @@ body.is-viewing-offline.spec-page-body .spec-page-main {
     top: 98px !important;
   }
 }
+
+/* ========================================= */
+/* PHASE 3: LANGUAGE PILL & INTER-ZONE BAR   */
+/* ========================================= */
+.lang-toggle-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1px solid #cbd5e1;
+  background: #f8fafc;
+  color: #334155;
+  font-size: 12px;
+  cursor: pointer;
+  transition: background 0.18s ease, border-color 0.18s ease;
+  white-space: nowrap;
+}
+.lang-toggle-pill:hover {
+  background: #eff6ff;
+  border-color: #93c5fd;
+}

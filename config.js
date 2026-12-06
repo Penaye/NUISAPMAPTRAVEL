@@ -23,3 +23,37 @@ if (!window.supabaseClient && window.supabase) {
 // 2. Cấu hình gọi AI qua máy chủ (Supabase Edge Function "gemini-chat")
 // Khóa API Gemini được bảo mật trên Supabase Secrets, không lưu ở trình duyệt
 window.USE_SUPABASE_EDGE_GEMINI = true;
+
+// 3. Cấu hình thanh toán VietQR cho Cổng Tiểu thương (Giai đoạn 3)
+// Admin có thể đổi sang tài khoản ngân hàng thực tế tại đây (mã ngân hàng theo chuẩn Napas/VietQR: MB, VCB, ICB, BIDV, ACB...)
+window.VIETQR_CONFIG = window.VIETQR_CONFIG || {
+  bankId: "MB",
+  bankName: "MB Bank (Ngân hàng Quân Đội)",
+  accountNo: "090123456789",
+  accountName: "BAN QUAN LY DU LICH SO THOAI SON",
+  template: "compact2",
+  packages: [
+    {
+      days: 7,
+      amount: 50000,
+      label_vi: "Gói Trải nghiệm 7 ngày",
+      label_en: "7-Day Starter Boost",
+      badge: "Dùng thử",
+    },
+    {
+      days: 30,
+      amount: 150000,
+      label_vi: "Gói Tiêu chuẩn 30 ngày",
+      label_en: "30-Day Standard Featured",
+      badge: "Phổ biến nhất",
+      popular: true,
+    },
+    {
+      days: 90,
+      amount: 390000,
+      label_vi: "Gói Quý 90 ngày (Tiết kiệm 13%)",
+      label_en: "90-Day Seasonal Featured (-13%)",
+      badge: "Tiết kiệm",
+    },
+  ],
+};

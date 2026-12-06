@@ -107,6 +107,7 @@
     loadError: null,
     deepLinkHandled: false,
     selectedCategory: "all",
+    selectedZone: "all",
     searchQuery: "",
     activeItem: null,
     mapMarker: null,
@@ -133,6 +134,7 @@
         searchInput: document.getElementById("spec-search-input"),
         clearSearch: document.getElementById("spec-clear-search"),
         cats: document.getElementById("spec-cats"),
+        zoneSelect: document.getElementById("spec-zone-select"),
         meta: document.getElementById("spec-result-meta"),
         list: document.getElementById("spec-list"),
         modal: document.getElementById("spec-detail-modal"),
@@ -143,6 +145,14 @@
 
       this._bindPageEvents();
       this.fetchSpecialties();
+
+      // Tự động render lại theo ngôn ngữ mới (VI / EN)
+      window.I18n?.onChange?.(() => {
+        this._renderList();
+        if (this.activeItem && this.el.modal?.classList.contains("open")) {
+          this.openDetail(this.activeItem);
+        }
+      });
 
       // Tự động đồng bộ lại danh sách đặc sản khi thiết bị có mạng trở lại
       window.OfflineCache?.onReconnect?.(() => {
@@ -172,6 +182,11 @@
         this.el.cats
           .querySelectorAll(".spec-cat-chip")
           .forEach((b) => b.classList.toggle("active", b === chip));
+        this._renderList();
+      });
+
+      this.el.zoneSelect?.addEventListener("change", (e) => {
+        this.selectedZone = e.target.value || "all";
         this._renderList();
       });
 
@@ -272,6 +287,22 @@
         .join("");
     },
 
+    _inferZone(item) {
+      if (item.zone && ["ho_ong_thoai", "truc_lam", "trung_tam"].includes(item.zone)) {
+        return item.zone;
+      }
+      const txt = `${item.name || ""} ${item.address || ""}`.toLowerCase();
+      if (txt.includes("trúc lâm") || txt.includes("truc lam")) return "truc_lam";
+      if (
+        txt.includes("mộng mơ") ||
+        txt.includes("nguyễn huệ") ||
+        txt.includes("chợ núi sập")
+      ) {
+        return "trung_tam";
+      }
+      return "ho_ong_thoai";
+    },
+
     _getFilteredSortedItems() {
       const q = removeTones(this.searchQuery);
       const filtered = this.items.filter((item) => {
@@ -279,8 +310,13 @@
         if (this.selectedCategory !== "all" && item.category !== this.selectedCategory) {
           return false;
         }
+        if (this.selectedZone !== "all" && this._inferZone(item) !== this.selectedZone) {
+          return false;
+        }
         if (!q) return true;
-        const hay = removeTones(`${item.name || ""} ${item.seller_name || ""}`);
+        const hay = removeTones(
+          `${item.name || ""} ${item.name_en || ""} ${item.seller_name || ""} ${item.address || ""}`,
+        );
         return hay.includes(q);
       });
       return sortSpecialties(filtered);
@@ -347,21 +383,31 @@
         };
         media.appendChild(img);
 
+        const displayName = window.I18n ? window.I18n.pick(item, "name") : item.name;
+        const displayPrice = window.I18n
+          ? window.I18n.pick(item, "price_range")
+          : item.price_range;
+        const zoneName = window.I18n
+          ? window.I18n.zoneLabel(this._inferZone(item))
+          : "";
+
         if (featured) {
           const badge = document.createElement("span");
           badge.className = "spec-featured-badge";
-          badge.innerHTML = '<i class="fa-solid fa-star" aria-hidden="true"></i> Nổi bật';
+          badge.innerHTML = `<i class="fa-solid fa-star" aria-hidden="true"></i> ${
+            window.I18n && window.I18n.getLang() === "en" ? "Featured" : "Nổi bật"
+          }`;
           media.appendChild(badge);
         }
 
         const info = document.createElement("div");
         info.className = "spec-card-info";
         info.innerHTML = `
-          <h3 class="spec-card-title">${escapeHTML(item.name)}</h3>
-          <div class="spec-card-price">${escapeHTML(item.price_range)}</div>
+          <h3 class="spec-card-title">${escapeHTML(displayName)}</h3>
+          <div class="spec-card-price">${escapeHTML(displayPrice)}</div>
           <div class="spec-card-seller">
             <i class="fa-solid fa-store" aria-hidden="true"></i>
-            <span>${escapeHTML(item.seller_name)}</span>
+            <span>${escapeHTML(item.seller_name)}${zoneName ? ` • ${escapeHTML(zoneName)}` : ""}</span>
           </div>
         `;
 
@@ -398,12 +444,25 @@
       } catch (_) {}
 
       const featured = isValidFeatured(item);
-      const catLabel = CATEGORY_LABELS[item.category] || "Đặc sản";
+      const isEn = window.I18n && window.I18n.getLang() === "en";
+      const catLabel = window.I18n
+        ? window.I18n.categoryLabel(item.category)
+        : CATEGORY_LABELS[item.category] || "Đặc sản";
+      const zoneLabel = window.I18n
+        ? window.I18n.zoneLabel(this._inferZone(item))
+        : "";
+      const displayName = window.I18n ? window.I18n.pick(item, "name") : item.name;
+      const displayPrice = window.I18n
+        ? window.I18n.pick(item, "price_range")
+        : item.price_range;
+      const displayDesc = window.I18n
+        ? window.I18n.pick(item, "description")
+        : item.description;
       const safeContact = sanitizeContactUrl(item.contact_link);
 
       this.el.detailContent.innerHTML = `
         <div class="spec-detail-hero">
-          <img id="spec-detail-img" alt="${escapeHTML(item.name)}" />
+          <img id="spec-detail-img" alt="${escapeHTML(displayName)}" />
         </div>
 
         <div class="spec-detail-badges">
@@ -412,23 +471,28 @@
             ${escapeHTML(catLabel)}
           </span>
           ${
+            zoneLabel
+              ? `<span class="spec-cat-tag" style="background:#eff6ff;color:#1d4ed8;"><i class="fa-solid fa-location-dot" aria-hidden="true"></i> ${escapeHTML(zoneLabel)}</span>`
+              : ""
+          }
+          ${
             featured
-              ? `<span class="spec-featured-badge"><i class="fa-solid fa-star" aria-hidden="true"></i> Nổi bật</span>`
+              ? `<span class="spec-featured-badge"><i class="fa-solid fa-star" aria-hidden="true"></i> ${isEn ? "Featured" : "Nổi bật"}</span>`
               : ""
           }
         </div>
 
-        <h2 class="spec-detail-name">${escapeHTML(item.name)}</h2>
+        <h2 class="spec-detail-name">${escapeHTML(displayName)}</h2>
 
         <div class="spec-detail-price-box">
-          <span class="spec-detail-price-label">Giá tham khảo</span>
-          <span class="spec-detail-price-val">${escapeHTML(item.price_range)}</span>
+          <span class="spec-detail-price-label">${isEn ? "Reference Price" : "Giá tham khảo"}</span>
+          <span class="spec-detail-price-val">${escapeHTML(displayPrice)}</span>
         </div>
 
         ${
-          item.description
+          displayDesc
             ? `<div class="spec-detail-card">
-                <p class="spec-detail-desc">${escapeHTML(item.description)}</p>
+                <p class="spec-detail-desc">${escapeHTML(displayDesc)}</p>
               </div>`
             : ""
         }
@@ -436,18 +500,18 @@
         <div class="spec-detail-card">
           <div class="spec-meta-row">
             <i class="fa-solid fa-store" aria-hidden="true"></i>
-            <div><strong>Cơ sở bán:</strong> ${escapeHTML(item.seller_name)}</div>
+            <div><strong>${isEn ? "Seller:" : "Cơ sở bán:"}</strong> ${escapeHTML(item.seller_name)}</div>
           </div>
           <div class="spec-meta-row">
             <i class="fa-solid fa-location-dot" aria-hidden="true"></i>
-            <div><strong>Địa chỉ:</strong> ${escapeHTML(item.address)}</div>
+            <div><strong>${isEn ? "Address:" : "Địa chỉ:"}</strong> ${escapeHTML(item.address)}</div>
           </div>
         </div>
 
         <div class="spec-detail-actions">
           <button type="button" class="spec-action-btn spec-btn-route" id="spec-btn-directions">
             <i class="fa-solid fa-diamond-turn-right" aria-hidden="true"></i>
-            Chỉ đường
+            ${isEn ? "Directions" : "Chỉ đường"}
           </button>
           ${
             safeContact
@@ -455,13 +519,13 @@
                   safeContact,
                 )}" target="_blank" rel="noopener noreferrer">
                   <i class="fa-solid fa-bag-shopping" aria-hidden="true"></i>
-                  Liên hệ / Mua ngay
+                  ${isEn ? "Contact / Buy" : "Liên hệ / Mua ngay"}
                 </a>`
               : ""
           }
           <button type="button" class="spec-action-btn spec-btn-copy" id="spec-btn-copy-link">
             <i class="fa-solid fa-link" aria-hidden="true"></i>
-            Sao chép liên kết
+            ${isEn ? "Copy Link" : "Sao chép liên kết"}
           </button>
         </div>
       `;
@@ -587,17 +651,57 @@
       }
     },
 
+    _getOrCreateViewerKey() {
+      const KEY = "nuisap_viewer_id";
+      try {
+        let vid = localStorage.getItem(KEY);
+        if (!vid || vid.length < 8) {
+          vid =
+            typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+              ? `v:${crypto.randomUUID()}`
+              : `v:${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 12)}`;
+          localStorage.setItem(KEY, vid);
+        }
+        return vid;
+      } catch (_) {
+        return null;
+      }
+    },
+
     _trackViewOnce(specialtyId) {
       if (!specialtyId || !window.supabaseClient || navigator.onLine === false) return;
-      const key = `nuisap_spec_viewed_${specialtyId}`;
+      const COOLDOWN_MS = 30 * 60 * 1000; // 30 phút (đồng bộ với RPC DB)
+      const MAP_KEY = "nuisap_spec_view_ts";
+      const now = Date.now();
+
       try {
-        if (sessionStorage.getItem(key)) return;
-        sessionStorage.setItem(key, "1");
+        const raw = localStorage.getItem(MAP_KEY);
+        const map = raw ? JSON.parse(raw) : {};
+        const lastTs = Number(map[specialtyId]) || 0;
+        if (lastTs && now - lastTs < COOLDOWN_MS) return;
+
+        // Dọn các key cũ hơn 24h để giữ localStorage gọn
+        Object.keys(map).forEach((k) => {
+          if (now - Number(map[k] || 0) > 24 * 60 * 60 * 1000) delete map[k];
+        });
+        map[specialtyId] = now;
+        localStorage.setItem(MAP_KEY, JSON.stringify(map));
       } catch (_) {}
 
+      const viewerKey = this._getOrCreateViewerKey();
+      const params = viewerKey
+        ? { specialty_id: specialtyId, p_viewer_key: viewerKey }
+        : { specialty_id: specialtyId };
+
       window.supabaseClient
-        .rpc("increment_specialty_view", { specialty_id: specialtyId })
+        .rpc("increment_specialty_view", params)
         .then(({ error }) => {
+          if (error && viewerKey && /p_viewer_key|function/i.test(error.message || "")) {
+            // Tương thích ngược nếu chưa chạy migration 06
+            return window.supabaseClient.rpc("increment_specialty_view", {
+              specialty_id: specialtyId,
+            });
+          }
           if (error) console.warn("[Specialties] increment_specialty_view:", error.message);
         })
         .catch(() => {});

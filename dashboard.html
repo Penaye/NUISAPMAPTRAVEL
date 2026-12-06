@@ -36,8 +36,9 @@
     <script src="dashboardLocations.js?v=3" defer></script>
     <script src="dashboardReviews.js" defer></script>
     <script src="dashboardUsers.js" defer></script>
-    <script src="js/admin-specialties.js?v=4" defer></script>
-    <script src="dashboard.js?v=3" defer></script>
+    <script src="js/admin-specialties.js?v=5" defer></script>
+    <script src="js/admin-b2b.js?v=1" defer></script>
+    <script src="dashboard.js?v=4" defer></script>
 
     <!-- Toast & CSS Inline nhỏ gọn -->
     <link rel="stylesheet" href="toast.css" />
@@ -130,6 +131,12 @@
           </li>
           <li class="nav-item role-admin-only" data-target="manage-specialties">
             <i class="fa-solid fa-basket-shopping"></i> Quản lý Đặc sản
+          </li>
+          <li class="nav-item role-admin-only" data-target="b2b-orders" style="justify-content:space-between;">
+            <span style="display:inline-flex;align-items:center;gap:10px;">
+              <i class="fa-solid fa-money-check-dollar"></i> Tiểu thương & VietQR
+            </span>
+            <span id="b2b-pending-badge" style="display:none;background:#ef4444;color:#fff;font-size:11px;font-weight:700;padding:1px 7px;border-radius:999px;">0</span>
           </li>
         </ul>
       </aside>
@@ -545,6 +552,64 @@
               </table>
             </div>
           </section>
+
+          <!-- 8. TIỂU THƯƠNG & DUYỆT ĐƠN VIETQR 1 CHẠM (GIAI ĐOẠN 3) -->
+          <section id="view-b2b-orders" class="view-section">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:16px;">
+              <div>
+                <h3 style="margin:0;color:#0f172a;">Duyệt thanh toán VietQR & Hồ sơ Tiểu thương (1 Chạm)</h3>
+                <p style="margin:4px 0 0;font-size:13px;color:#64748b;">
+                  Đối chiếu mã nội dung CK <code>NSTV-...</code> trên sao kê ngân hàng rồi bấm <strong>Xác nhận đã nhận tiền</strong> để hệ thống tự động cộng dồn ngày Ghim nổi bật.
+                </p>
+              </div>
+              <div style="display:flex;gap:8px;">
+                <a href="merchant.html" target="_blank" class="btn btn-outline">
+                  <i class="fa-solid fa-up-right-from-square"></i> Xem Cổng Tiểu thương
+                </a>
+                <button type="button" id="btn-refresh-b2b" class="btn btn-primary">
+                  <i class="fa-solid fa-rotate"></i> Làm mới
+                </button>
+              </div>
+            </div>
+
+            <div class="table-container" style="margin-bottom:24px;">
+              <div style="padding:14px 16px;border-bottom:1px solid #e2e8f0;font-weight:700;color:#92400e;background:#fffbeb;">
+                <i class="fa-solid fa-qrcode"></i> Đơn mua / gia hạn gói Ghim nổi bật (VietQR)
+              </div>
+              <table>
+                <thead>
+                  <tr>
+                    <th>Mã đơn</th>
+                    <th>Nội dung CK</th>
+                    <th>Mục áp dụng</th>
+                    <th>Gói & Số tiền</th>
+                    <th>Trạng thái</th>
+                    <th style="text-align:center;">Duyệt 1 chạm</th>
+                  </tr>
+                </thead>
+                <tbody id="b2b-orders-tbody"></tbody>
+              </table>
+            </div>
+
+            <div class="table-container">
+              <div style="padding:14px 16px;border-bottom:1px solid #e2e8f0;font-weight:700;color:#1e293b;background:#f8fafc;">
+                <i class="fa-solid fa-store"></i> Hồ sơ đăng ký Quán ăn / Gian hàng mới từ Tiểu thương
+              </div>
+              <table>
+                <thead>
+                  <tr>
+                    <th>Mã HS</th>
+                    <th>Tên cơ sở / Đặc sản</th>
+                    <th>Phân loại</th>
+                    <th>Cụm khu vực & Địa chỉ</th>
+                    <th>Liên hệ & Giá</th>
+                    <th style="text-align:center;">Xét duyệt</th>
+                  </tr>
+                </thead>
+                <tbody id="b2b-apps-tbody"></tbody>
+              </table>
+            </div>
+          </section>
         </div>
       </main>
     </div>
@@ -568,14 +633,27 @@
             type="text"
             id="loc-name"
             class="form-input"
-            placeholder="Tên địa điểm (*)"
+            placeholder="Tên địa điểm Tiếng Việt (*)"
             required
           />
-          <select id="loc-category" class="form-input" required>
-            <option value="1">Du lịch</option>
-            <option value="2">Quán ăn</option>
-            <option value="3">Khách sạn</option>
-          </select>
+          <input
+            type="text"
+            id="loc-name-en"
+            class="form-input"
+            placeholder="Tên Tiếng Anh (Tùy chọn - VD: Ong Thoai Lake)"
+          />
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px">
+            <select id="loc-category" class="form-input" required>
+              <option value="1">Du lịch</option>
+              <option value="2">Quán ăn</option>
+              <option value="3">Khách sạn</option>
+            </select>
+            <select id="loc-zone" class="form-input" title="Khu vực trong xã Thoại Sơn">
+              <option value="ho_ong_thoai">Khu Hồ Ông Thoại – Đền thờ</option>
+              <option value="truc_lam">Khu Thiền viện Trúc Lâm</option>
+              <option value="trung_tam">Trung tâm Núi Sập – Đồi Mộng Mơ</option>
+            </select>
+          </div>
           <!-- BỘ CHỌN TỌA ĐỘ 2 CHẾ ĐỘ CHO ĐỊA ĐIỂM -->
           <div id="loc-coord-picker" class="coord-picker-card">
             <div class="coord-picker-header">
@@ -700,8 +778,15 @@
           <textarea
             id="loc-desc"
             class="form-input"
-            placeholder="Mô tả chi tiết..."
+            placeholder="Mô tả chi tiết (Tiếng Việt)..."
             rows="3"
+          ></textarea>
+          <textarea
+            id="loc-desc-en"
+            class="form-input"
+            placeholder="Mô tả Tiếng Anh (Tùy chọn cho du khách quốc tế)..."
+            rows="2"
+            style="margin-top: 8px"
           ></textarea>
 
           <!-- THÔNG TIN LIÊN HỆ (manager + admin có thể điền) -->
@@ -1116,6 +1201,30 @@
             <div class="spec-form-grid-2">
               <div>
                 <label style="font-size: 12.5px; font-weight: 700; color: #334155; display: block; margin-bottom: 5px;">
+                  Tên Tiếng Anh (Tùy chọn)
+                </label>
+                <input
+                  type="text"
+                  id="spec-name-en"
+                  class="form-input"
+                  placeholder="VD: Thoai Son Shrimp Crackers"
+                />
+              </div>
+              <div>
+                <label style="font-size: 12.5px; font-weight: 700; color: #334155; display: block; margin-bottom: 5px;">
+                  Khu vực trong xã Thoại Sơn
+                </label>
+                <select id="spec-zone" class="form-input">
+                  <option value="ho_ong_thoai">Khu Hồ Ông Thoại – Đền thờ</option>
+                  <option value="truc_lam">Khu Thiền viện Trúc Lâm</option>
+                  <option value="trung_tam">Trung tâm Núi Sập – Đồi Mộng Mơ</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="spec-form-grid-2">
+              <div>
+                <label style="font-size: 12.5px; font-weight: 700; color: #334155; display: block; margin-bottom: 5px;">
                   Khoảng giá tham khảo <span style="color: #ef4444;">*</span>
                 </label>
                 <input
@@ -1128,16 +1237,28 @@
               </div>
               <div>
                 <label style="font-size: 12.5px; font-weight: 700; color: #334155; display: block; margin-bottom: 5px;">
-                  Tên cơ sở bán <span style="color: #ef4444;">*</span>
+                  Khoảng giá Tiếng Anh (Tùy chọn)
                 </label>
                 <input
                   type="text"
-                  id="spec-seller-name"
+                  id="spec-price-range-en"
                   class="form-input"
-                  placeholder="VD: Cơ sở Đặc sản Cô Ba Núi Sập"
-                  required
+                  placeholder="VD: 85,000 - 110,000 VND / 500g box"
                 />
               </div>
+            </div>
+
+            <div>
+              <label style="font-size: 12.5px; font-weight: 700; color: #334155; display: block; margin-bottom: 5px;">
+                Tên cơ sở bán <span style="color: #ef4444;">*</span>
+              </label>
+              <input
+                type="text"
+                id="spec-seller-name"
+                class="form-input"
+                placeholder="VD: Cơ sở Đặc sản Cô Ba Núi Sập"
+                required
+              />
             </div>
 
             <div>
@@ -1332,6 +1453,18 @@
                 class="form-input"
                 rows="3"
                 placeholder="Giới thiệu hương vị, quy cách đóng gói, bảo quản..."
+              ></textarea>
+            </div>
+
+            <div>
+              <label style="font-size: 12.5px; font-weight: 700; color: #334155; display: block; margin-bottom: 5px;">
+                Mô tả Tiếng Anh (Tùy chọn)
+              </label>
+              <textarea
+                id="spec-description-en"
+                class="form-input"
+                rows="2"
+                placeholder="Short English description for tourists..."
               ></textarea>
             </div>
 

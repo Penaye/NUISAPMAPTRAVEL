@@ -36,7 +36,6 @@
   }
   .drag-handle {
     display: block;
-    order: -1;
     margin: 10px auto 6px;
     flex-shrink: 0;
   }
@@ -44,11 +43,11 @@
     margin-top: 0;
     height: auto;
     aspect-ratio: 16 / 9;
-    min-height: 175px;
-    max-height: 210px;
+    min-height: 150px;
+    max-height: 190px;
   }
   .sb-content {
-    padding: 18px 18px calc(32px + env(safe-area-inset-bottom, 16px));
+    padding: 18px 18px calc(88px + env(safe-area-inset-bottom, 16px));
   }
 
   .maplibregl-ctrl-bottom-left,

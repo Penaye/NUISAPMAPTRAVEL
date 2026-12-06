@@ -217,10 +217,168 @@ window.Phase2Engine = {
       q1Price: stats.q1,
       q3Price: stats.q3,
       outlierCount: outliers.length,
+      onSiteCount: 0,
+      onSiteRatio: 0,
+      isVerified: stats.count >= cfg.MIN_SAMPLE_FOR_ALERT,
       dateRangeText,
       deviationPercent,
       status,
       statusMessage,
+      source: "client_fallback",
+    };
+  },
+
+  // 3B. GỌI RPC POSTGRESQL TÍNH IQR + WEIGHTED MEDIAN (CHỊU TẢI 100.000+ BẢN GHI)
+  fetchLocationPriceStats: async function (
+    supabaseClient,
+    locationId,
+    lookbackDays,
+  ) {
+    if (!supabaseClient || !locationId) return { data: null, error: null };
+    const days = lookbackDays || this.CONFIG.LOOKBACK_DAYS || 90;
+    try {
+      const { data, error } = await supabaseClient.rpc(
+        "get_location_price_stats",
+        {
+          p_location_id: Number(locationId),
+          p_lookback_days: Number(days),
+        },
+      );
+      if (error) return { data: null, error };
+      return { data: Array.isArray(data) ? data : [], error: null };
+    } catch (err) {
+      return { data: null, error: err };
+    }
+  },
+
+  // Chuyển đổi kết quả tổng hợp từ PostgreSQL RPC thành định dạng hiển thị UI
+  evaluatePriceItemFromStats: function (
+    listedItem,
+    rpcStatsRows,
+    configOverrides = {},
+  ) {
+    const cfg = { ...this.CONFIG, ...configOverrides };
+    const listedMin = Number(listedItem.price_min) || 0;
+    const listedMax = Number(listedItem.price_max) || listedMin;
+    const rawCond = (listedItem.condition_type || "normal").trim().toLowerCase();
+    const listedCondition = rawCond === "weekday" ? "normal" : rawCond;
+    const itemNameKey = (listedItem.item_name || "").trim().toLowerCase();
+    const itemUnitKey = (listedItem.unit || "").trim().toLowerCase();
+
+    const matchingRows = (rpcStatsRows || []).filter((row) => {
+      if (
+        row.price_item_id !== null &&
+        row.price_item_id !== undefined &&
+        Number(row.price_item_id) === Number(listedItem.id)
+      ) {
+        return true;
+      }
+      return (
+        (row.service_key || "") === itemNameKey &&
+        (row.unit_key || "") === itemUnitKey
+      );
+    });
+
+    const totalPending = matchingRows.reduce(
+      (sum, r) => sum + (Number(r.pending_count) || 0),
+      0,
+    );
+
+    const approvedRows = matchingRows.filter((r) => (Number(r.sample_count) || 0) > 0);
+    const sameCondRow = approvedRows.find(
+      (r) => (r.condition_group || "normal") === listedCondition,
+    );
+    const seasonalRow = approvedRows.find(
+      (r) => (r.condition_group || "normal") !== listedCondition,
+    );
+    const primary = sameCondRow || seasonalRow || null;
+
+    if (!primary) {
+      return {
+        listedMin,
+        listedMax,
+        listedCondition,
+        verifiedCount: 0,
+        unverifiedCount: totalPending,
+        medianPrice: null,
+        q1Price: null,
+        q3Price: null,
+        outlierCount: 0,
+        onSiteCount: 0,
+        onSiteRatio: 0,
+        isVerified: false,
+        dateRangeText: "Chưa có mẫu",
+        deviationPercent: 0,
+        status: "no_data",
+        statusMessage: "Chưa có dữ liệu thực trả đã xác minh.",
+        source: "postgres_rpc",
+      };
+    }
+
+    const sampleCount = Number(primary.sample_count) || 0;
+    const medianPrice =
+      primary.median_price !== null && primary.median_price !== undefined
+        ? Math.round(Number(primary.median_price))
+        : null;
+    const onSiteCount = Number(primary.on_site_count) || 0;
+    const onSiteRatio = Number(primary.on_site_ratio) || 0;
+    const isVerified = primary.is_verified === true || sampleCount >= cfg.MIN_SAMPLE_FOR_ALERT;
+
+    let dateRangeText = "Chưa có mẫu";
+    if (primary.oldest_date) {
+      const fmtDate = (d) => new Date(d).toLocaleDateString("vi-VN");
+      dateRangeText =
+        !primary.newest_date || primary.oldest_date === primary.newest_date
+          ? fmtDate(primary.oldest_date)
+          : `${fmtDate(primary.oldest_date)} - ${fmtDate(primary.newest_date)}`;
+    }
+
+    let deviationPercent = 0;
+    if (medianPrice !== null && listedMax > 0) {
+      deviationPercent = Number(
+        (((medianPrice - listedMax) / listedMax) * 100).toFixed(1),
+      );
+    }
+
+    let status = "no_data";
+    let statusMessage = "Chưa có dữ liệu thực trả đã xác minh.";
+
+    if (sampleCount > 0 && !isVerified) {
+      status = "insufficient_sample";
+      statusMessage = `Đang thu thập mẫu (${sampleCount}/${cfg.MIN_SAMPLE_FOR_ALERT} mẫu xác minh). Chưa đủ ngưỡng kết luận.`;
+    } else if (isVerified) {
+      if (deviationPercent > cfg.ALERT_DEVIATION_PERCENT) {
+        if (!sameCondRow && seasonalRow) {
+          status = "seasonal_diff";
+          statusMessage = `Trung vị thực trả cao hơn ${deviationPercent}% nhưng ghi nhận vào dịp Lễ/Tết/Cuối tuần.`;
+        } else {
+          status = "warning_high";
+          statusMessage = `Cảnh báo thống kê: Trung vị thực trả vượt +${deviationPercent}% so với trần niêm yết (trên ${sampleCount} mẫu xác minh).`;
+        }
+      } else {
+        status = "normal";
+        statusMessage = `Phù hợp với giá niêm yết (${sampleCount} mẫu xác minh).`;
+      }
+    }
+
+    return {
+      listedMin,
+      listedMax,
+      listedCondition,
+      verifiedCount: sampleCount,
+      unverifiedCount: totalPending,
+      medianPrice,
+      q1Price: primary.q1 !== null ? Math.round(Number(primary.q1)) : null,
+      q3Price: primary.q3 !== null ? Math.round(Number(primary.q3)) : null,
+      outlierCount: Number(primary.outliers_removed) || 0,
+      onSiteCount,
+      onSiteRatio,
+      isVerified,
+      dateRangeText,
+      deviationPercent,
+      status,
+      statusMessage,
+      source: "postgres_rpc",
     };
   },
 
@@ -234,6 +392,7 @@ window.Phase2Engine = {
     const userCoords = params.userLocation || [105.267768, 10.262644];
     const vehicle = params.vehicle || "driving";
     const conditionType = params.conditionType || "normal";
+    const zoneScope = params.zoneScope || "all";
     const bookmarkedIds = Array.isArray(params.bookmarkedIds)
       ? params.bookmarkedIds.map(Number)
       : [];
@@ -315,11 +474,17 @@ window.Phase2Engine = {
         }
 
         const isBookmarked = bookmarkedIds.includes(locId);
+        const locZone = loc.properties?.zone || loc.zone || "ho_ong_thoai";
+        const displayName =
+          window.I18n && loc.properties
+            ? window.I18n.pick(loc.properties, "name")
+            : loc.properties?.name || loc.name;
 
         return {
           rawFeature: loc,
           id: locId,
-          name: loc.properties?.name || loc.name,
+          name: displayName,
+          zone: locZone,
           category: cat,
           hasPriceData: locPrices.length > 0,
           minCostPerUnit,
@@ -332,6 +497,7 @@ window.Phase2Engine = {
         (item) =>
           preferences.includes(item.category) &&
           !excludedIds.includes(item.id) &&
+          (zoneScope === "all" || item.zone === zoneScope) &&
           item.minCostPerUnit <= perPersonBudgetLimit,
       );
 
@@ -411,6 +577,7 @@ window.Phase2Engine = {
     }
 
     const plannedRoute = [];
+    const visitedZones = new Set();
     let currentCoords = [...userCoords];
     const unvisited = [...enrichedCandidates];
     const speedKmh = vehicle === "walking" ? 4.5 : 28; // Tốc độ trung bình nội thị
@@ -422,7 +589,7 @@ window.Phase2Engine = {
       let pool = unvisited.filter((u) => u.category === slot.cat);
       if (pool.length === 0) pool = unvisited;
 
-      // Chấm điểm thông minh: Khoảng cách gần + Ưu tiên điểm Đã lưu + Có bảng giá minh bạch
+      // Chấm điểm thông minh: Khoảng cách gần + Ưu tiên điểm Đã lưu + Đa dạng cụm liên tuyến
       let bestCandidate = null;
       let bestScore = Infinity;
 
@@ -437,6 +604,16 @@ window.Phase2Engine = {
         let score = dist;
         if (prioritizeBookmarks && cand.isBookmarked) score -= 2.5;
         if (cand.hasPriceData) score -= 0.4;
+        // Nếu đi Toàn xã Thoại Sơn >= nửa ngày, khuyến khích ghé đủ các khu vực (Hồ Ông Thoại / Trúc Lâm / Trung tâm)
+        if (
+          zoneScope === "all" &&
+          days >= 0.5 &&
+          slot.cat === "Du lịch" &&
+          visitedZones.size > 0 &&
+          !visitedZones.has(cand.zone)
+        ) {
+          score -= 1.5;
+        }
 
         if (score < bestScore) {
           bestScore = score;
@@ -446,6 +623,7 @@ window.Phase2Engine = {
 
       if (bestCandidate) {
         const chosen = bestCandidate.cand;
+        visitedZones.add(chosen.zone || "ho_ong_thoai");
         const distKm = Number(bestCandidate.actualDist.toFixed(2));
         const travelMinutes = Math.max(2, Math.round((distKm / speedKmh) * 60));
 

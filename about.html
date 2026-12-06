@@ -721,7 +721,7 @@
           <i class="fa-solid fa-map-location-dot"></i>
         </div>
         <div class="brand-text">
-          <span class="brand-title">Du lịch Núi Sập</span>
+          <span class="brand-title" data-i18n="nav.brand">Núi Sập – Thoại Sơn</span>
           <span class="brand-subtitle">Về chúng tôi &amp; Sứ mệnh dự án</span>
         </div>
       </a>
@@ -734,7 +734,7 @@
           title="Bản đồ Du lịch Núi Sập"
         >
           <i class="fa-solid fa-map"></i>
-          <span>Bản đồ</span>
+          <span data-i18n="nav.map">Bản đồ</span>
         </a>
         <a
           href="specialties.html"
@@ -743,7 +743,16 @@
           title="Đặc sản Thoại Sơn"
         >
           <i class="fa-solid fa-basket-shopping"></i>
-          <span>Đặc sản</span>
+          <span data-i18n="nav.specialties">Đặc sản</span>
+        </a>
+        <a
+          href="merchant.html"
+          class="nav-link-btn"
+          style="text-decoration: none"
+          title="Cổng Tiểu thương & Gói Ghim Nổi Bật"
+        >
+          <i class="fa-solid fa-store"></i>
+          <span data-i18n="nav.merchant">Tiểu thương</span>
         </a>
         <a
           href="about.html"
@@ -753,8 +762,11 @@
           title="Về chúng tôi"
         >
           <i class="fa-solid fa-circle-info"></i>
-          <span>Về chúng tôi</span>
+          <span data-i18n="nav.about">Về chúng tôi</span>
         </a>
+        <button type="button" class="lang-toggle-pill" data-lang-toggle>
+          VI | EN
+        </button>
       </nav>
     </header>
 
@@ -1127,5 +1139,6 @@
         document.querySelectorAll(".rv").forEach((el) => io.observe(el));
       })();
     </script>
+    <script src="js/i18n.js?v=1"></script>
   </body>
 </html>

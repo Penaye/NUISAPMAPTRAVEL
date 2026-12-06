@@ -257,7 +257,7 @@ export function addMapLayers() {
         type: "symbol",
         source: "Nuisaptravel-src",
         layout: {
-          "text-field": ["get", "name"],
+          "text-field": ["coalesce", ["get", "display_name"], ["get", "name"]],
           "text-offset": [0, 1],
           "text-anchor": "top",
           "text-size": ["case", ["==", ["get", "isSponsored"], true], 14, 13],
@@ -423,6 +423,45 @@ export function updateMapSourceData() {
   }
 }
 
+function inferTourismZone(item) {
+  if (item.zone && ["ho_ong_thoai", "truc_lam", "trung_tam"].includes(item.zone)) {
+    return item.zone;
+  }
+  const text = `${item.name || ""} ${item.description || ""}`.toLowerCase();
+  if (text.includes("trúc lâm") || text.includes("truc lam")) return "truc_lam";
+  if (
+    text.includes("mộng mơ") ||
+    text.includes("mong mo") ||
+    text.includes("chợ núi sập") ||
+    text.includes("nguyễn huệ")
+  ) {
+    return "trung_tam";
+  }
+  return "ho_ong_thoai";
+}
+
+function computeDisplayName(props) {
+  if (window.I18n && window.I18n.getLang() === "en" && props.name_en) {
+    return props.name_en;
+  }
+  return props.name;
+}
+
+export function refreshLocalizedMapFeatures() {
+  (AppState.allLocations || []).forEach((f) => {
+    if (f?.properties) {
+      f.properties.display_name = computeDisplayName(f.properties);
+    }
+  });
+  updateMapSourceData();
+  if (
+    AppState.activeLocationFeature &&
+    document.getElementById("info-sidebar")?.classList.contains("open")
+  ) {
+    openLocationSidebar(AppState.activeLocationFeature);
+  }
+}
+
 function mapRawLocationsToGeoJSON(rawRows) {
   const now = Date.now();
   return (rawRows || [])
@@ -444,21 +483,27 @@ function mapRawLocationsToGeoJSON(rawRows) {
         (item.sponsored_until === null ||
           new Date(item.sponsored_until).getTime() > now);
 
+      const props = {
+        id: item.id,
+        name: item.name,
+        name_en: item.name_en || null,
+        zone: inferTourismZone(item),
+        category: item.categories?.name || "Khác",
+        description: item.description,
+        description_en: item.description_en || null,
+        imageUrls: JSON.stringify(arrUrls),
+        isSponsored: isActiveSponsored || false,
+        sponsoredPriority: item.sponsored_priority || 0,
+        phone: item.phone || null,
+        website: item.website || null,
+      };
+      props.display_name = computeDisplayName(props);
+
       return {
         id: item.id,
         type: "Feature",
         geometry: { type: "Point", coordinates: [item.lng, item.lat] },
-        properties: {
-          id: item.id,
-          name: item.name,
-          category: item.categories?.name || "Khác",
-          description: item.description,
-          imageUrls: JSON.stringify(arrUrls),
-          isSponsored: isActiveSponsored || false,
-          sponsoredPriority: item.sponsored_priority || 0,
-          phone: item.phone || null,
-          website: item.website || null,
-        },
+        properties: props,
       };
     });
 }
@@ -496,9 +541,12 @@ async function fetchLocationsAndPricesFromNetwork() {
   const sanitizedLocations = (data || []).map((row) => ({
     id: row.id,
     name: row.name,
+    name_en: row.name_en || null,
+    zone: row.zone || null,
     lat: row.lat,
     lng: row.lng,
     description: row.description,
+    description_en: row.description_en || null,
     image_url: row.image_url,
     image_urls: row.image_urls,
     is_sponsored: row.is_sponsored,

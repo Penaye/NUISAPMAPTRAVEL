@@ -63,6 +63,9 @@ document.addEventListener("DOMContentLoaded", async () => {
   if (window.AdminSpecialties && userRole === "admin") {
     window.AdminSpecialties.init();
   }
+  if (window.AdminB2B && userRole === "admin") {
+    window.AdminB2B.init();
+  }
 
   // 4. XỬ LÝ LOGOUT CÓ MODAL XÁC NHẬN
   logoutBtn.addEventListener("click", async () => {
@@ -125,6 +128,9 @@ document.addEventListener("DOMContentLoaded", async () => {
           }
           if (targetId === "manage-specialties" && window.AdminSpecialties) {
             window.AdminSpecialties.loadList();
+          }
+          if (targetId === "b2b-orders" && window.AdminB2B) {
+            window.AdminB2B.loadAll();
           }
         }
       });

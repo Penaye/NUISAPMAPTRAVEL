@@ -158,10 +158,16 @@ window.DashboardLocations = {
 
         document.getElementById("loc-id").value = item.id;
         document.getElementById("loc-name").value = item.name;
+        const nameEnEl = document.getElementById("loc-name-en");
+        if (nameEnEl) nameEnEl.value = item.name_en || "";
+        const zoneEl = document.getElementById("loc-zone");
+        if (zoneEl) zoneEl.value = item.zone || "ho_ong_thoai";
         document.getElementById("loc-category").value = item.category_id;
         document.getElementById("loc-lat").value = item.lat;
         document.getElementById("loc-lng").value = item.lng;
         document.getElementById("loc-desc").value = item.description || "";
+        const descEnEl = document.getElementById("loc-desc-en");
+        if (descEnEl) descEnEl.value = item.description_en || "";
 
         // ── Contact fields (manager + admin) ──
         const phEl = document.getElementById("loc-phone");
@@ -480,7 +486,11 @@ window.DashboardLocations = {
           const payload = {
             category_id,
             name,
+            name_en: document.getElementById("loc-name-en")?.value.trim() || null,
+            zone: document.getElementById("loc-zone")?.value || "ho_ong_thoai",
             description,
+            description_en:
+              document.getElementById("loc-desc-en")?.value.trim() || null,
             lat,
             lng,
             image_urls: finalImageUrls,
@@ -506,10 +516,13 @@ window.DashboardLocations = {
               ) || 0;
           }
 
-          // Tự động loại bỏ cột chưa migrate (nếu DB chưa có image_url hoặc các cột B2B) và thử lại
+          // Tự động loại bỏ cột chưa migrate (nếu DB chưa có image_url hoặc các cột B2B/Phase3) và thử lại
           const executeWithColumnFallback = async (initialPayload, isUpdate) => {
             const working = { ...initialPayload };
             const optionalCols = new Set([
+              "name_en",
+              "description_en",
+              "zone",
               "image_url",
               "image_urls",
               "phone",
@@ -519,7 +532,7 @@ window.DashboardLocations = {
               "sponsored_priority",
             ]);
 
-            for (let attempt = 0; attempt < 7; attempt++) {
+            for (let attempt = 0; attempt < 10; attempt++) {
               const res = isUpdate
                 ? await supabase
                     .from("locations")

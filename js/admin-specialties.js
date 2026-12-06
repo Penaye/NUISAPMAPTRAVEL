@@ -621,8 +621,14 @@
         : "Thêm Đặc sản mới";
 
       document.getElementById("spec-name").value = item?.name || "";
+      const specNameEnEl = document.getElementById("spec-name-en");
+      if (specNameEnEl) specNameEnEl.value = item?.name_en || "";
+      const specZoneEl = document.getElementById("spec-zone");
+      if (specZoneEl) specZoneEl.value = item?.zone || "ho_ong_thoai";
       document.getElementById("spec-category").value = item?.category || "qua-bieu";
       document.getElementById("spec-price-range").value = item?.price_range || "";
+      const specPriceEnEl = document.getElementById("spec-price-range-en");
+      if (specPriceEnEl) specPriceEnEl.value = item?.price_range_en || "";
       document.getElementById("spec-seller-name").value = item?.seller_name || "";
       document.getElementById("spec-address").value = item?.address || "";
       document.getElementById("spec-lat").value =
@@ -632,6 +638,8 @@
       document.getElementById("spec-image-url").value = item?.image_url || "";
       document.getElementById("spec-contact-link").value = item?.contact_link || "";
       document.getElementById("spec-description").value = item?.description || "";
+      const specDescEnEl = document.getElementById("spec-description-en");
+      if (specDescEnEl) specDescEnEl.value = item?.description_en || "";
 
       const validInitImg = validateHttpImageUrl(item?.image_url);
       if (validInitImg.ok && validInitImg.value) {
@@ -868,9 +876,15 @@
 
       const payload = {
         name,
+        name_en: document.getElementById("spec-name-en")?.value.trim() || null,
+        zone: document.getElementById("spec-zone")?.value || "ho_ong_thoai",
         category,
         price_range,
+        price_range_en:
+          document.getElementById("spec-price-range-en")?.value.trim() || null,
         description: description || null,
+        description_en:
+          document.getElementById("spec-description-en")?.value.trim() || null,
         image_url: imgCheck.value,
         seller_name,
         address,
@@ -904,11 +918,22 @@
           payload.image_url = newlyUploadedUrl;
         }
 
-        let res;
-        if (id) {
-          res = await this.db.from("specialties").update(payload).eq("id", id);
-        } else {
-          res = await this.db.from("specialties").insert([payload]);
+        const execSave = async (dataObj) =>
+          id
+            ? await this.db.from("specialties").update(dataObj).eq("id", id)
+            : await this.db.from("specialties").insert([dataObj]);
+
+        let res = await execSave(payload);
+        if (
+          res.error &&
+          /name_en|zone|price_range_en|description_en|column/i.test(res.error.message || "")
+        ) {
+          const fallbackPayload = { ...payload };
+          delete fallbackPayload.name_en;
+          delete fallbackPayload.zone;
+          delete fallbackPayload.price_range_en;
+          delete fallbackPayload.description_en;
+          res = await execSave(fallbackPayload);
         }
         if (res.error) throw res.error;
 

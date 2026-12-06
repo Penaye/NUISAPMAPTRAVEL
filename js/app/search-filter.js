@@ -2,25 +2,110 @@
 // NUISAP MAP – CATEGORY FILTER, STYLE SWITCHER, FUZZY & VOICE SEARCH
 // File: js/app/search-filter.js
 // ============================================================
-import { AppState } from "./state.js";
+import { AppState, TOURISM_ZONES } from "./state.js";
 import {
   escapeHTML,
   getDistanceFromLatLonInKm,
   removeVietnameseTones,
   getFuzzyDistance,
 } from "./utils.js";
-import { addMapLayers, updateMapSourceData } from "./map-core.js";
+import {
+  addMapLayers,
+  updateMapSourceData,
+  refreshLocalizedMapFeatures,
+} from "./map-core.js";
 import { openLocationSidebar } from "./location-sidebar.js";
 
-export function initSearchAndFilter() {
-  // 1. Nút bật/tắt menu lọc
-  document
-    .getElementById("mobile-filter-toggle")
-    ?.addEventListener("click", () => {
-      document.getElementById("filter-menu")?.classList.toggle("show");
-    });
+export function applyCombinedFilters() {
+  const cat = AppState.activeCategoryFilter || "all";
+  const zone = AppState.activeZone || "all";
 
-  // 2. Lọc theo danh mục / gần tôi
+  let pool = [...(AppState.allLocations || [])];
+
+  if (zone !== "all") {
+    pool = pool.filter((l) => (l.properties.zone || "ho_ong_thoai") === zone);
+  }
+
+  if (cat === "near-me") {
+    if (!AppState.userLocation) {
+      window.Toast?.show("Đang chờ GPS.", "info");
+    } else {
+      pool = pool
+        .filter((l) => {
+          l.tempDist = getDistanceFromLatLonInKm(
+            AppState.userLocation[1],
+            AppState.userLocation[0],
+            l.geometry.coordinates[1],
+            l.geometry.coordinates[0],
+          );
+          return l.tempDist <= 5;
+        })
+        .sort((a, b) => a.tempDist - b.tempDist);
+    }
+  } else if (cat !== "all") {
+    pool = pool.filter((loc) => loc.properties.category === cat);
+  }
+
+  AppState.currentFilteredLocations = pool;
+  updateMapSourceData();
+}
+
+export function flyToTourismZone(zoneKey) {
+  const map = AppState.map;
+  const z = TOURISM_ZONES[zoneKey] || TOURISM_ZONES.all;
+  AppState.activeZone = z.id;
+
+  const zoneSelect = document.getElementById("map-zone-select");
+  if (zoneSelect && zoneSelect.value !== z.id) {
+    zoneSelect.value = z.id;
+  }
+
+  applyCombinedFilters();
+
+  if (!map) return;
+  if (z.bounds) {
+    map.fitBounds(z.bounds, { padding: 48, duration: 950, maxZoom: 15 });
+  } else if (z.center) {
+    map.flyTo({ center: z.center, zoom: z.zoom || 15, duration: 950 });
+  }
+}
+
+export function initSearchAndFilter() {
+  window.TOURISM_ZONES = TOURISM_ZONES;
+
+  // Lắng nghe đổi ngôn ngữ VI/EN để cập nhật ngay nhãn điểm trên bản đồ
+  window.I18n?.onChange?.(() => {
+    refreshLocalizedMapFeatures();
+  });
+
+  // 0. Chọn khu vực nhanh gọn bên trong menu lọc
+  document.getElementById("map-zone-select")?.addEventListener("change", (e) => {
+    const zoneKey = e.target.value || "all";
+    flyToTourismZone(zoneKey);
+    document.getElementById("filter-menu")?.classList.remove("show");
+  });
+
+  // 1. Nút bật/tắt menu lọc + tự đóng khi bấm ra ngoài
+  const filterToggleBtn = document.getElementById("mobile-filter-toggle");
+  const filterMenu = document.getElementById("filter-menu");
+
+  filterToggleBtn?.addEventListener("click", (e) => {
+    e.stopPropagation();
+    filterMenu?.classList.toggle("show");
+  });
+
+  document.addEventListener("click", (e) => {
+    if (
+      filterMenu?.classList.contains("show") &&
+      !filterMenu.contains(e.target) &&
+      e.target !== filterToggleBtn &&
+      !filterToggleBtn?.contains(e.target)
+    ) {
+      filterMenu.classList.remove("show");
+    }
+  });
+
+  // 2. Lọc theo danh mục / gần tôi (kết hợp với cụm khu vực đang chọn)
   document.querySelectorAll(".filter-btn").forEach((btn) => {
     btn.addEventListener("click", (e) => {
       document
@@ -29,29 +114,11 @@ export function initSearchAndFilter() {
       e.currentTarget.classList.add("active");
 
       const cat = e.currentTarget.getAttribute("data-filter");
-      if (cat === "all") {
-        AppState.currentFilteredLocations = [...AppState.allLocations];
-      } else if (cat === "near-me") {
-        if (!AppState.userLocation) {
-          return window.Toast?.show("Đang chờ GPS.", "info");
-        }
-        AppState.currentFilteredLocations = AppState.allLocations
-          .filter((l) => {
-            l.tempDist = getDistanceFromLatLonInKm(
-              AppState.userLocation[1],
-              AppState.userLocation[0],
-              l.geometry.coordinates[1],
-              l.geometry.coordinates[0],
-            );
-            return l.tempDist <= 5;
-          })
-          .sort((a, b) => a.tempDist - b.tempDist);
-      } else {
-        AppState.currentFilteredLocations = AppState.allLocations.filter(
-          (loc) => loc.properties.category === cat,
-        );
+      if (cat === "near-me" && !AppState.userLocation) {
+        return window.Toast?.show("Đang chờ GPS.", "info");
       }
-      updateMapSourceData();
+      AppState.activeCategoryFilter = cat;
+      applyCombinedFilters();
       document.getElementById("filter-menu")?.classList.remove("show");
     });
   });
@@ -113,6 +180,7 @@ export function initSearchAndFilter() {
     const exact = AppState.allLocations.filter(
       (l) =>
         removeVietnameseTones(l.properties.name).includes(searchKey) ||
+        removeVietnameseTones(l.properties.name_en || "").includes(searchKey) ||
         removeVietnameseTones(l.properties.category).includes(searchKey),
     );
 
@@ -151,17 +219,26 @@ export function initSearchAndFilter() {
           : "";
       searchResults.style.display = "block";
       matches.forEach((loc) => {
+        const displayName = window.I18n
+          ? window.I18n.pick(loc.properties, "name")
+          : loc.properties.name;
+        const displayCat = window.I18n
+          ? window.I18n.categoryLabel(loc.properties.category)
+          : loc.properties.category;
+        const zoneTag = window.I18n && loc.properties.zone
+          ? ` • ${window.I18n.zoneLabel(loc.properties.zone)}`
+          : "";
         const li = document.createElement("li");
         li.innerHTML = `<i class="fa-solid fa-location-dot" style="color:#64748b;"></i> <div><span style="font-weight:600; display:block;">${escapeHTML(
-          loc.properties.name,
+          displayName,
         )}</span><span style="font-size: 11px; color:#64748b;">${escapeHTML(
-          loc.properties.category,
+          displayCat + zoneTag,
         )}</span></div>`;
         li.onclick = () => {
           AppState.map?.flyTo({ center: loc.geometry.coordinates, zoom: 15.5 });
           openLocationSidebar(loc);
           searchResults.style.display = "none";
-          if (searchInput) searchInput.value = loc.properties.name;
+          if (searchInput) searchInput.value = displayName;
         };
         searchResults.appendChild(li);
       });

@@ -47,8 +47,22 @@ export function openLocationSidebar(feature) {
   const sidebar = document.getElementById("info-sidebar");
   if (!sidebar || !feature) return;
 
+  AppState.activeLocationFeature = feature;
   AppState.activeLocationId = feature.id || feature.properties.id;
-  AppState.activeLocationName = feature.properties.name || "";
+  const localizedName = window.I18n
+    ? window.I18n.pick(feature.properties, "name")
+    : feature.properties.name;
+  const localizedDesc = window.I18n
+    ? window.I18n.pick(feature.properties, "description")
+    : feature.properties.description;
+  const localizedCat = window.I18n
+    ? window.I18n.categoryLabel(feature.properties.category)
+    : feature.properties.category;
+  const zoneTag = window.I18n && feature.properties.zone
+    ? ` • ${window.I18n.zoneLabel(feature.properties.zone)}`
+    : "";
+
+  AppState.activeLocationName = localizedName || "";
 
   // Đồng bộ URL Deep-link ?loc=<id> để người dùng có thể copy cả từ thanh địa chỉ
   try {
@@ -62,11 +76,9 @@ export function openLocationSidebar(feature) {
   loadLocationReviews(AppState.activeLocationId);
   loadLocationPrices(AppState.activeLocationId);
 
-  document.getElementById("sb-title").textContent = feature.properties.name;
-  document.getElementById("sb-category").textContent =
-    feature.properties.category;
-  document.getElementById("sb-desc").textContent =
-    feature.properties.description;
+  document.getElementById("sb-title").textContent = localizedName;
+  document.getElementById("sb-category").textContent = `${localizedCat}${zoneTag}`;
+  document.getElementById("sb-desc").textContent = localizedDesc;
 
   // Sponsored badge
   const sponsoredBadgeEl = document.getElementById("sb-sponsored-badge");
@@ -235,6 +247,9 @@ export function openLocationSidebar(feature) {
     }
   };
 
+  sidebar.scrollTop = 0;
+  const sbContent = sidebar.querySelector(".sb-content");
+  if (sbContent) sbContent.scrollTop = 0;
   sidebar.classList.add("open");
 }
 
@@ -250,10 +265,8 @@ export function initLocationSidebar() {
     "touchstart",
     (e) => {
       touchStartY = e.changedTouches[0].screenY;
-      const sbContent = sidebar.querySelector(".sb-content");
-      const inContent = e.target.closest(".sb-content");
-      touchStartedOnScrollableTop =
-        !inContent || (sbContent ? sbContent.scrollTop <= 0 : true);
+      // Chỉ cho phép vuốt xuống để đóng khi ngăn kéo đang cuộn ở đỉnh trên cùng
+      touchStartedOnScrollableTop = sidebar.scrollTop <= 2;
     },
     { passive: true },
   );

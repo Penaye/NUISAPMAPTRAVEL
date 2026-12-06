@@ -52,7 +52,7 @@
           <i class="fa-solid fa-map-location-dot"></i>
         </div>
         <div class="brand-text">
-          <span class="brand-title">Du lịch Núi Sập</span>
+          <span class="brand-title" data-i18n="nav.brand">Núi Sập – Thoại Sơn</span>
           <span class="brand-subtitle">Cổng thông tin & Minh bạch giá</span>
         </div>
       </div>
@@ -66,8 +66,8 @@
           style="text-decoration: none"
           title="Bản đồ Du lịch Núi Sập"
         >
-          <i class="fa-solid fa-map"></i>
-          <span>Bản đồ</span>
+          <i class="fa-solid fa-map"></i> 
+          <span data-i18n="nav.map">Bản đồ</span>
         </a>
         <a
           href="specialties.html"
@@ -77,7 +77,17 @@
           title="Đặc sản Thoại Sơn"
         >
           <i class="fa-solid fa-basket-shopping"></i>
-          <span>Đặc sản</span>
+          <span data-i18n="nav.specialties">Đặc sản</span>
+        </a>
+        <a
+          href="merchant.html"
+          class="nav-link-btn"
+          id="nav-btn-merchant"
+          style="text-decoration: none"
+          title="Cổng Tiểu thương & Gói Ghim Nổi Bật"
+        >
+          <i class="fa-solid fa-store"></i>
+          <span data-i18n="nav.merchant">Tiểu thương</span>
         </a>
         <a
           href="about.html"
@@ -87,8 +97,11 @@
           title="Về chúng tôi"
         >
           <i class="fa-solid fa-circle-info"></i>
-          <span>Về chúng tôi</span>
+          <span data-i18n="nav.about">Về chúng tôi</span>
         </a>
+        <button type="button" class="lang-toggle-pill" data-lang-toggle>
+          VI | EN
+        </button>
       </nav>
     </header>
 
@@ -117,6 +130,7 @@
               class="searchbar-input"
               id="search-input"
               placeholder="Tìm địa điểm..."
+              data-i18n-placeholder="search.placeholder"
               autocomplete="off"
             />
           </div>
@@ -138,21 +152,35 @@
       </button>
 
       <div id="filter-menu" class="filter-dropdown">
+        <div class="filter-zone-box">
+          <label for="map-zone-select" class="filter-zone-label" data-i18n="zone.bar_label">Khu vực:</label>
+          <select id="map-zone-select" class="filter-zone-select">
+            <option value="all" data-i18n="zone.all">Toàn xã Thoại Sơn</option>
+            <option value="ho_ong_thoai" data-i18n="zone.ho_ong_thoai">Hồ Ông Thoại – Đền thờ</option>
+            <option value="truc_lam" data-i18n="zone.truc_lam">Thiền viện Trúc Lâm</option>
+            <option value="trung_tam" data-i18n="zone.trung_tam">Núi Sập – Đồi Mộng Mơ</option>
+          </select>
+        </div>
+        <hr style="border: 0; border-top: 1px solid #f1f5f9; margin: 4px 0" />
         <button class="filter-btn active" data-filter="all">
-          <i class="fa-solid fa-layer-group" style="width: 20px"></i> Tất cả
+          <i class="fa-solid fa-layer-group" style="width: 18px"></i>
+          <span data-i18n="filter.all">Tất cả</span>
         </button>
         <button class="filter-btn" data-filter="near-me">
-          <i class="fa-solid fa-location-crosshairs" style="width: 20px"></i>
-          Gần tôi (5km)
+          <i class="fa-solid fa-location-crosshairs" style="width: 18px"></i>
+          <span data-i18n="filter.near_me">Gần tôi (5km)</span>
         </button>
         <button class="filter-btn" data-filter="Du lịch">
-          <i class="fa-solid fa-mountain-sun" style="width: 20px"></i> Du lịch
+          <i class="fa-solid fa-mountain-sun" style="width: 18px"></i>
+          <span data-i18n="filter.tourism">Du lịch</span>
         </button>
         <button class="filter-btn" data-filter="Quán ăn">
-          <i class="fa-solid fa-utensils" style="width: 20px"></i> Ăn uống
+          <i class="fa-solid fa-utensils" style="width: 18px"></i>
+          <span data-i18n="filter.food">Quán ăn</span>
         </button>
         <button class="filter-btn" data-filter="Khách sạn">
-          <i class="fa-solid fa-bed" style="width: 20px"></i> Lưu trú
+          <i class="fa-solid fa-bed" style="width: 18px"></i>
+          <span data-i18n="filter.hotel">Khách sạn</span>
         </button>
         <hr style="border: 0; border-top: 1px dashed #cbd5e1; margin: 4px 0" />
         <div
@@ -201,6 +229,11 @@
 
     <!-- SIDEBAR THÔNG TIN ĐỊA ĐIỂM -->
     <div id="info-sidebar" class="sidebar">
+      <div class="drag-handle"></div>
+      <button class="close-btn" id="close-sidebar" aria-label="Đóng thông tin địa điểm">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+
       <div class="gallery-header">
         <div class="carousel-container" id="sb-carousel"></div>
         <button
@@ -218,12 +251,7 @@
           <i class="fa-solid fa-chevron-right"></i>
         </button>
         <div class="carousel-indicators" id="sb-carousel-indicators"></div>
-        <button class="close-btn" id="close-sidebar">
-          <i class="fa-solid fa-xmark"></i>
-        </button>
       </div>
-
-      <div class="drag-handle"></div>
 
       <div class="sb-content">
         <h2 id="sb-title">Tên địa điểm</h2>
@@ -545,6 +573,23 @@
                 <option value="holiday">Dịp Lễ / Tết</option>
               </select>
             </div>
+            <div>
+              <label class="iti-field-label" data-i18n="iti.zone_label">Khu vực khám phá</label>
+              <select id="bg-zone-scope" class="iti-select">
+                <option value="all" data-i18n="iti.zone_inter" selected>
+                  Toàn xã Thoại Sơn (Hồ Ông Thoại – Trúc Lâm – Núi Sập)
+                </option>
+                <option value="ho_ong_thoai" data-i18n="zone.ho_ong_thoai">
+                  Khu Hồ Ông Thoại – Đền thờ
+                </option>
+                <option value="truc_lam" data-i18n="zone.truc_lam">
+                  Khu Thiền viện Trúc Lâm
+                </option>
+                <option value="trung_tam" data-i18n="zone.trung_tam">
+                  Trung tâm Núi Sập – Đồi Mộng Mơ
+                </option>
+              </select>
+            </div>
           </div>
 
           <!-- Phần 3: Nhu cầu Ăn uống & Lưu trú -->
@@ -832,6 +877,45 @@
             </label>
           </div>
 
+          <div
+            id="cp-gps-box"
+            style="
+              display: flex;
+              align-items: center;
+              justify-content: space-between;
+              gap: 8px;
+              padding: 8px 10px;
+              margin: 8px 0 12px;
+              border-radius: 10px;
+              background: #f8fafc;
+              border: 1px solid #e2e8f0;
+              font-size: 12px;
+              color: #475569;
+            "
+          >
+            <span id="cp-gps-status">
+              <i class="fa-solid fa-location-crosshairs" style="color: #0284c7"></i>
+              GPS tùy chọn: giúp tăng độ tin cậy (≤ 300m)
+            </span>
+            <button
+              type="button"
+              id="btn-cp-locate-gps"
+              style="
+                border: 1px solid #cbd5e1;
+                background: #ffffff;
+                color: #0f172a;
+                border-radius: 8px;
+                padding: 4px 8px;
+                font-size: 11px;
+                font-weight: 600;
+                cursor: pointer;
+                white-space: nowrap;
+              "
+            >
+              Lấy GPS
+            </button>
+          </div>
+
           <button
             id="btn-submit-actual-price"
             class="modern-submit-btn"
@@ -1066,7 +1150,8 @@
     </div>
 
     <!-- 4. GỌI LOGIC SAU KHI ĐÃ CÓ DOM VÀ CẤU HÌNH -->
-    <script src="config.js?v=13"></script>
+    <script src="config.js?v=14"></script>
+    <script src="js/i18n.js?v=1"></script>
     <script src="js/offline-cache.js?v=1"></script>
     <script src="auth.js?v=5"></script>
     <script src="phase2_verifier.js?v=12"></script>

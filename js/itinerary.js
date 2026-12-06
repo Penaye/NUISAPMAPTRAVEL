@@ -36,6 +36,29 @@
     return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
   };
 
+  // Tách khoảng giá [min, max] từ chuỗi price_range (VD: "85.000đ - 110.000đ / hộp")
+  const parseSpecialtyPriceRange = (priceRange) => {
+    const s = String(priceRange || "").toLowerCase();
+    const nums = [];
+    // Bắt số định dạng tiền Việt có dấu chấm/phẩy (85.000, 110,000)
+    const fullMatches = s.match(/\d{1,3}(?:[.,]\d{3})+/g) || [];
+    fullMatches.forEach((m) => {
+      const n = Number(m.replace(/[.,]/g, ""));
+      if (Number.isFinite(n) && n >= 1000) nums.push(n);
+    });
+    if (nums.length === 0) {
+      const kMatches = [...s.matchAll(/(\d+(?:[.,]\d+)?)\s*k\b/g)];
+      kMatches.forEach((m) => {
+        const n = Math.round(parseFloat(m[1].replace(",", ".")) * 1000);
+        if (Number.isFinite(n) && n >= 1000) nums.push(n);
+      });
+    }
+    if (nums.length === 0) return { min: 0, max: 0, hasData: false };
+    const min = Math.min(...nums);
+    const max = Math.max(...nums);
+    return { min, max, hasData: true };
+  };
+
   // Phân loại per-person vs shared dựa trên unit (heuristic)
   const classifyPriceUnit = (unit) => {
     const u = String(unit || "").toLowerCase();
@@ -141,6 +164,9 @@
     people: 2,
     tier: "standard",      // 'budget' | 'standard' | 'comfort'
     checkState: {},        // { [locId]: boolean }
+    specialties: [],       // Danh sách đặc sản active (có tọa độ)
+    selectedSpecialtyIds: {}, // { [specId]: boolean }
+    lastBudgetResult: null,
 
     // ── Init ────────────────────────────────────────────────
     init() {
@@ -148,7 +174,50 @@
       this._bindTemplateChips();
       this._bindActionButtons();
       this._bindClearRoute();
+      this._loadSpecialties();
       this._restoreDraftOrUrl();
+    },
+
+    async _loadSpecialties() {
+      try {
+        if (window.OfflineCache?.get) {
+          const cached = await window.OfflineCache.get("specialties_public");
+          if (cached?.data && Array.isArray(cached.data) && cached.data.length) {
+            this.specialties = cached.data;
+          }
+        }
+      } catch (_) {}
+
+      if (window.supabaseClient && navigator.onLine !== false) {
+        try {
+          const { data } = await window.supabaseClient
+            .from("specialties")
+            .select("id, name, category, price_range, seller_name, address, lat, lng, is_featured, featured_until")
+            .eq("is_active", true);
+          if (Array.isArray(data) && data.length) {
+            this.specialties = data;
+            window.OfflineCache?.set?.("specialties_public", data).catch(() => {});
+          }
+        } catch (_) {}
+      }
+
+      if (this.currentPlan.length > 0) {
+        this._renderNearbySpecialties();
+      }
+    },
+
+    _getSelectedSpecialtiesCost() {
+      let min = 0;
+      let max = 0;
+      const selected = [];
+      (this.specialties || []).forEach((sp) => {
+        if (!this.selectedSpecialtyIds[sp.id]) return;
+        const pr = parseSpecialtyPriceRange(sp.price_range);
+        min += pr.min;
+        max += pr.max;
+        selected.push({ ...sp, parsedPrice: pr });
+      });
+      return { min, max, count: selected.length, items: selected };
     },
 
     // ── Public API: applyPlan ────────────────────────────────
@@ -206,6 +275,7 @@
       }
       this._syncFormFromState();
       this._renderTimeline();
+      this._renderNearbySpecialties();
       this._updateStickyBar();
       this._saveToLocalStorage();
     },
@@ -239,6 +309,8 @@
       const companion = document.querySelector('input[name="iti_companion"]:checked')?.value || "friends";
       const vehicle = document.querySelector('input[name="iti_vehicle"]:checked')?.value || "driving";
       const prioritizeBookmarks = document.getElementById("bg-prioritize-bookmarks")?.checked !== false;
+      const zoneScope = document.getElementById("bg-zone-scope")?.value || "all";
+      const conditionType = document.getElementById("bg-condition")?.value || "normal";
       const startPoint = window.userLocation || [105.267768, 10.262644];
 
       const params = {
@@ -250,6 +322,8 @@
         preferences: prefs,
         companion,
         vehicle,
+        conditionType,
+        zoneScope,
         userLocation: startPoint,
         prioritizeBookmarks,
         bookmarkedIds: window.userBookmarkedIds || [],
@@ -538,6 +612,7 @@
       }
 
       this._renderTimeline();
+      this._renderNearbySpecialties();
       this._updateStickyBar();
       this._saveToLocalStorage();
     },
@@ -578,6 +653,7 @@
       ordered.forEach((s, i) => (s.stepOrder = i + 1));
       this.currentPlan = ordered;
       this._renderTimeline();
+      this._renderNearbySpecialties();
       this._updateStickyBar();
       window.Toast?.show("Đã tối ưu thứ tự điểm đến!", "success");
     },
@@ -603,6 +679,10 @@
         totalMax += cost.max;
       });
 
+      const specCost = this._getSelectedSpecialtiesCost();
+      totalMin += specCost.min;
+      totalMax += specCost.max;
+
       const perPersonMin = checkedStops.length > 0 ? Math.round(totalMin / this.people) : 0;
       const perPersonMax = checkedStops.length > 0 ? Math.round(totalMax / this.people) : 0;
 
@@ -615,16 +695,153 @@
       }
 
       const countEl = bar.querySelector("#iti-sticky-count");
-      if (countEl) countEl.textContent = `${checkedStops.length} điểm`;
+      if (countEl) {
+        countEl.textContent =
+          specCost.count > 0
+            ? `${checkedStops.length} điểm + ${specCost.count} quà`
+            : `${checkedStops.length} điểm`;
+      }
+
+      // Cập nhật cả hộp tổng dự toán phía trên nếu đang hiển thị
+      this._syncSummaryTotalsWithSpecialties();
 
       // Show/hide bar
       bar.classList.toggle("visible", this.currentPlan.length > 0);
+    },
+
+    _syncSummaryTotalsWithSpecialties() {
+      const result = this.lastBudgetResult;
+      if (!result) return;
+      const specCost = this._getSelectedSpecialtiesCost();
+      const grandMin = (Number(result.totalMin) || 0) + specCost.min;
+      const grandMax = (Number(result.totalMax) || 0) + specCost.max;
+      const people = Math.max(1, Number(result.people) || this.people || 1);
+      const perMin = Math.round(grandMin / people);
+      const perMax = Math.round(grandMax / people);
+
+      const rangeEl = document.getElementById("iti-summary-total-range");
+      if (rangeEl) rangeEl.textContent = `${fmt(grandMin)} – ${fmt(grandMax)} VNĐ`;
+
+      const perEl = document.getElementById("iti-summary-per-person");
+      if (perEl) perEl.textContent = `${fmt(perMin)} – ${fmt(perMax)} đ/người`;
+
+      const specRow = document.getElementById("iti-breakdown-spec-row");
+      if (specRow) {
+        if (specCost.count > 0) {
+          specRow.style.display = "flex";
+          const detailEl = specRow.querySelector(".iti-spec-breakdown-detail");
+          const valEl = specRow.querySelector(".iti-spec-breakdown-val");
+          if (detailEl) {
+            detailEl.textContent = specCost.items.map((x) => x.name).join(", ");
+          }
+          if (valEl) {
+            valEl.textContent =
+              specCost.max > 0
+                ? `${fmt(specCost.min)} – ${fmt(specCost.max)} đ`
+                : "Theo giá quầy";
+          }
+        } else {
+          specRow.style.display = "none";
+        }
+      }
+    },
+
+    _renderNearbySpecialties() {
+      const box = document.getElementById("iti-specialties-suggestions");
+      if (!box) return;
+
+      const checkedStops = this.currentPlan.filter(
+        (s) => this.checkState[s.id] !== false && Array.isArray(s.coordinates),
+      );
+      const lastStop = checkedStops[checkedStops.length - 1] || this.currentPlan[this.currentPlan.length - 1];
+      if (!lastStop || !Array.isArray(lastStop.coordinates)) {
+        box.innerHTML = "";
+        return;
+      }
+
+      const [endLng, endLat] = lastStop.coordinates;
+      const candidates = (this.specialties || [])
+        .filter((sp) => {
+          const lat = parseFloat(sp.lat);
+          const lng = parseFloat(sp.lng);
+          return Number.isFinite(lat) && Number.isFinite(lng);
+        })
+        .map((sp) => {
+          const distKm = haversineKm(endLat, endLng, parseFloat(sp.lat), parseFloat(sp.lng));
+          const isFeat =
+            sp.is_featured === true &&
+            (!sp.featured_until || new Date(sp.featured_until).getTime() >= Date.now());
+          // Ưu tiên nhẹ 0.3km cho đặc sản nổi bật khi khoảng cách xấp xỉ nhau
+          const score = distKm - (isFeat ? 0.3 : 0);
+          return { ...sp, distKm, isFeat, score };
+        })
+        .sort((a, b) => a.score - b.score)
+        .slice(0, 2);
+
+      if (candidates.length === 0) {
+        box.innerHTML = "";
+        return;
+      }
+
+      box.innerHTML = `
+        <div style="margin-top:14px;padding:12px;border-radius:12px;background:#fffbeb;border:1px solid #fde68a;">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;">
+            <strong style="font-size:13px;color:#92400e;">
+              <i class="fa-solid fa-gift"></i> Gợi ý mua đặc sản gần điểm kết thúc (${esc(lastStop.name)})
+            </strong>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:8px;">
+            ${candidates
+              .map((sp) => {
+                const checked = this.selectedSpecialtyIds[sp.id] ? "checked" : "";
+                const distText =
+                  sp.distKm < 1
+                    ? `${Math.round(sp.distKm * 1000)} m`
+                    : `${sp.distKm.toFixed(1)} km`;
+                return `
+                  <label style="display:flex;align-items:flex-start;gap:10px;padding:8px 10px;background:#ffffff;border:1px solid #fef3c7;border-radius:10px;cursor:pointer;">
+                    <input type="checkbox" class="iti-spec-checkbox" data-spec-id="${esc(sp.id)}" ${checked} style="margin-top:3px;accent-color:#d97706;width:16px;height:16px;" />
+                    <div style="flex:1;min-width:0;">
+                      <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;">
+                        <span style="font-weight:700;font-size:13px;color:#1e293b;">${esc(sp.name)}</span>
+                        <span style="font-size:11px;font-weight:600;color:#b45309;background:#fef3c7;padding:2px 7px;border-radius:999px;">
+                          Cách ${distText}
+                        </span>
+                      </div>
+                      <div style="font-size:12px;color:#475569;margin-top:2px;">
+                        <i class="fa-solid fa-tag" style="color:#d97706;"></i> ${esc(sp.price_range || "Liên hệ")}
+                        ${sp.seller_name ? ` • ${esc(sp.seller_name)}` : ""}
+                      </div>
+                      <a href="specialties.html?spec=${encodeURIComponent(sp.id)}" target="_blank" rel="noopener noreferrer" style="display:inline-block;margin-top:4px;font-size:11px;color:#0052cc;font-weight:600;text-decoration:none;">
+                        Xem chi tiết đặc sản <i class="fa-solid fa-arrow-up-right-from-square" style="font-size:10px;"></i>
+                      </a>
+                    </div>
+                  </label>
+                `;
+              })
+              .join("")}
+          </div>
+          <div style="font-size:11px;color:#92400e;margin-top:8px;">
+            <i class="fa-solid fa-circle-info"></i> Tick chọn để cộng trực tiếp vào tổng dự toán chi phí chuyến đi.
+          </div>
+        </div>
+      `;
+
+      box.querySelectorAll(".iti-spec-checkbox").forEach((cb) => {
+        cb.addEventListener("change", (e) => {
+          const specId = e.currentTarget.getAttribute("data-spec-id");
+          if (!specId) return;
+          this.selectedSpecialtyIds[specId] = e.currentTarget.checked;
+          this._updateStickyBar();
+        });
+      });
     },
 
     // ── Render legacy breakdown summary (giữ tương thích) ────
     _renderBreakdownSummary(result) {
       const resContainer = document.getElementById("budget-result-container");
       if (!resContainer || !result) return;
+      this.lastBudgetResult = result;
       resContainer.style.display = "block";
 
       const budgetCheckHtml =
@@ -659,9 +876,9 @@
       resContainer.innerHTML = `
         <div class="budget-summary-box">
           <div class="budget-range-title">Dự toán tổng (${result.people} người • ${dayLabel})</div>
-          <div class="budget-range-value">${fmt(result.totalMin)} – ${fmt(result.totalMax)} VNĐ</div>
+          <div id="iti-summary-total-range" class="budget-range-value">${fmt(result.totalMin)} – ${fmt(result.totalMax)} VNĐ</div>
           <div style="font-size:12px;color:#047857;">
-            Trung bình: <strong>${fmt(result.perPersonMin)} – ${fmt(result.perPersonMax)} đ/người</strong>
+            Trung bình: <strong id="iti-summary-per-person">${fmt(result.perPersonMin)} – ${fmt(result.perPersonMax)} đ/người</strong>
           </div>
           ${budgetCheckHtml}
         </div>
@@ -685,6 +902,13 @@
         <h4 style="font-size:13px;margin:12px 0 6px;color:#1e293b;">Chi tiết các khoản:</h4>
         <div style="background:#fff;border:1px solid #e2e8f0;border-radius:8px;padding:8px 12px;margin-bottom:12px;">
           ${breakdownHtml}
+          <div id="iti-breakdown-spec-row" class="budget-breakdown-item" style="display:none;border-top:1px dashed #fde68a;margin-top:6px;padding-top:6px;">
+            <div>
+              <strong style="color:#92400e;">🎁 Quà đặc sản đã chọn</strong>
+              <span class="iti-spec-breakdown-detail" style="display:block;font-size:11px;color:#b45309;"></span>
+            </div>
+            <div class="iti-spec-breakdown-val" style="font-weight:700;color:#d97706;white-space:nowrap;"></div>
+          </div>
         </div>
         ${result.missingDataNotes.length > 0 ? `
         <div style="background:#fffbeb;border:1px solid #fde68a;border-radius:8px;padding:10px 12px;font-size:12px;color:#92400e;margin-bottom:12px;">
@@ -696,9 +920,12 @@
         <h4 style="font-size:13px;margin:10px 0 6px;color:#1e293b;">
           Lộ trình điểm dừng (${result.recommendedLocations.length} điểm):
         </h4>
-        <div id="iti-timeline-container"></div>`;
+        <div id="iti-timeline-container"></div>
+        <div id="iti-specialties-suggestions"></div>`;
 
       this._bindResultActions();
+      this._renderNearbySpecialties();
+      this._syncSummaryTotalsWithSpecialties();
     },
 
     _bindResultActions() {

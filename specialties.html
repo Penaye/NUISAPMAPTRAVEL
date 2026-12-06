@@ -37,8 +37,8 @@
           <i class="fa-solid fa-map-location-dot"></i>
         </div>
         <div class="brand-text">
-          <span class="brand-title">Du lịch Núi Sập</span>
-          <span class="brand-subtitle">Đặc sản Thoại Sơn, An Giang</span>
+          <span class="brand-title" data-i18n="nav.brand">Núi Sập – Thoại Sơn</span>
+          <span class="brand-subtitle" data-i18n="spec.hero_title">Đặc sản Thoại Sơn, An Giang</span>
         </div>
       </a>
 
@@ -50,7 +50,7 @@
           title="Bản đồ Du lịch Núi Sập"
         >
           <i class="fa-solid fa-map"></i>
-          <span>Bản đồ</span>
+          <span data-i18n="nav.map">Bản đồ</span>
         </a>
         <a
           href="specialties.html"
@@ -60,7 +60,16 @@
           title="Đặc sản Thoại Sơn"
         >
           <i class="fa-solid fa-basket-shopping"></i>
-          <span>Đặc sản</span>
+          <span data-i18n="nav.specialties">Đặc sản</span>
+        </a>
+        <a
+          href="merchant.html"
+          class="nav-link-btn"
+          style="text-decoration: none"
+          title="Cổng Tiểu thương & Gói Ghim Nổi Bật"
+        >
+          <i class="fa-solid fa-store"></i>
+          <span data-i18n="nav.merchant">Tiểu thương</span>
         </a>
         <a
           href="about.html"
@@ -69,8 +78,11 @@
           title="Về chúng tôi"
         >
           <i class="fa-solid fa-circle-info"></i>
-          <span>Về chúng tôi</span>
+          <span data-i18n="nav.about">Về chúng tôi</span>
         </a>
+        <button type="button" class="lang-toggle-pill" data-lang-toggle>
+          VI | EN
+        </button>
       </nav>
     </header>
 
@@ -81,13 +93,34 @@
         <div class="spec-hero-inner">
           <div class="spec-hero-badge">
             <i class="fa-solid fa-basket-shopping"></i>
-            <span>Hương vị bản địa An Giang</span>
+            <span data-i18n="spec.hero_badge">Tinh hoa địa phương • Liên tuyến Thoại Sơn</span>
           </div>
-          <h1>Đặc sản Thoại Sơn</h1>
-          <p>
+          <h1 data-i18n="spec.hero_title">Đặc sản Thoại Sơn, An Giang</h1>
+          <p data-i18n="spec.hero_desc">
             Khám phá quà biếu, món ăn vặt và nông sản đặc trưng vùng Núi Sập –
             Thoại Sơn với giá tham khảo minh bạch và chỉ đường tận nơi.
           </p>
+          <div style="margin-top: 12px">
+            <a
+              href="merchant.html"
+              style="
+                display: inline-flex;
+                align-items: center;
+                gap: 6px;
+                padding: 7px 14px;
+                border-radius: 999px;
+                background: #fffbeb;
+                border: 1px solid #fcd34d;
+                color: #92400e;
+                font-size: 12.5px;
+                font-weight: 700;
+                text-decoration: none;
+              "
+            >
+              <i class="fa-solid fa-store"></i>
+              <span data-i18n="spec.merchant_cta">Đăng ký gian hàng / Ghim nổi bật</span>
+            </a>
+          </div>
         </div>
       </section>
 
@@ -100,6 +133,7 @@
               type="search"
               id="spec-search-input"
               placeholder="Tìm tên đặc sản, cơ sở bán..."
+              data-i18n-placeholder="spec.search_placeholder"
               autocomplete="off"
             />
             <button
@@ -119,7 +153,7 @@
               data-cat="all"
             >
               <i class="fa-solid fa-layer-group" aria-hidden="true"></i>
-              <span>Tất cả</span>
+              <span data-i18n="spec.cat_all">Tất cả</span>
             </button>
             <button
               type="button"
@@ -127,7 +161,7 @@
               data-cat="qua-bieu"
             >
               <i class="fa-solid fa-gift" aria-hidden="true"></i>
-              <span>Quà biếu</span>
+              <span data-i18n="spec.cat_gift">Quà biếu</span>
             </button>
             <button
               type="button"
@@ -135,7 +169,7 @@
               data-cat="an-vat"
             >
               <i class="fa-solid fa-cookie-bite" aria-hidden="true"></i>
-              <span>Ăn vặt</span>
+              <span data-i18n="spec.cat_snack">Ăn vặt</span>
             </button>
             <button
               type="button"
@@ -143,7 +177,7 @@
               data-cat="nong-san"
             >
               <i class="fa-solid fa-wheat-awn" aria-hidden="true"></i>
-              <span>Nông sản</span>
+              <span data-i18n="spec.cat_agri">Nông sản</span>
             </button>
             <button
               type="button"
@@ -151,8 +185,28 @@
               data-cat="khac"
             >
               <i class="fa-solid fa-basket-shopping" aria-hidden="true"></i>
-              <span>Khác</span>
+              <span data-i18n="spec.cat_other">Khác</span>
             </button>
+            <select
+              id="spec-zone-select"
+              aria-label="Lọc theo khu vực"
+              style="
+                padding: 8px 12px;
+                border-radius: 999px;
+                border: 1px solid #cbd5e1;
+                background: #ffffff;
+                color: #1e293b;
+                font-size: 13px;
+                font-weight: 600;
+                cursor: pointer;
+                outline: none;
+              "
+            >
+              <option value="all" data-i18n="zone.all">Toàn xã Thoại Sơn</option>
+              <option value="ho_ong_thoai" data-i18n="zone.ho_ong_thoai">Hồ Ông Thoại – Đền thờ</option>
+              <option value="truc_lam" data-i18n="zone.truc_lam">Thiền viện Trúc Lâm</option>
+              <option value="trung_tam" data-i18n="zone.trung_tam">Núi Sập – Đồi Mộng Mơ</option>
+            </select>
           </div>
         </div>
       </section>
@@ -192,7 +246,8 @@
     </div>
 
     <!-- Scripts -->
-    <script src="config.js?v=13"></script>
+    <script src="config.js?v=14"></script>
+    <script src="js/i18n.js?v=1"></script>
     <script src="js/offline-cache.js?v=1"></script>
     <script src="auth.js?v=5"></script>
     <script src="js/specialties.js?v=4" defer></script>

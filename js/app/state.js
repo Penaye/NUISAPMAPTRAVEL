@@ -21,6 +21,31 @@ export const regionCoords = [
 export const lngs = regionCoords.map((c) => c[0]);
 export const lats = regionCoords.map((c) => c[1]);
 
+export const TOURISM_ZONES = {
+  all: {
+    id: "all",
+    bounds: [
+      [Math.min(...lngs), Math.min(...lats)],
+      [Math.max(...lngs), Math.max(...lats)],
+    ],
+  },
+  ho_ong_thoai: {
+    id: "ho_ong_thoai",
+    center: [105.267768, 10.262644],
+    zoom: 15.0,
+  },
+  truc_lam: {
+    id: "truc_lam",
+    center: [105.2615, 10.252],
+    zoom: 15.4,
+  },
+  trung_tam: {
+    id: "trung_tam",
+    center: [105.2735, 10.2665],
+    zoom: 14.9,
+  },
+};
+
 export const synth = window.speechSynthesis;
 
 export const AppState = {
@@ -28,6 +53,9 @@ export const AppState = {
   currentMapStyle: "streets",
   currentUtterance: null,
 
+  activeZone: "all",
+  activeCategoryFilter: "all",
+  activeLocationFeature: null,
   activeLocationId: null,
   activeLocationName: "",
   activeLocationPriceItems: [],

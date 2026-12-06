@@ -23,7 +23,8 @@
 
   const DEFAULT_CENTER = [105.267768, 10.262644]; // Núi Sập [kinh độ, vĩ độ]
   const MAX_INPUT = 300;
-  const AI_TIMEOUT_MS = 20000;
+  const AI_TIMEOUT_MS = 13500;
+  const ASK_COOLDOWN_MS = 1800;
 
   // ---------- Phân loại lỗi API ----------
   const ERR_QUOTA   = "quota";   // 429 – hết quota
@@ -135,6 +136,7 @@
 
   const prettyModel = (n) => {
     n = String(n || "");
+    if (n === "guardrail") return "Trợ lý Thoại Sơn";
     const m = n.match(/^gemma-(\d+)-(\d+)b/i);
     if (m) return `Gemma ${m[1]} ${m[2]}B`;
     if (/^gemini/i.test(n))
@@ -253,6 +255,14 @@
       list.split(/[,\s]+/).forEach((x) => x && ids.push(Number(x)));
       return "";
     });
+    let specIds = [];
+    text = text.replace(/\[SPEC:\s*([^\]]*)\]/gi, (_, s) => {
+      s.split(/[,\s]+/)
+        .map((x) => x.trim())
+        .filter((x) => x.length >= 6)
+        .forEach((id) => specIds.push(id));
+      return "";
+    });
     let follow = [];
     text = text.replace(/\[GOI_Y:\s*([^\]]*)\]/gi, (_, s) => {
       follow = s
@@ -262,7 +272,7 @@
         .slice(0, 3);
       return "";
     });
-    text = text.replace(/\[(?:GOI_Y|LOC_ID):[^\]]*$/i, "");
+    text = text.replace(/\[(?:GOI_Y|LOC_ID|SPEC):[^\]]*$/i, "");
 
     // ── Detect Itinerary JSON block ──────────────────────────────
     // Nhận dạng code block JSON chứa {"itinerary": {placeIds:[...]}} từ AI
@@ -285,6 +295,7 @@
     return {
       text: text.trim(),
       ids: [...new Set(ids)].slice(0, 3),
+      specIds: [...new Set(specIds)].slice(0, 3),
       follow,
       itineraryData,
     };
@@ -301,6 +312,9 @@
     memory: { lastLocation: null, lastCategory: null, shown: [] },
     prices: [],
     ratings: {},
+    specialties: [],
+    sessionCache: new Map(),
+    lastAskAt: 0,
     dataPromise: null,
     modelLabel: null,
     el: {},
@@ -308,46 +322,65 @@
     loadData() {
       if (this.dataPromise) return this.dataPromise;
       this.dataPromise = (async () => {
+        // 1. Đọc dữ liệu sẵn có trong RAM & OfflineCache ngay lập tức (không chặn gọi AI)
+        this.prices = window.allPriceItemsCache || [];
+        if (window.OfflineCache?.get) {
+          try {
+            const cached = await window.OfflineCache.get("specialties_public");
+            if (cached?.data && Array.isArray(cached.data) && cached.data.length) {
+              this.specialties = cached.data;
+            }
+          } catch (_) {}
+        }
+
+        // 2. Các truy vấn mạng phụ trợ chạy hoàn toàn ở nền (không bắt người dùng chờ)
         const supa = G.supa();
-        const jobs = [];
-        if (!(window.allPriceItemsCache || []).length && supa) {
-          jobs.push(
+        if (supa && navigator.onLine !== false) {
+          supa
+            .from("specialties")
+            .select("id, name, category, price_range, description, seller_name, address, lat, lng, is_featured, featured_until, view_count")
+            .eq("is_active", true)
+            .order("is_featured", { ascending: false })
+            .order("view_count", { ascending: false })
+            .then(({ data }) => {
+              if (Array.isArray(data) && data.length) {
+                this.specialties = data;
+                window.OfflineCache?.set?.("specialties_public", data).catch(() => {});
+              }
+            })
+            .catch(() => {});
+
+          if (!(window.allPriceItemsCache || []).length) {
             supa
               .from("price_items")
               .select("*")
               .then(({ data }) => {
                 window.allPriceItemsCache = data || [];
-              }),
-          );
+                this.prices = window.allPriceItemsCache;
+              })
+              .catch(() => {});
+          }
+
+          supa
+            .from("reviews")
+            .select("location_id, rating")
+            .then(({ data }) => {
+              const acc = {};
+              (data || []).forEach((r) => {
+                if (!r.rating) return;
+                const a = (acc[r.location_id] ||= { sum: 0, count: 0 });
+                a.sum += Number(r.rating);
+                a.count++;
+              });
+              Object.keys(acc).forEach((id) => {
+                this.ratings[id] = {
+                  avg: acc[id].sum / acc[id].count,
+                  count: acc[id].count,
+                };
+              });
+            })
+            .catch(() => {});
         }
-        if (supa) {
-          jobs.push(
-            supa
-              .from("reviews")
-              .select("location_id, rating")
-              .then(({ data }) => {
-                const acc = {};
-                (data || []).forEach((r) => {
-                  if (!r.rating) return;
-                  const a = (acc[r.location_id] ||= { sum: 0, count: 0 });
-                  a.sum += Number(r.rating);
-                  a.count++;
-                });
-                Object.keys(acc).forEach((id) => {
-                  this.ratings[id] = {
-                    avg: acc[id].sum / acc[id].count,
-                    count: acc[id].count,
-                  };
-                });
-              }),
-          );
-        }
-        try {
-          await Promise.all(jobs);
-        } catch (e) {
-          console.warn("Trợ lý: không tải được một phần dữ liệu", e);
-        }
-        this.prices = window.allPriceItemsCache || [];
         this.updateStatus();
       })();
       return this.dataPromise;
@@ -721,6 +754,7 @@
     },
 
     renderCard(c) {
+      if (c && c.nodeType === 1) return c;
       const card = document.createElement("div");
       card.className = "ts-card";
       const distText =
@@ -767,10 +801,11 @@
     },
 
     remember(cards) {
-      if (!cards.length) return;
-      this.memory.lastLocation = cards[0].loc;
-      this.memory.lastCategory = cards[0].category;
-      cards.forEach((c) => {
+      const locCards = (cards || []).filter((c) => c && c.loc);
+      if (!locCards.length) return;
+      this.memory.lastLocation = locCards[0].loc;
+      this.memory.lastCategory = locCards[0].category;
+      locCards.forEach((c) => {
         if (!this.memory.shown.includes(c.loc.id))
           this.memory.shown.push(c.loc.id);
       });
@@ -781,21 +816,55 @@
         .trim()
         .slice(0, MAX_INPUT);
       if (!text || this.busy) return;
+
+      // Chống bấm gửi liên tục (cooldown 1.8 giây)
+      const now = Date.now();
+      if (now - this.lastAskAt < ASK_COOLDOWN_MS) {
+        window.Toast?.show("Bạn đợi 1–2 giây rồi gửi câu tiếp theo nhé!", "info");
+        return;
+      }
+      this.lastAskAt = now;
+
       this.addUser(text);
       this.setBusy(true);
       this.showTyping();
       const t0 = Date.now();
 
+      // Chặn sớm chuỗi lặp ký tự spam ngay ở trình duyệt (0 gọi mạng, 0 token)
+      if (/(.)\1{14,}/.test(text)) {
+        this.hideTyping();
+        this.addBot(
+          "<p>Tin nhắn có nhiều ký tự lặp lại, bạn hãy gõ ngắn gọn câu hỏi về địa điểm, giá cả hoặc đặc sản Thoại Sơn nhé!</p>",
+          [],
+        );
+        this.setBusy(false);
+        return;
+      }
+
       let result = null;
       let errKind = null;
+      const lang = window.I18n?.getLang?.() || "vi";
+      const cacheKey = `${lang}:${noTone(text)}`;
+      const isLocSensitive = /(gan toi|gan day|quanh day|near me)/i.test(noTone(text));
 
       try {
         await this.loadData();
-        if (this.aiAvailable()) {
+        this.prices = window.allPriceItemsCache || this.prices || [];
+
+        // Trả ngay từ bộ nhớ phiên nếu người dùng bấm lại cùng câu hỏi độc lập
+        if (!isLocSensitive && this.history.length === 0 && this.sessionCache.has(cacheKey)) {
+          const cached = this.sessionCache.get(cacheKey);
+          result = this.formatAI(cached.raw);
+          this.modelLabel = cached.label;
+        } else if (this.aiAvailable()) {
           const ai = await this.callAI(text);
           if (ai) {
             result = this.formatAI(ai.text);
-            if (ai) this.modelLabel = ai.label;
+            this.modelLabel = ai.label;
+            if (!isLocSensitive && result && ai.label !== "Trợ lý Thoại Sơn") {
+              if (this.sessionCache.size > 30) this.sessionCache.clear();
+              this.sessionCache.set(cacheKey, { raw: ai.text, label: ai.label });
+            }
           }
         }
       } catch (e) {
@@ -884,20 +953,36 @@
       });
     },
 
-    buildSystemPrompt() {
+    buildSystemPrompt(userText = "") {
       const locs = G.locs();
       const ref = G.user() || DEFAULT_CENTER;
+      const qPlain = noTone(userText);
+      const qWords = qPlain.split(" ").filter((w) => w.length >= 2);
+      const wantFood = /(an gi|quan an|bun|com|ca phe|nuoc|nhau|am thuc)/.test(qPlain);
+      const wantHotel = /(khach san|nha nghi|luu tru|ngu|phong)/.test(qPlain);
+      const wantTour = /(di choi|tham quan|canh dep|check in|lich trinh|lo trinh)/.test(qPlain);
+
+      // RAG nhẹ: chỉ lấy tối đa 12 địa điểm liên quan/gần nhất thay vì 60 địa điểm
       const rows = locs
         .map((l) => {
           const [lng, lat] = l.geometry.coordinates;
-          return { l, d: km(ref[1], ref[0], lat, lng) };
+          const d = km(ref[1], ref[0], lat, lng);
+          const namePlain = noTone(`${l.properties.name || ""} ${l.properties.description || ""}`);
+          let rel = 0;
+          qWords.forEach((w) => {
+            if (w.length >= 3 && namePlain.includes(w)) rel += 2;
+          });
+          if (wantFood && l.properties.category === "Quán ăn") rel += 4;
+          if (wantHotel && l.properties.category === "Khách sạn") rel += 4;
+          if (wantTour && l.properties.category === "Du lịch") rel += 3;
+          return { l, d, rel };
         })
-        .sort((a, b) => a.d - b.d)
-        .slice(0, 60)
+        .sort((a, b) => b.rel - a.rel || a.d - b.d)
+        .slice(0, 12)
         .map(({ l, d }) => {
           const ps = this.prices
             .filter((p) => Number(p.location_id) === Number(l.id))
-            .slice(0, 5)
+            .slice(0, 4)
             .map(
               (p) =>
                 `${p.item_name}:${money(p.price_min)}${
@@ -905,39 +990,66 @@
                 }đ/${p.unit}`,
             )
             .join(", ");
-          const desc = (l.properties.description || "").slice(0, 90);
-          return `[ID:${l.id}] ${l.properties.name} (${l.properties.category}, cách ${d.toFixed(1)}km) | ${desc} | Giá: ${ps || "chưa niêm yết"}`;
+          const desc = (l.properties.description || "").slice(0, 75);
+          return `[ID:${l.id}] ${l.properties.name} (${l.properties.category}, ${d.toFixed(1)}km) | ${desc} | Giá: ${ps || "chưa niêm yết"}`;
         })
         .join("\n");
 
-      const kb = window.TS_KB_TEXT ? window.TS_KB_TEXT() : "";
+      // RAG kho kiến thức: chỉ trích tối đa 3 mục khớp từ khóa nhất thay vì toàn bộ 400+ dòng
+      const stripHtml = (h) =>
+        String(h || "")
+          .replace(/<br\s*\/?>/gi, " ")
+          .replace(/<[^>]+>/g, "")
+          .replace(/\s+/g, " ")
+          .trim();
+      const kbItems = Array.isArray(window.TS_KB) ? window.TS_KB : [];
+      const kb = kbItems
+        .map((item) => {
+          const score = (item.keywords || []).reduce(
+            (acc, kw) => acc + (qPlain.includes(kw) ? 3 : 0),
+            0,
+          );
+          return { item, score };
+        })
+        .sort((a, b) => b.score - a.score)
+        .filter((x, idx) => x.score > 0 || idx < 2)
+        .slice(0, 3)
+        .map((x) => `- ${x.item.title}: ${stripHtml(x.item.answer)}`)
+        .join("\n");
 
-      return `Bạn là "Trợ lý Thoại Sơn", một hướng dẫn viên du lịch thân thiện, trả lời các câu hỏi về tỉnh An Giang, đặc biệt là xã Thoại Sơn (Núi Sập, Hồ Ông Thoại, Óc Eo – Ba Thê).
+      return `Bạn là "Trợ lý Thoại Sơn", hướng dẫn viên du lịch thân thiện tại xã Thoại Sơn, tỉnh An Giang.
+QUY TẮC:
+1. Trả lời tiếng Việt tự nhiên, ngắn gọn (2–4 câu hoặc tối đa 4 gạch đầu dòng "- "), không viết bảng.
+2. Chỉ dựa vào dữ liệu bên dưới, KHÔNG bịa giá tiền hay địa chỉ. Từ chối lịch sự trong 1 câu nếu câu hỏi ngoài du lịch An Giang.
+3. Khi nhắc địa điểm trong danh sách, thêm [LOC_ID:số] ở cuối (tối đa 3 mã).
+4. Dòng cuối cùng luôn là: [GOI_Y: câu hỏi 1 | câu hỏi 2 | câu hỏi 3] (mỗi câu dưới 8 từ).
 
-CÁCH TRẢ LỜI (rất quan trọng):
-1. Viết tiếng Việt ĐƠN GIẢN như đang nói chuyện với khách du lịch: câu ngắn, từ dễ hiểu, không dùng từ chuyên môn. Nếu buộc phải dùng thì giải thích ngay bằng một câu ngắn.
-2. Đi thẳng vào câu trả lời, dài 2–5 câu, hoặc tối đa 4 gạch đầu dòng (bắt đầu bằng "- "). Không viết bảng, không viết tiêu đề.
-3. Có thể dùng **in đậm** cho tên địa điểm, số tiền, giờ giấc, ngày tháng.
-4. Chỉ dựa vào PHẦN KIẾN THỨC và DANH SÁCH ĐỊA ĐIỂM bên dưới. TUYỆT ĐỐI không bịa giá tiền, giờ mở cửa, số điện thoại hay địa chỉ. Nếu chưa chắc, hãy nói "mình chưa chắc" và khuyên hỏi người địa phương hoặc UBND xã.
-5. Với câu hỏi chung về An Giang, được dùng thêm hiểu biết chung đáng tin cậy, nhưng phải nói rõ đó là thông tin tham khảo nếu không chắc.
-6. Nếu câu hỏi không liên quan đến du lịch, lịch sử, văn hóa, ăn uống, đi lại ở An Giang: từ chối lịch sự trong 1 câu rồi gợi ý chủ đề bạn giúp được.
-7. Khi nhắc tới địa điểm có trong danh sách, thêm mã [LOC_ID:số] ở cuối câu trả lời (tối đa 3 mã) để hiện thẻ bản đồ.
-8. Dòng CUỐI CÙNG luôn là gợi ý hỏi tiếp, đúng dạng: [GOI_Y: câu hỏi 1 | câu hỏi 2 | câu hỏi 3]. Mỗi câu dưới 8 từ, viết như khách đang hỏi.
-
-PHẦN KIẾN THỨC:
+KIẾN THỨC:
 ${kb}
 
-DANH SÁCH ĐỊA ĐIỂM & GIÁ NIÊM YẾT (gần nhất trước):
+ĐỊA ĐIỂM & GIÁ:
 ${rows || "(chưa có dữ liệu)"}`;
     },
 
     async callAI(userText) {
-      const system = this.buildSystemPrompt();
-      const hist = this.history.slice(-8);
+      // Giữ tối đa 6 lượt lịch sử gần nhất (cắt gọn <= 250 ký tự/lượt) để giảm token
+      const hist = this.history.slice(-6).map((h) => ({
+        role: h.role === "model" ? "model" : "user",
+        text: String(h.parts?.[0]?.text || "").slice(0, 250),
+      }));
+      const legacyContents = [
+        ...hist.map((h) => ({ role: h.role, parts: [{ text: h.text }] })),
+        { role: "user", parts: [{ text: userText }] },
+      ];
+      const compactSystem = this.buildSystemPrompt(userText);
+
       const keep = (reply) => {
         const clean = parseAI(reply).text;
         this.history.push({ role: "user", parts: [{ text: userText }] });
         this.history.push({ role: "model", parts: [{ text: clean }] });
+        if (this.history.length > 12) {
+          this.history = this.history.slice(-12);
+        }
       };
 
       // Phát hiện offline ngay từ đầu
@@ -949,7 +1061,6 @@ ${rows || "(chưa có dữ liệu)"}`;
 
       const supa = G.supa();
       if (window.USE_SUPABASE_EDGE_GEMINI && supa) {
-        // Bọc trong timeout promise
         const timeoutPromise = new Promise((_, rej) => {
           setTimeout(() => {
             const err = new Error("timeout");
@@ -959,25 +1070,29 @@ ${rows || "(chưa có dữ liệu)"}`;
         });
 
         try {
+          // Gửi song song định dạng mới (v3 Server-RAG) + định dạng tương thích ngược đã nén gọn 80%
+          // để hoạt động trơn tru kể cả khi Edge Function trên Supabase chưa kịp redeploy
           const fetchPromise = supa.functions.invoke("gemini-chat", {
             body: {
-              systemInstruction: system,
-              contents: [
-                ...hist,
-                { role: "user", parts: [{ text: userText }] },
-              ],
+              message: userText,
+              history: hist,
+              userCoords: G.user() || null,
+              lang: window.I18n?.getLang?.() || "vi",
+              systemInstruction: compactSystem,
+              contents: legacyContents,
             },
           });
           const { data, error } = await Promise.race([fetchPromise, timeoutPromise]);
 
           if (error) {
-            // Phân loại lỗi HTTP từ Edge Function
+            // Phân loại chính xác lỗi 429 (quá tải quota) vs lỗi 5xx/4xx (lỗi dịch vụ/kết nối)
             const status = error?.status || error?.context?.status;
-            const kind =
-              status === 429 ? ERR_QUOTA :
-              (status >= 500 || String(error?.message).includes("quota") || String(error?.message).includes("exhausted")) ? ERR_QUOTA :
-              ERR_SERVER;
-            const enriched = new Error(error.message || "edge error");
+            const errMsg = String(error?.message || "");
+            const isQuotaErr =
+              status === 429 ||
+              /quota|exhausted|rate.?limit/i.test(errMsg);
+            const kind = isQuotaErr ? ERR_QUOTA : ERR_SERVER;
+            const enriched = new Error(errMsg || "edge error");
             enriched.kind = kind;
             throw enriched;
           }
@@ -1002,13 +1117,56 @@ ${rows || "(chưa có dữ liệu)"}`;
       return null;
     },
 
+    buildSpecialtyCard(spec) {
+      const card = document.createElement("div");
+      card.className = "ts-card";
+      const isFeat =
+        spec.is_featured === true &&
+        (!spec.featured_until || new Date(spec.featured_until).getTime() >= Date.now());
+      const detailUrl = `specialties.html?spec=${encodeURIComponent(spec.id)}`;
+      card.innerHTML = `
+        <div class="ts-card-top">
+          <div class="ts-card-name">${esc(spec.name)}${isFeat ? ' <span style="font-size:10px;background:#fef3c7;color:#92400e;padding:1px 6px;border-radius:999px;font-weight:700;margin-left:4px;">★ Nổi bật</span>' : ""}</div>
+          <span class="ts-card-cat" style="background:#fef3c7;color:#92400e;">Đặc sản</span>
+        </div>
+        <div class="ts-card-meta">
+          <span><i class="fa-solid fa-tag"></i> ${esc(spec.price_range || "Liên hệ")}</span>
+          ${spec.seller_name ? `<span><i class="fa-solid fa-store"></i> ${esc(spec.seller_name)}</span>` : ""}
+        </div>
+        <div class="ts-card-actions">
+          <a href="${detailUrl}" class="ts-card-btn primary" style="text-decoration:none;display:inline-flex;align-items:center;gap:5px;">
+            <i class="fa-solid fa-gift"></i> Xem đặc sản
+          </a>
+        </div>`;
+      return card;
+    },
+
+    parseSpecialtyMinPrice(priceRange) {
+      const s = String(priceRange || "").toLowerCase();
+      // Bắt chuỗi như "85.000đ", "110,000", "200k"
+      const mFull = s.match(/(\d{1,3}(?:[.,]\d{3})+)/);
+      if (mFull) return Number(mFull[1].replace(/[.,]/g, ""));
+      const mK = s.match(/(\d+(?:[.,]\d+)?)\s*k\b/);
+      if (mK) return Math.round(parseFloat(mK[1].replace(",", ".")) * 1000);
+      const mNum = s.match(/\b(\d{4,7})\b/);
+      if (mNum) return Number(mNum[1]);
+      return null;
+    },
+
     formatAI(raw) {
-      const { text, ids, follow, itineraryData } = parseAI(raw);
+      const { text, ids, specIds, follow, itineraryData } = parseAI(raw);
       if (!text) return null;
-      const cards = ids
+      const locCards = ids
         .map((id) => G.locs().find((l) => Number(l.id) === id))
         .filter(Boolean)
         .map((l) => this.buildCard(l));
+
+      const specCards = (specIds || [])
+        .map((sid) => (this.specialties || []).find((s) => String(s.id) === String(sid)))
+        .filter(Boolean)
+        .map((s) => this.buildSpecialtyCard(s));
+
+      const cards = [...locCards, ...specCards];
 
       // Xây bảng tra cứu tên địa điểm → loc để inject inline links
       // Ưu tiên các loc được đề cập (ids), sau đó toàn bộ danh sách
@@ -1193,6 +1351,67 @@ ${rows || "(chưa có dữ liệu)"}`;
         const n = parseFloat(mK[1].replace(",", "."));
         budget = n * (/^(tr|trieu)$/.test(mK[2]) ? 1000000 : 1000);
       } else if (mRaw) budget = Number(mRaw[1]);
+
+      // ── Graceful Fallback: Tìm kiếm Đặc sản / Quà mang về cục bộ (kể cả khi offline) ──
+      const specs = this.specialties || [];
+      const wantsSpecialty = any([
+        "dac san",
+        "qua bieu",
+        "mua qua",
+        "mang ve",
+        "mua sam",
+        "mua gi",
+        "banh phong",
+        "kho ca",
+        "mam",
+        "thot not",
+        "nong san",
+      ]);
+      const directSpecMatches = specs.filter((s) => {
+        const sNorm = norm(`${s.name || ""} ${s.seller_name || ""} ${s.description || ""}`);
+        return plain.length >= 3 && sNorm.includes(plain);
+      });
+
+      if ((wantsSpecialty || directSpecMatches.length > 0) && specs.length > 0) {
+        let pool = directSpecMatches.length > 0 ? directSpecMatches : [...specs];
+        // Sắp xếp ưu tiên nổi bật (is_featured còn hạn)
+        pool.sort((a, b) => {
+          const fa = a.is_featured && (!a.featured_until || new Date(a.featured_until).getTime() >= Date.now()) ? 1 : 0;
+          const fb = b.is_featured && (!b.featured_until || new Date(b.featured_until).getTime() >= Date.now()) ? 1 : 0;
+          if (fa !== fb) return fb - fa;
+          return (Number(b.view_count) || 0) - (Number(a.view_count) || 0);
+        });
+
+        if (budget) {
+          const inBudget = pool.filter((s) => {
+            const minP = this.parseSpecialtyMinPrice(s.price_range);
+            return minP === null || minP <= budget;
+          });
+          if (inBudget.length > 0) pool = inBudget;
+        }
+
+        const picked = pool.slice(0, 3);
+        const li = picked
+          .map(
+            (s) =>
+              `<li><strong>${esc(s.name)}</strong> (${esc(s.price_range || "Liên hệ")}) – ${esc(s.seller_name || "Thoại Sơn")}</li>`,
+          )
+          .join("");
+        const title = budget
+          ? `<p>Gợi ý <strong>đặc sản Thoại Sơn</strong> phù hợp ngân sách khoảng <strong>${money(budget)}đ</strong>:</p>`
+          : `<p>Một số <strong>đặc sản Thoại Sơn</strong> nổi bật bạn có thể mua làm quà mang về:</p>`;
+
+        return {
+          html: `${title}<ul>${li}</ul><p style="font-size:12px;color:#64748b;">Xem đầy đủ tại trang <a href="specialties.html">Đặc sản Thoại Sơn</a>.</p>`,
+          cards: picked.map((s) => this.buildSpecialtyCard(s)),
+          follow: [
+            "Mua quà dưới 200k",
+            "Điểm tham quan nổi bật",
+            "Quán ăn ngon và bảng giá",
+          ],
+        };
+      }
+
       if (budget && prices.length) {
         const fit = prices
           .filter(
