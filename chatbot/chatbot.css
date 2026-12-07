@@ -1,28 +1,39 @@
 /* ==========================================================
-   TRỢ LÝ THOẠI SƠN – BONG BÓNG CHAT
-   Tất cả class bắt đầu bằng "ts-" để không đụng giao diện cũ.
-   Muốn dời vị trí bong bóng: đổi --ts-right / --ts-bottom bên dưới.
+   TRỢ LÝ AI THOẠI SƠN – GIAO DIỆN ĐỒNG BỘ HỆ THỐNG MỚI
+   Phong cách: Xanh thông trầm (#0b2e22 -> #144d38), ánh vàng
+   champagne (#f6e29c), ngọc lục bảo (#0f766e), nền giấy ấm
+   (#fafaf8) phủ họa tiết bông tuyết chìm tinh tế.
    ========================================================== */
 
 #ts-chat-root {
-  /* Vị trí bong bóng (desktop - nằm trên cụm zoom/compass MapLibre) */
   --ts-right: 14px;
   --ts-bottom: 156px;
 
-  --ts-grad: linear-gradient(135deg, #0891b2 0%, #2563eb 100%);
-  --ts-blue: #2563eb;
-  --ts-ink: #0f172a;
-  --ts-ink-2: #475569;
-  --ts-ink-3: #94a3b8;
-  --ts-line: rgba(15, 23, 42, 0.09);
-  --ts-bg: #f3f6fb;
-  --ts-amber: #f59e0b;
-  --ts-ease: cubic-bezier(0.22, 1, 0.36, 1);
-  --ts-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --ts-pine-grad: linear-gradient(115deg, #0b2e22 0%, #144d38 54%, #0d3627 100%);
+  --ts-user-grad: linear-gradient(135deg, #0f3d2e 0%, #155e46 100%);
+  --ts-accent: #0f766e;
+  --ts-accent-soft: #f0fdfa;
+  --ts-accent-border: #99f6e4;
+  --ts-gold: #f6e29c;
+  --ts-gold-deep: #c89d3c;
+  --ts-cranberry: #e11d48;
 
-  font-family: "Be Vietnam Pro", -apple-system, "Segoe UI", Roboto, sans-serif;
+  --ts-ink: #1f2937;
+  --ts-ink-2: #4b5563;
+  --ts-ink-3: #6b7280;
+  --ts-line: #e5e7eb;
+  --ts-line-strong: #d1d5db;
+  --ts-surface: #ffffff;
+  --ts-bg: #fafaf8;
+
+  --ts-snow-bg: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120' fill='none'%3E%3Cg stroke='%2314532d' stroke-opacity='0.06' stroke-width='1' stroke-linecap='round'%3E%3Cpath d='M26 16v16M18 24h16M20.3 18.3l11.4 11.4M31.7 18.3L20.3 29.7'/%3E%3Cpath d='M90 72v14M83 79h14M85 74l10 10M95 74L85 84'/%3E%3C/g%3E%3Cg stroke='%23c29532' stroke-opacity='0.09' stroke-width='1' stroke-linecap='round'%3E%3Cpath d='M86 20v10M81 25h10M82.5 21.5l7 7M89.5 21.5l-7 7'/%3E%3Cpath d='M34 82v10M29 87h10M30.5 83.5l7 7M37.5 83.5l-7 7'/%3E%3C/g%3E%3Ccircle cx='60' cy='52' r='1.3' fill='%23c29532' fill-opacity='0.1'/%3E%3C/svg%3E");
+
+  --ts-ease: cubic-bezier(0.22, 1, 0.36, 1);
+
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   color: var(--ts-ink);
 }
+
 #ts-chat-root *,
 #ts-chat-root *::before,
 #ts-chat-root *::after {
@@ -33,106 +44,146 @@
   font-family: inherit;
 }
 
-/* ---------- BONG BÓNG (nút nổi) ---------- */
+.ts-star-icon {
+  width: 14px;
+  height: 14px;
+  color: var(--ts-gold);
+  flex-shrink: 0;
+}
+
+/* ---------- 1. NÚT NỔI TRỢ LÝ AI (FAB) ---------- */
 .ts-fab {
   position: fixed;
   right: var(--ts-right);
   bottom: var(--ts-bottom);
   z-index: var(--z-fab-chatbot, 600);
-  width: 56px;
-  height: 56px;
-  border: 0;
-  border-radius: 50%;
-  background: var(--ts-grad);
-  color: #fff;
-  font-size: 25px;
+  width: 52px;
+  height: 52px;
+  border-radius: 14px;
+  border: 1.5px solid rgba(246, 226, 156, 0.72);
+  background: var(--ts-pine-grad);
+  color: #ffffff;
   cursor: pointer;
   display: grid;
   place-items: center;
   box-shadow:
-    0 12px 28px -6px rgba(37, 99, 235, 0.55),
-    0 3px 8px rgba(15, 23, 42, 0.18);
+    inset 0 2px 2px rgba(255, 255, 255, 0.28),
+    0 10px 24px -6px rgba(11, 46, 34, 0.45),
+    0 2px 6px rgba(15, 23, 42, 0.14);
   transition:
-    transform 0.35s var(--ts-spring),
-    opacity 0.25s ease,
-    visibility 0.25s;
-  animation: tsFabIn 0.7s var(--ts-spring) both;
+    transform 0.24s var(--ts-ease),
+    box-shadow 0.24s var(--ts-ease),
+    border-color 0.24s ease,
+    opacity 0.22s ease,
+    visibility 0.22s;
+  animation: tsFabIn 0.5s var(--ts-ease) both;
   -webkit-tap-highlight-color: transparent;
 }
+.ts-fab-svg {
+  width: 24px;
+  height: 24px;
+  display: block;
+}
 .ts-fab:hover {
-  transform: scale(1.08) rotate(-6deg);
+  transform: translateY(-2px);
+  border-color: #f6e29c;
+  box-shadow:
+    inset 0 2px 2px rgba(255, 255, 255, 0.35),
+    0 14px 28px -6px rgba(11, 46, 34, 0.55),
+    0 0 0 3px rgba(246, 226, 156, 0.22);
 }
 .ts-fab:active {
-  transform: scale(0.94);
+  transform: translateY(0) scale(0.96);
 }
 .ts-fab.is-hidden {
   opacity: 0;
   visibility: hidden;
-  transform: scale(0.5);
+  transform: scale(0.85);
   pointer-events: none;
 }
-/* Vòng sóng nhắc người dùng (chỉ chạy tới khi mở lần đầu) */
 .ts-fab.is-new::before {
   content: "";
   position: absolute;
-  inset: 0;
-  border-radius: 50%;
-  border: 2px solid rgba(37, 99, 235, 0.55);
-  animation: tsRing 2.2s ease-out infinite;
+  inset: -2px;
+  border-radius: 16px;
+  border: 1.5px solid rgba(217, 174, 82, 0.55);
+  animation: tsRing 2.6s ease-out infinite;
   pointer-events: none;
 }
+/* Chấm đỏ cranberry đồng bộ với nút menu lọc trên bản đồ */
 .ts-fab-dot {
   position: absolute;
-  top: 1px;
-  right: 1px;
-  width: 15px;
-  height: 15px;
+  top: -3px;
+  right: -3px;
+  width: 12px;
+  height: 12px;
   border-radius: 50%;
-  background: var(--ts-amber);
-  border: 2.5px solid #fff;
+  background: var(--ts-cranberry);
+  border: 2px solid #fffdf9;
+  box-shadow: 0 1px 4px rgba(159, 18, 57, 0.4);
   display: none;
 }
 .ts-fab.is-new .ts-fab-dot {
   display: block;
 }
 
-/* Lời chào nhỏ cạnh bong bóng */
+/* ---------- 2. THẺ CHÀO GỢI Ý CẠNH NÚT FAB ---------- */
 .ts-teaser {
   position: fixed;
-  right: calc(var(--ts-right) + 66px);
-  bottom: calc(var(--ts-bottom) + 6px);
+  right: calc(var(--ts-right) + 62px);
+  bottom: calc(var(--ts-bottom) + 2px);
   z-index: var(--z-fab-chatbot, 600);
-  max-width: min(272px, calc(100vw - 110px));
-  padding: 10px 30px 10px 14px;
-  background: #fff;
-  border-radius: 16px 16px 4px 16px;
+  max-width: min(264px, calc(100vw - 96px));
+  padding: 10px 28px 10px 13px;
+  background-color: rgba(253, 250, 243, 0.96);
+  background-image:
+    var(--ts-snow-bg),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.96) 0%, rgba(253, 249, 240, 0.92) 100%);
+  background-size: 120px 120px, 100% 100%;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid rgba(15, 61, 46, 0.22);
+  border-top: 2px solid #ffffff;
+  border-radius: 12px 12px 4px 12px;
   box-shadow:
-    0 10px 28px -8px rgba(15, 23, 42, 0.28),
-    0 2px 6px rgba(15, 23, 42, 0.08);
-  font-size: 13.5px;
-  line-height: 1.4;
-  font-weight: 600;
+    inset 0 1px 2px rgba(255, 255, 255, 0.9),
+    0 10px 26px -6px rgba(11, 46, 34, 0.22);
+  font-size: 13px;
+  line-height: 1.35;
   color: var(--ts-ink);
   cursor: pointer;
   opacity: 0;
   visibility: hidden;
-  transform: translateX(14px) scale(0.92);
+  transform: translateX(10px);
   transform-origin: right bottom;
   transition:
-    opacity 0.35s ease,
-    transform 0.45s var(--ts-spring),
-    visibility 0.35s;
+    opacity 0.28s ease,
+    transform 0.32s var(--ts-ease),
+    visibility 0.28s;
 }
 .ts-teaser.show {
   opacity: 1;
   visibility: visible;
   transform: none;
 }
+.ts-teaser-head {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-family: "Be Vietnam Pro", "Inter", sans-serif;
+  font-weight: 700;
+  color: #0b2e22;
+}
+.ts-teaser-head .ts-star-icon {
+  color: var(--ts-gold-deep);
+  width: 12px;
+  height: 12px;
+}
 .ts-teaser small {
   display: block;
   font-weight: 500;
   color: var(--ts-ink-2);
-  font-size: 12px;
+  font-size: 11.5px;
   margin-top: 2px;
 }
 .ts-teaser-x {
@@ -142,90 +193,122 @@
   width: 22px;
   height: 22px;
   border: 0;
-  border-radius: 50%;
+  border-radius: 6px;
   background: transparent;
   color: var(--ts-ink-3);
-  font-size: 12px;
+  font-size: 11px;
   cursor: pointer;
+  display: grid;
+  place-items: center;
 }
 .ts-teaser-x:hover {
-  background: #f1f5f9;
+  background: rgba(15, 61, 46, 0.08);
   color: var(--ts-ink);
 }
 
-/* ---------- KHUNG CHAT ---------- */
+/* ---------- 3. KHUNG CHAT CHÍNH (PANEL) ---------- */
 .ts-panel {
   position: fixed;
   right: 16px;
   bottom: 16px;
   z-index: var(--z-chatbot-panel, 850);
-  width: 392px;
-  height: min(680px, calc(100vh - 56px - 32px));
-  height: min(680px, calc(100dvh - 56px - 32px));
+  width: 390px;
+  height: min(650px, calc(100vh - var(--navbar-h, 58px) - 24px));
+  height: min(650px, calc(100dvh - var(--navbar-h, 58px) - 24px));
   display: flex;
   flex-direction: column;
   background: var(--ts-bg);
-  border-radius: 22px;
+  border-radius: 14px;
   overflow: hidden;
+  border: 1px solid rgba(15, 61, 46, 0.24);
   box-shadow:
-    0 30px 70px -18px rgba(15, 23, 42, 0.45),
-    0 8px 20px rgba(15, 23, 42, 0.12);
-  border: 1px solid rgba(255, 255, 255, 0.7);
+    0 24px 56px -14px rgba(11, 46, 34, 0.36),
+    0 6px 16px -4px rgba(15, 23, 42, 0.1);
   transform-origin: right bottom;
   opacity: 0;
   visibility: hidden;
-  transform: translateY(16px) scale(0.9);
+  transform: translateY(14px) scale(0.97);
   transition:
-    transform 0.45s var(--ts-ease),
-    opacity 0.3s ease,
-    visibility 0s linear 0.45s;
+    transform 0.3s var(--ts-ease),
+    opacity 0.22s ease,
+    visibility 0s linear 0.3s;
 }
 .ts-panel.is-open {
   opacity: 1;
   visibility: visible;
   transform: none;
   transition:
-    transform 0.45s var(--ts-ease),
-    opacity 0.3s ease,
+    transform 0.3s var(--ts-ease),
+    opacity 0.22s ease,
     visibility 0s;
 }
 
-/* Đầu khung */
+/* Đầu khung chat — Đồng bộ trực tiếp với Header Giáng sinh xanh thông & viền vàng champagne */
 .ts-head {
   flex: none;
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 14px 14px 14px 16px;
-  background: var(--ts-grad);
-  color: #fff;
+  padding: 12px 12px 12px 14px;
+  background: var(--ts-pine-grad);
+  border-bottom: 1px solid rgba(235, 208, 124, 0.55);
+  box-shadow: 0 1px 0 rgba(253, 230, 138, 0.14);
+  color: #ffffff;
 }
 .ts-avatar {
   flex: none;
-  width: 42px;
-  height: 42px;
-  border-radius: 50%;
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
   display: grid;
   place-items: center;
-  font-size: 19px;
-  background: rgba(255, 255, 255, 0.22);
-  box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.45);
+  background: rgba(246, 226, 156, 0.13);
+  border: 1px solid rgba(246, 226, 156, 0.55);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18);
+}
+.ts-avatar .ts-star-icon {
+  width: 18px;
+  height: 18px;
+  color: var(--ts-gold);
+  filter: drop-shadow(0 0 4px rgba(246, 226, 156, 0.45));
 }
 .ts-head-text {
   flex: 1;
   min-width: 0;
 }
+.ts-title-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
 .ts-title {
   margin: 0;
-  font-size: 15.5px;
+  font-family: "Be Vietnam Pro", "Inter", sans-serif !important;
+  font-size: 14.5px;
+  font-weight: 700;
+  line-height: 1.25;
+  color: #ffffff !important;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ts-ai-badge {
+  flex: none;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #f6e29c 0%, #dfc068 100%);
+  color: #0b2e22;
+  font-size: 10px;
   font-weight: 800;
-  line-height: 1.2;
+  letter-spacing: 0.04em;
+  line-height: 1.4;
 }
 .ts-status {
-  margin-top: 3px;
+  margin-top: 2px;
   font-size: 11.5px;
   line-height: 1.3;
-  opacity: 0.95;
+  color: rgba(255, 248, 231, 0.82);
   display: flex;
   align-items: center;
   gap: 6px;
@@ -235,60 +318,67 @@
 }
 .ts-status i {
   flex: none;
-  width: 8px;
-  height: 8px;
+  width: 7px;
+  height: 7px;
   border-radius: 50%;
-  background: #4ade80;
-  box-shadow: 0 0 0 3px rgba(74, 222, 128, 0.3);
+  background: #34d399;
+  box-shadow: 0 0 0 2.5px rgba(52, 211, 153, 0.25);
+}
+.ts-status.is-offline {
+  color: #fde68a;
 }
 .ts-status.is-offline i {
   background: #fbbf24;
-  box-shadow: 0 0 0 3px rgba(251, 191, 36, 0.3);
+  box-shadow: 0 0 0 2.5px rgba(251, 191, 36, 0.25);
 }
+
 .ts-head-btn {
   flex: none;
-  width: 44px;
-  height: 44px;
-  border: 0;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.18);
-  color: #fff;
-  font-size: 15px;
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.08);
+  color: rgba(255, 252, 245, 0.9);
+  font-size: 13.5px;
   cursor: pointer;
   display: grid;
   place-items: center;
-  transition:
-    background 0.2s,
-    transform 0.3s var(--ts-spring);
+  transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease;
 }
 .ts-head-btn:hover {
-  background: rgba(255, 255, 255, 0.32);
-  transform: scale(1.08);
+  background: rgba(255, 255, 255, 0.18);
+  border-color: rgba(246, 226, 156, 0.65);
+  color: #ffffff;
 }
-.ts-head-btn.is-active {
-  background: #fff;
-  color: var(--ts-blue);
+.ts-head-btn--clear:hover {
+  background: rgba(225, 29, 72, 0.22);
+  border-color: rgba(253, 164, 175, 0.6);
+  color: #ffe4e6;
 }
 
-/* Vùng tin nhắn */
+/* ---------- 4. VÙNG TIN NHẮN & BONG BÓNG HỘI THOẠI ---------- */
 .ts-msgs {
   position: relative;
   flex: 1;
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: 16px 14px 8px;
+  padding: 14px 13px 10px;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 11px;
   scroll-behavior: smooth;
-  background: linear-gradient(180deg, #f6f9fd 0%, #eef3fb 100%);
+  background-color: var(--ts-bg);
+  background-image: var(--ts-snow-bg);
+  background-size: 120px 120px;
 }
+
 .ts-row {
   display: flex;
   align-items: flex-start;
   gap: 8px;
   max-width: 92%;
-  animation: tsPop 0.4s var(--ts-ease) both;
+  animation: tsPop 0.28s var(--ts-ease) both;
 }
 .ts-row.bot {
   align-self: flex-start;
@@ -297,43 +387,48 @@
   align-self: flex-end;
   flex-direction: row-reverse;
 }
+
 .ts-mini-avatar {
   flex: none;
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  background: var(--ts-grad);
-  color: #fff;
+  width: 27px;
+  height: 27px;
+  border-radius: 8px;
+  background: #0f3d2e;
+  border: 1px solid rgba(246, 226, 156, 0.5);
+  color: var(--ts-gold);
   display: grid;
   place-items: center;
-  font-size: 12px;
+  margin-top: 1px;
 }
+
 .ts-col {
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 7px;
 }
+
 .ts-bubble {
-  padding: 11px 14px;
-  font-size: 14.5px;
-  line-height: 1.55;
+  padding: 10px 13px;
+  font-size: 13.8px;
+  line-height: 1.56;
   max-width: 100%;
   word-wrap: break-word;
   overflow-wrap: anywhere;
 }
 .ts-row.bot .ts-bubble {
-  background: #fff;
-  color: #1e293b;
+  background: #ffffff;
+  color: var(--ts-ink);
   border: 1px solid var(--ts-line);
-  border-radius: 18px 18px 18px 5px;
-  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+  border-radius: 4px 12px 12px 12px;
+  box-shadow: 0 1px 2px rgba(17, 24, 39, 0.04);
 }
 .ts-row.user .ts-bubble {
-  background: var(--ts-grad);
-  color: #fff;
-  border-radius: 18px 18px 5px 18px;
-  box-shadow: 0 8px 18px -8px rgba(37, 99, 235, 0.6);
+  background: var(--ts-user-grad);
+  color: #ffffff;
+  border: 1px solid rgba(246, 226, 156, 0.24);
+  border-radius: 12px 4px 12px 12px;
+  box-shadow: 0 4px 12px -4px rgba(11, 46, 34, 0.35);
 }
 .ts-bubble p {
   margin: 0 0 6px;
@@ -344,20 +439,24 @@
 .ts-bubble ul,
 .ts-bubble ol {
   margin: 4px 0 6px;
-  padding-left: 20px;
+  padding-left: 19px;
 }
 .ts-bubble li {
   margin-bottom: 3px;
 }
 .ts-bubble strong {
   font-weight: 700;
-  color: #0b3b8f;
+  color: #0b2e22;
 }
 .ts-row.user .ts-bubble strong {
-  color: #fff;
+  color: #fef3c7;
+}
+.ts-bubble a {
+  color: var(--ts-accent);
+  font-weight: 600;
 }
 
-/* Hiệu ứng "đang soạn" */
+/* Hiệu ứng đang soạn */
 .ts-dots {
   display: inline-flex;
   gap: 4px;
@@ -365,10 +464,10 @@
   padding: 4px 2px;
 }
 .ts-dots span {
-  width: 7px;
-  height: 7px;
+  width: 6.5px;
+  height: 6.5px;
   border-radius: 50%;
-  background: #94a3b8;
+  background: var(--ts-accent);
   animation: tsBounce 1.2s infinite ease-in-out both;
 }
 .ts-dots span:nth-child(2) {
@@ -378,27 +477,23 @@
   animation-delay: 0.3s;
 }
 
-/* Thẻ mẫu câu hỏi (lúc chào) */
+/* ---------- 5. LƯỚI CHỦ ĐỀ HỎI NHANH LÚC CHÀO ---------- */
 .ts-tpl-wrap {
   align-self: stretch;
-  animation: tsPop 0.5s var(--ts-ease) 0.12s both;
+  animation: tsPop 0.34s var(--ts-ease) 0.06s both;
 }
 .ts-tpl-label {
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 700;
-  color: var(--ts-ink-2);
-  margin: 2px 4px 8px;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-.ts-tpl-label i {
-  color: var(--ts-amber);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--ts-ink-3);
+  margin: 2px 2px 7px;
 }
 .ts-tpl-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 8px;
+  gap: 7px;
 }
 .ts-tpl {
   display: flex;
@@ -406,33 +501,34 @@
   gap: 9px;
   text-align: left;
   padding: 9px 10px;
-  background: #fff;
+  background: #ffffff;
   border: 1px solid var(--ts-line);
-  border-radius: 14px;
+  border-radius: 10px;
   cursor: pointer;
-  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
   transition:
-    transform 0.3s var(--ts-ease),
-    box-shadow 0.3s,
-    border-color 0.2s;
+    background-color 0.18s ease,
+    border-color 0.18s ease,
+    box-shadow 0.18s ease;
 }
 .ts-tpl:hover {
-  transform: translateY(-3px);
-  border-color: rgba(37, 99, 235, 0.45);
-  box-shadow: 0 10px 20px -10px rgba(37, 99, 235, 0.45);
+  background: #fcfdfd;
+  border-color: var(--ts-accent);
+  box-shadow: 0 4px 12px -4px rgba(15, 118, 110, 0.16);
 }
 .ts-tpl:active {
-  transform: scale(0.97);
+  background: var(--ts-accent-soft);
 }
 .ts-tpl-emoji {
   flex: none;
-  width: 36px;
-  height: 36px;
-  border-radius: 11px;
-  background: #eef4ff;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  background: var(--ts-accent-soft);
+  border: 1px solid rgba(15, 118, 110, 0.16);
+  color: var(--ts-accent);
   display: grid;
   place-items: center;
-  font-size: 19px;
+  font-size: 13.5px;
   line-height: 1;
 }
 .ts-tpl-text {
@@ -442,34 +538,34 @@
   gap: 1px;
 }
 .ts-tpl-title {
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: 700;
   color: var(--ts-ink);
   line-height: 1.25;
 }
 .ts-tpl-hint {
-  font-size: 11.5px;
-  color: var(--ts-ink-2);
+  font-size: 11px;
+  color: var(--ts-ink-3);
   line-height: 1.3;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
-/* Thẻ địa điểm */
+/* ---------- 6. THẺ ĐỊA ĐIỂM & ĐẶC SẢN TRONG KHUNG CHAT ---------- */
 .ts-card {
-  background: #fff;
+  background: #ffffff;
   border: 1px solid var(--ts-line);
-  border-radius: 14px;
-  padding: 10px 12px;
+  border-radius: 10px;
+  padding: 10px 11px;
   display: flex;
   flex-direction: column;
   gap: 6px;
-  box-shadow: 0 2px 8px -3px rgba(15, 23, 42, 0.12);
-  transition:
-    transform 0.3s var(--ts-ease),
-    box-shadow 0.3s;
+  box-shadow: 0 2px 6px -2px rgba(17, 24, 39, 0.06);
+  transition: border-color 0.18s ease;
 }
 .ts-card:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 10px 20px -10px rgba(15, 23, 42, 0.25);
+  border-color: var(--ts-line-strong);
 }
 .ts-card-top {
   display: flex;
@@ -478,32 +574,55 @@
   gap: 8px;
 }
 .ts-card-name {
-  font-size: 14px;
+  font-family: "Be Vietnam Pro", "Inter", sans-serif;
+  font-size: 13.5px;
   font-weight: 700;
   line-height: 1.3;
   color: var(--ts-ink);
+}
+.ts-feat-tag {
+  display: inline-block;
+  font-size: 10px;
+  background: #fef3c7;
+  color: #92400e;
+  border: 1px solid #fde68a;
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-weight: 700;
+  margin-left: 4px;
+  vertical-align: middle;
 }
 .ts-pill {
   flex: none;
   font-size: 11px;
   font-weight: 600;
-  color: #4338ca;
-  background: #e0e7ff;
+  color: var(--ts-accent);
+  background: var(--ts-accent-soft);
+  border: 1px solid var(--ts-accent-border);
   padding: 2px 8px;
   border-radius: 999px;
   white-space: nowrap;
+}
+.ts-pill--gold {
+  color: #92400e;
+  background: #fffbeb;
+  border-color: #fde68a;
 }
 .ts-card-meta {
   font-size: 12px;
   color: var(--ts-ink-2);
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 10px;
+  gap: 4px 6px;
 }
 .ts-card-price {
-  font-size: 12.5px;
+  font-size: 12px;
   font-weight: 600;
-  color: #047857;
+  color: #0f5132;
+  background: #f4fbf7;
+  border: 1px solid rgba(15, 81, 50, 0.12);
+  border-radius: 6px;
+  padding: 4px 8px;
   line-height: 1.4;
 }
 .ts-card-actions {
@@ -513,43 +632,43 @@
 }
 .ts-btn {
   flex: 1;
-  border: 1px solid #bfdbfe;
-  background: #eff6ff;
-  color: #1d4ed8;
-  border-radius: 10px;
-  padding: 8px 6px;
-  font-size: 12.5px;
+  border: 1px solid #0f3d2e;
+  background: #0f3d2e;
+  color: #ffffff;
+  border-radius: 8px;
+  padding: 7px 8px;
+  font-size: 12px;
   font-weight: 600;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-  transition:
-    transform 0.25s var(--ts-spring),
-    background 0.2s;
+  gap: 5px;
+  transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease;
 }
 .ts-btn:hover {
-  background: #dbeafe;
-  transform: translateY(-1px);
+  background: #14533c;
+  border-color: #14533c;
 }
 .ts-btn.green {
-  border-color: #a7f3d0;
-  background: #ecfdf5;
-  color: #047857;
+  border-color: var(--ts-line-strong);
+  background: #ffffff;
+  color: #0f3d2e;
 }
 .ts-btn.green:hover {
-  background: #d1fae5;
+  background: var(--ts-accent-soft);
+  border-color: var(--ts-accent);
+  color: var(--ts-accent);
 }
 
-/* Hàng gợi ý nhanh */
+/* ---------- 7. HÀNG GỢI Ý NHANH (QUICK CHIPS) ---------- */
 .ts-suggest {
   flex: none;
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 8px 10px 8px 14px;
-  background: #fff;
+  gap: 7px;
+  padding: 7px 10px 7px 12px;
+  background: #ffffff;
   border-top: 1px solid var(--ts-line);
 }
 .ts-suggest[hidden] {
@@ -557,20 +676,25 @@
 }
 .ts-suggest-label {
   flex: none;
-  color: var(--ts-amber);
-  font-size: 14px;
+  display: inline-flex;
+  align-items: center;
+}
+.ts-suggest-label .ts-star-icon {
+  color: var(--ts-gold-deep);
+  width: 13px;
+  height: 13px;
 }
 .ts-chips {
   flex: 1;
   display: flex;
-  gap: 8px;
+  gap: 6px;
   overflow-x: auto;
   scroll-snap-type: x proximity;
   -webkit-overflow-scrolling: touch;
   scrollbar-width: none;
-  padding: 3px 12px 3px 0;
-  -webkit-mask-image: linear-gradient(90deg, #000 90%, transparent);
-  mask-image: linear-gradient(90deg, #000 90%, transparent);
+  padding: 2px 10px 2px 0;
+  -webkit-mask-image: linear-gradient(90deg, #000 92%, transparent);
+  mask-image: linear-gradient(90deg, #000 92%, transparent);
 }
 .ts-chips::-webkit-scrollbar {
   display: none;
@@ -579,124 +703,89 @@
   flex: none;
   scroll-snap-align: start;
   white-space: nowrap;
-  border: 1px solid #c7d7f5;
-  background: #f4f8ff;
-  color: #1e40af;
+  border: 1px solid var(--ts-line-strong);
+  background: #fafafa;
+  color: var(--ts-ink);
   border-radius: 999px;
-  padding: 8px 14px;
-  min-height: 38px;
+  padding: 6px 12px;
+  min-height: 32px;
   display: inline-flex;
   align-items: center;
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 600;
   cursor: pointer;
-  transition:
-    transform 0.25s var(--ts-spring),
-    background 0.2s,
-    color 0.2s;
+  transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease;
 }
 .ts-chip:hover {
-  background: var(--ts-blue);
-  color: #fff;
-  transform: translateY(-2px);
+  background: #0f3d2e;
+  border-color: #0f3d2e;
+  color: #fef3c7;
 }
 .ts-chip:disabled {
   opacity: 0.5;
   cursor: not-allowed;
-  transform: none;
 }
 
-/* Ô nhập */
+/* ---------- 8. KHUNG NHẬP CÂU HỎI & CHÂN KHUNG ---------- */
 .ts-form {
   flex: none;
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 10px 12px 8px;
-  background: #fff;
+  padding: 9px 12px 7px;
+  background: #ffffff;
+  border-top: 1px solid rgba(229, 231, 235, 0.65);
 }
 .ts-input {
   flex: 1;
   min-width: 0;
-  height: 44px;
-  border: 1.5px solid transparent;
-  background: #f1f5f9;
-  border-radius: 999px;
-  padding: 0 16px;
-  font-size: 14.5px;
+  height: 40px;
+  border: 1px solid var(--ts-line-strong);
+  background: #fafafa;
+  border-radius: 10px;
+  padding: 0 13px;
+  font-size: 13.8px;
   color: var(--ts-ink);
   outline: none;
-  transition:
-    border-color 0.2s,
-    background 0.2s,
-    box-shadow 0.2s;
+  transition: border-color 0.18s ease, background-color 0.18s ease, box-shadow 0.18s ease;
 }
 .ts-input::placeholder {
-  color: #94a3b8;
+  color: #9ca3af;
 }
 .ts-input:focus {
-  background: #fff;
-  border-color: var(--ts-blue);
-  box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.12);
+  background: #ffffff;
+  border-color: var(--ts-accent);
+  box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.12);
 }
 .ts-send {
   flex: none;
-  width: 44px;
-  height: 44px;
-  border: 0;
-  border-radius: 50%;
-  background: var(--ts-grad);
-  color: #fff;
-  font-size: 16px;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  border: 1px solid rgba(246, 226, 156, 0.45);
+  background: var(--ts-pine-grad);
+  color: var(--ts-gold);
+  font-size: 14px;
   cursor: pointer;
   display: grid;
   place-items: center;
-  box-shadow: 0 8px 18px -6px rgba(37, 99, 235, 0.6);
-  transition:
-    transform 0.3s var(--ts-spring),
-    opacity 0.2s;
+  transition: opacity 0.18s ease, transform 0.18s ease;
 }
 .ts-send:hover:not(:disabled) {
-  transform: scale(1.1) rotate(-10deg);
+  transform: translateY(-1px);
 }
 .ts-send:disabled {
-  opacity: 0.45;
+  opacity: 0.4;
   cursor: not-allowed;
-  box-shadow: none;
 }
 .ts-foot {
   flex: none;
-  position: relative;
-  padding: 0 40px 10px;
-  background: #fff;
+  padding: 0 14px 9px;
+  background: #ffffff;
   text-align: center;
-  font-size: 11px;
-  line-height: 1.4;
+  font-size: 10.8px;
+  line-height: 1.35;
   color: var(--ts-ink-3);
-}
-.ts-foot-key {
-  position: absolute;
-  right: 10px;
-  top: -4px;
-  width: 28px;
-  height: 28px;
-  border: 0;
-  border-radius: 50%;
-  background: transparent;
-  color: var(--ts-ink-3);
-  font-size: 13px;
-  cursor: pointer;
-  transition:
-    background 0.2s,
-    color 0.2s;
-}
-.ts-foot-key:hover {
-  background: #f1f5f9;
-  color: var(--ts-ink);
-}
-.ts-foot-key.is-active {
-  color: #15803d;
-  background: #dcfce7;
 }
 
 .ts-sr {
@@ -709,25 +798,87 @@
 }
 
 #ts-chat-root :focus-visible {
-  outline: 3px solid rgba(37, 99, 235, 0.45);
+  outline: 2px solid rgba(15, 118, 110, 0.45);
   outline-offset: 2px;
 }
 #ts-chat-root .ts-input:focus-visible {
-  outline: none; /* ô nhập đã có viền focus riêng */
-}
-#ts-chat-root .ts-head-btn:focus-visible {
-  outline-color: #fff;
+  outline: none;
 }
 
-/* ---------- ĐIỆN THOẠI ---------- */
+/* ---------- 9. LINK ĐỊA ĐIỂM TRONG ĐOẠN TRẢ LỜI & NÚT LỘ TRÌNH ---------- */
+.ts-loc-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  background: var(--ts-accent-soft);
+  color: var(--ts-accent);
+  border: 1px solid var(--ts-accent-border);
+  border-radius: 6px;
+  padding: 1px 6px;
+  font-size: 0.9em;
+  font-weight: 600;
+  cursor: pointer;
+  line-height: 1.45;
+  transition: background-color 0.18s ease, border-color 0.18s ease;
+  vertical-align: baseline;
+  text-decoration: none;
+}
+.ts-loc-link i {
+  font-size: 0.72em;
+  opacity: 0.8;
+}
+.ts-loc-link:hover {
+  background: #ccfbf1;
+  border-color: var(--ts-accent);
+}
+
+.ts-bubble .ts-err-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  background: #fffbeb;
+  border: 1px solid #fde68a;
+  border-radius: 8px;
+  padding: 7px 10px;
+  font-size: 12px;
+  color: #92400e;
+  line-height: 1.4;
+  margin-bottom: 8px;
+}
+
+.ts-apply-plan-row {
+  margin-top: 8px;
+}
+.ts-apply-plan-btn {
+  background: var(--ts-pine-grad);
+  color: #fef3c7;
+  border: 1px solid rgba(246, 226, 156, 0.45);
+  border-radius: 8px;
+  padding: 8px 13px;
+  font-size: 12.5px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  width: 100%;
+  font-weight: 700;
+  transition: opacity 0.18s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.ts-apply-plan-btn:hover {
+  opacity: 0.92;
+}
+
+/* ---------- 10. RESPONSIVE TRÊN MÁY TÍNH & ĐIỆN THOẠI ---------- */
 @media (min-width: 769px) {
   body:has(#info-sidebar.open) #ts-chat-root {
     --ts-right: 394px;
   }
 }
+
 @media (max-width: 768px) {
   #ts-chat-root {
-    /* Né thanh điều hướng dưới và cụm nút zoom/la bàn của bản đồ */
     --ts-right: 12px;
     --ts-bottom: calc(228px + env(safe-area-inset-bottom, 0px));
   }
@@ -738,14 +889,15 @@
     opacity: 0;
     visibility: hidden;
     pointer-events: none;
-    transform: scale(0.75);
+    transform: scale(0.85);
   }
   .ts-fab {
-    width: 52px;
-    height: 52px;
-    font-size: 22px;
+    width: 48px;
+    height: 48px;
+    border-radius: 13px;
   }
 }
+
 @media (max-width: 640px) {
   .ts-panel {
     right: 0;
@@ -758,52 +910,35 @@
     border-radius: 0;
     border: 0;
     transform-origin: center bottom;
-    transform: translateY(28px);
-    transition:
-      transform 0.28s var(--ts-ease),
-      opacity 0.22s ease,
-      visibility 0s linear 0.28s;
-  }
-  .ts-panel.is-open {
-    transform: none;
-    transition:
-      transform 0.28s var(--ts-ease),
-      opacity 0.22s ease,
-      visibility 0s;
+    transform: translateY(24px);
   }
   .ts-head {
-    padding: calc(12px + env(safe-area-inset-top, 0px)) 12px 12px 16px;
+    padding: calc(11px + env(safe-area-inset-top, 0px)) 10px 11px 14px;
   }
   .ts-head-btn {
-    width: 44px;
-    height: 44px;
-    font-size: 16px;
+    width: 38px;
+    height: 38px;
+    font-size: 14.5px;
   }
   .ts-chip {
-    min-height: 44px;
-    padding: 9px 15px;
+    min-height: 38px;
+    padding: 7px 13px;
+    font-size: 12.5px;
   }
   .ts-foot {
     padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px));
   }
-  .ts-foot-key {
-    top: -6px;
-    width: 36px;
-    height: 36px;
-  }
   .ts-input {
-    font-size: 16px; /* tránh iOS tự phóng to khi bấm vào ô nhập */
-  }
-  .ts-row {
-    max-width: 92%;
+    height: 42px;
+    font-size: 16px;
   }
 }
 
-/* ---------- ĐỘNG TÁC ---------- */
+/* ---------- 11. ANIMATIONS ---------- */
 @keyframes tsFabIn {
   from {
     opacity: 0;
-    transform: scale(0.4) translateY(30px);
+    transform: translateY(16px) scale(0.9);
   }
   to {
     opacity: 1;
@@ -813,17 +948,17 @@
 @keyframes tsRing {
   0% {
     transform: scale(1);
-    opacity: 0.9;
+    opacity: 0.75;
   }
   100% {
-    transform: scale(1.7);
+    transform: scale(1.42);
     opacity: 0;
   }
 }
 @keyframes tsPop {
   from {
     opacity: 0;
-    transform: translateY(10px) scale(0.97);
+    transform: translateY(6px);
   }
   to {
     opacity: 1;
@@ -835,7 +970,7 @@
   80%,
   100% {
     transform: scale(0.6);
-    opacity: 0.5;
+    opacity: 0.45;
   }
   40% {
     transform: scale(1);
@@ -850,106 +985,4 @@
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
-}
-
-/* ==========================================================
-   CHATBOT v2.0 – Các class bổ sung
-   ========================================================== */
-
-/* ── Nút Clear chat ── */
-.ts-head-btn--clear {
-  color: var(--ts-ink-3);
-  opacity: 0.75;
-  transition: color 0.2s, opacity 0.2s;
-}
-.ts-head-btn--clear:hover {
-  color: #ef4444;
-  opacity: 1;
-}
-
-/* ── Inline location link trong bubble ── */
-.ts-loc-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  background: rgba(37, 99, 235, 0.08);
-  color: var(--ts-blue);
-  border: 1px solid rgba(37, 99, 235, 0.22);
-  border-radius: 6px;
-  padding: 1px 6px;
-  font-size: 0.9em;
-  font-weight: 600;
-  cursor: pointer;
-  line-height: 1.5;
-  transition: background 0.18s, border-color 0.18s, transform 0.12s;
-  vertical-align: baseline;
-  text-decoration: none;
-  font-family: inherit;
-}
-.ts-loc-link i {
-  font-size: 0.75em;
-  opacity: 0.7;
-}
-.ts-loc-link:hover {
-  background: rgba(37, 99, 235, 0.16);
-  border-color: rgba(37, 99, 235, 0.45);
-  transform: translateY(-1px);
-}
-.ts-loc-link:active {
-  transform: translateY(0);
-}
-
-/* ── Thông báo lỗi API (banner nhỏ trên câu trả lời offline) ── */
-.ts-bubble .ts-err-notice {
-  display: flex;
-  align-items: flex-start;
-  gap: 6px;
-  background: #fff7ed;
-  border: 1px solid #fed7aa;
-  border-radius: 8px;
-  padding: 7px 10px;
-  font-size: 12.5px;
-  color: #9a3412;
-  line-height: 1.4;
-  margin-bottom: 8px;
-}
-
-/* ── Status badge phân biệt loại lỗi ── */
-.ts-status.is-offline {
-  color: #d97706;
-}
-.ts-status.is-offline i::before {
-  content: "\f071"; /* fa-triangle-exclamation */
-  color: #f59e0b;
-}
-
-/* ── Nút "Áp dụng vào Lộ trình" trong bubble bot ── */
-.ts-apply-plan-row {
-  margin-top: 8px;
-}
-
-.ts-apply-plan-btn {
-  background: linear-gradient(135deg, #0052cc, #1a74e8);
-  color: #fff;
-  border: none;
-  border-radius: 10px;
-  padding: 8px 14px;
-  font-size: 13px;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  width: 100%;
-  font-family: inherit;
-  font-weight: 600;
-  transition: opacity 0.15s;
-  -webkit-tap-highlight-color: transparent;
-}
-
-.ts-apply-plan-btn:hover {
-  opacity: 0.88;
-}
-
-.ts-apply-plan-btn i {
-  flex-shrink: 0;
 }

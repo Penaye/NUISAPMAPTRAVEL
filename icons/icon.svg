@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0b2e22" />
+      <stop offset="100%" stop-color="#0f766e" />
+    </linearGradient>
+    <linearGradient id="pin" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#fffcf0" />
+      <stop offset="100%" stop-color="#f3d37a" />
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="108" fill="url(#bg)" />
+  <circle cx="256" cy="256" r="196" fill="none" stroke="#f6e29c" stroke-opacity="0.22" stroke-width="7" />
+  <polygon points="82,378 188,256 286,338 356,274 430,378" fill="#f6e29c" fill-opacity="0.36" />
+  <path d="M98 394 C196 368, 316 418, 414 394" fill="none" stroke="#fffbeb" stroke-width="15" stroke-linecap="round" />
+  <path d="M138 428 C222 412, 296 444, 374 428" fill="none" stroke="#f6e29c" stroke-opacity="0.78" stroke-width="10" stroke-linecap="round" />
+  <path d="M256 96 C201 96, 162 138, 162 190 C162 252, 240 316, 256 346 C272 316, 350 252, 350 190 C350 138, 311 96, 256 96 Z" fill="url(#pin)" />
+  <circle cx="256" cy="188" r="50" fill="#0b2e22" />
+  <path d="M256 152 L265 179 L292 188 L265 197 L256 224 L247 197 L220 188 L247 179 Z" fill="#f6e29c" />
+</svg>

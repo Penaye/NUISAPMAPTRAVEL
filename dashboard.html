@@ -8,7 +8,11 @@
       content="width=device-width, initial-scale=1.0"
     />
     <title>Quản trị - NUISAPMAPTRAVEL</title>
-    <link rel="stylesheet" href="dashboard.css?v=2" />
+    <meta name="theme-color" content="#0b2e22" />
+    <link rel="manifest" href="manifest.json" />
+    <link rel="icon" type="image/svg+xml" href="icons/icon.svg" />
+    <link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png" />
+    <link rel="stylesheet" href="dashboard.css?v=4" />
     <link
       rel="stylesheet"
       href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
@@ -38,7 +42,7 @@
     <script src="dashboardUsers.js" defer></script>
     <script src="js/admin-specialties.js?v=5" defer></script>
     <script src="js/admin-b2b.js?v=1" defer></script>
-    <script src="dashboard.js?v=4" defer></script>
+    <script src="dashboard.js?v=6" defer></script>
 
     <!-- Toast & CSS Inline nhỏ gọn -->
     <link rel="stylesheet" href="toast.css" />
@@ -102,7 +106,8 @@
         justify-content: center;
       }
     </style>
-    <link rel="stylesheet" href="theme.css?v=2" />
+    <link rel="stylesheet" href="theme.css?v=17" />
+    <script src="js/pwa.js?v=1" defer></script>
   </head>
   <body>
     <div class="dashboard-container">
@@ -132,7 +137,7 @@
           <li class="nav-item role-admin-only" data-target="manage-specialties">
             <i class="fa-solid fa-basket-shopping"></i> Quản lý Đặc sản
           </li>
-          <li class="nav-item role-admin-only" data-target="b2b-orders" style="justify-content:space-between;">
+          <li class="nav-item role-admin-only" data-target="b2b-orders" data-title="Tiểu thương & VietQR" style="justify-content:space-between;">
             <span style="display:inline-flex;align-items:center;gap:10px;">
               <i class="fa-solid fa-money-check-dollar"></i> Tiểu thương & VietQR
             </span>
@@ -146,7 +151,7 @@
       <main class="main-content">
         <header class="top-header">
           <div class="header-left">
-            <button id="mobile-menu-btn" class="menu-toggle">
+            <button id="mobile-menu-btn" class="menu-toggle" aria-label="Mở menu">
               <i class="fa-solid fa-bars"></i>
             </button>
             <h2 id="page-title">Tổng quan</h2>
@@ -155,10 +160,12 @@
           <div class="header-right">
             <a
               href="index.html"
-              class="btn btn-outline"
-              style="margin-right: 15px"
+              class="btn btn-outline top-map-link"
+              title="Quay lại Bản đồ"
             >
-              <i class="fa-solid fa-map"></i> Ra Bản Đồ
+              <i class="fa-solid fa-map"></i>
+              <span class="top-map-text-full">Ra Bản Đồ</span>
+              <span class="top-map-text-short">Bản đồ</span>
             </a>
             <span class="user-role-badge" id="current-role-badge"
               >Đang tải...</span
@@ -166,7 +173,7 @@
             <div class="user-profile">
               <span id="user-email">Đang tải...</span>
             </div>
-            <button id="logout-btn" class="btn btn-outline">
+            <button id="logout-btn" class="btn btn-outline" title="Đăng xuất">
               <i class="fa-solid fa-right-from-bracket"></i>
             </button>
           </div>
@@ -555,14 +562,14 @@
 
           <!-- 8. TIỂU THƯƠNG & DUYỆT ĐƠN VIETQR 1 CHẠM (GIAI ĐOẠN 3) -->
           <section id="view-b2b-orders" class="view-section">
-            <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:16px;">
+            <div class="section-header section-header-stack" style="flex-wrap:wrap;gap:12px;">
               <div>
                 <h3 style="margin:0;color:#0f172a;">Duyệt thanh toán VietQR & Hồ sơ Tiểu thương (1 Chạm)</h3>
                 <p style="margin:4px 0 0;font-size:13px;color:#64748b;">
                   Đối chiếu mã nội dung CK <code>NSTV-...</code> trên sao kê ngân hàng rồi bấm <strong>Xác nhận đã nhận tiền</strong> để hệ thống tự động cộng dồn ngày Ghim nổi bật.
                 </p>
               </div>
-              <div style="display:flex;gap:8px;">
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
                 <a href="merchant.html" target="_blank" class="btn btn-outline">
                   <i class="fa-solid fa-up-right-from-square"></i> Xem Cổng Tiểu thương
                 </a>
@@ -576,7 +583,7 @@
               <div style="padding:14px 16px;border-bottom:1px solid #e2e8f0;font-weight:700;color:#92400e;background:#fffbeb;">
                 <i class="fa-solid fa-qrcode"></i> Đơn mua / gia hạn gói Ghim nổi bật (VietQR)
               </div>
-              <table>
+              <table class="data-table">
                 <thead>
                   <tr>
                     <th>Mã đơn</th>
@@ -595,7 +602,7 @@
               <div style="padding:14px 16px;border-bottom:1px solid #e2e8f0;font-weight:700;color:#1e293b;background:#f8fafc;">
                 <i class="fa-solid fa-store"></i> Hồ sơ đăng ký Quán ăn / Gian hàng mới từ Tiểu thương
               </div>
-              <table>
+              <table class="data-table">
                 <thead>
                   <tr>
                     <th>Mã HS</th>

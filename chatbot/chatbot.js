@@ -33,46 +33,46 @@
   const ERR_OFFLINE = "offline"; // mất mạng hoàn toàn
 
   const API_ERR_MSGS = {
-    [ERR_QUOTA]:   "🙏 Trợ lý đang quá tải, bạn thử lại sau ít phút nhé!",
-    [ERR_SERVER]:  "⚠️ Dịch vụ AI tạm thời gián đoạn. Mình sẽ trả lời bằng dữ liệu có sẵn.",
-    [ERR_TIMEOUT]: "⏱️ Trợ lý phản hồi hơi lâu, mình dùng dữ liệu nội bộ trước nhé.",
-    [ERR_OFFLINE]: "📶 Bạn đang offline. Mình dùng dữ liệu đã tải để trả lời.",
+    [ERR_QUOTA]:   "Trợ lý đang quá tải lượt hỏi, bạn thử lại sau ít phút nhé.",
+    [ERR_SERVER]:  "Kết nối AI tạm gián đoạn. Mình trả lời trước bằng dữ liệu bản đồ có sẵn.",
+    [ERR_TIMEOUT]: "Phản hồi AI hơi chậm, mình hiển thị dữ liệu nội bộ trước nhé.",
+    [ERR_OFFLINE]: "Thiết bị đang ngoại tuyến. Mình trả lời từ dữ liệu đã lưu trên máy.",
   };
 
   // ---------- Gợi ý cố định ----------
   const TEMPLATES = [
     {
-      emoji: "🏞️",
+      icon: "fa-mountain-sun",
       title: "Đi chơi ở đâu?",
       hint: "Điểm tham quan nổi bật",
       q: "Thoại Sơn có địa điểm tham quan nào nổi bật?",
     },
     {
-      emoji: "🏺",
+      icon: "fa-landmark",
       title: "Óc Eo – Ba Thê",
       hint: "Di tích hơn 1.500 năm",
       q: "Óc Eo – Ba Thê là gì?",
     },
     {
-      emoji: "🍜",
+      icon: "fa-utensils",
       title: "Ăn gì ngon?",
       hint: "Đặc sản và món nên thử",
       q: "Thoại Sơn có đặc sản và món ăn gì?",
     },
     {
-      emoji: "💰",
-      title: "Có 200k thì sao?",
+      icon: "fa-wallet",
+      title: "Có 200k đi đâu?",
       hint: "Gợi ý theo túi tiền",
       q: "Có 200k thì ăn chơi gì ở Thoại Sơn?",
     },
     {
-      emoji: "🗓️",
+      icon: "fa-calendar-check",
       title: "Đi lúc nào đẹp?",
       hint: "Mùa, lễ hội, giờ đẹp",
       q: "Khi nào đi Thoại Sơn đẹp nhất?",
     },
     {
-      emoji: "🛵",
+      icon: "fa-route",
       title: "Đường đi",
       hint: "Từ Long Xuyên đến Thoại Sơn",
       q: "Từ Long Xuyên đi Thoại Sơn thế nào?",
@@ -81,14 +81,14 @@
 
   const DEFAULT_CHIPS = [
     {
-      label: "🏞️ Điểm tham quan",
+      label: "Điểm tham quan",
       q: "Thoại Sơn có địa điểm tham quan nào nổi bật?",
     },
-    { label: "🍜 Ăn uống & giá", q: "Quán ăn ngon và bảng giá" },
-    { label: "🏨 Lưu trú", q: "Tìm khách sạn lưu trú" },
-    { label: "📍 Gần tôi", q: "Địa điểm nào gần tôi nhất?" },
-    { label: "📜 Lịch sử", q: "Lịch sử Núi Sập và Thoại Ngọc Hầu" },
-    { label: "🗺️ Về An Giang", q: "Giới thiệu về tỉnh An Giang" },
+    { label: "Ăn uống & bảng giá", q: "Quán ăn ngon và bảng giá" },
+    { label: "Khách sạn lưu trú", q: "Tìm khách sạn lưu trú" },
+    { label: "Gần vị trí của tôi", q: "Địa điểm nào gần tôi nhất?" },
+    { label: "Lịch sử Núi Sập", q: "Lịch sử Núi Sập và Thoại Ngọc Hầu" },
+    { label: "Đặc sản làm quà", q: "Thoại Sơn có đặc sản và món ăn gì?" },
   ];
 
   // ---------- Hàm tiện ích ----------
@@ -387,12 +387,17 @@
     },
 
     build() {
+      const starSvg = `<svg class="ts-star-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2L14.4 9.6L22 12L14.4 14.4L12 22L9.6 14.4L2 12L9.6 9.6L12 2Z"/></svg>`;
+      const fabSvg = `<svg class="ts-fab-svg" width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <path d="M20 11.5C20 15.64 16.42 19 12 19C10.76 19 9.58 18.74 8.53 18.27L4.5 19.5L5.64 15.96C4.61 14.72 4 13.18 4 11.5C4 7.36 7.58 4 12 4C16.42 4 20 7.36 20 11.5Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+        <path d="M12 7.2L13.15 10.35L16.3 11.5L13.15 12.65L12 15.8L10.85 12.65L7.7 11.5L10.85 10.35L12 7.2Z" fill="#F6E29C"/>
+      </svg>`;
       const root = document.createElement("div");
       root.id = "ts-chat-root";
       root.innerHTML = `
         <button type="button" class="ts-fab is-new" id="ts-fab"
-          aria-label="Mở trợ lý du lịch Thoại Sơn" aria-expanded="false" aria-controls="ts-panel">
-          <i class="fa-solid fa-comment-dots" aria-hidden="true"></i>
+          aria-label="Mở Trợ lý AI Thoại Sơn" aria-expanded="false" aria-controls="ts-panel">
+          ${fabSvg}
           <span class="ts-fab-dot" aria-hidden="true"></span>
         </button>
 
@@ -400,16 +405,21 @@
           <button type="button" class="ts-teaser-x" id="ts-teaser-x" aria-label="Ẩn lời chào">
             <i class="fa-solid fa-xmark" aria-hidden="true"></i>
           </button>
-          Hỏi mình về Thoại Sơn nhé! 👋
-          <small>Đi đâu, ăn gì, giá bao nhiêu…</small>
+          <span class="ts-teaser-head">${starSvg} Trợ lý AI Thoại Sơn</span>
+          <small>Đi đâu, ăn gì, tra cứu giá dịch vụ…</small>
         </div>
 
         <section class="ts-panel" id="ts-panel" role="dialog" aria-modal="false"
           aria-labelledby="ts-title" aria-hidden="true">
           <header class="ts-head">
-            <div class="ts-avatar" aria-hidden="true"><i class="fa-solid fa-mountain-sun"></i></div>
+            <div class="ts-avatar" aria-hidden="true">
+              ${starSvg}
+            </div>
             <div class="ts-head-text">
-              <h2 class="ts-title" id="ts-title">Trợ lý Thoại Sơn</h2>
+              <div class="ts-title-row">
+                <h2 class="ts-title" id="ts-title">Trợ lý AI Thoại Sơn</h2>
+                <span class="ts-ai-badge">AI</span>
+              </div>
               <div class="ts-status" id="ts-status"><i></i><span>Thoại Sơn &amp; An Giang</span></div>
             </div>
             <button type="button" class="ts-head-btn" id="ts-reset" title="Cuộc trò chuyện mới" aria-label="Cuộc trò chuyện mới">
@@ -426,20 +436,20 @@
           <div class="ts-msgs" id="ts-msgs" role="log" aria-live="polite" aria-relevant="additions"></div>
 
           <div class="ts-suggest" id="ts-suggest">
-            <i class="fa-solid fa-lightbulb ts-suggest-label" aria-hidden="true"></i>
+            <span class="ts-suggest-label" aria-hidden="true">${starSvg}</span>
             <div class="ts-chips" id="ts-chips" aria-label="Gợi ý câu hỏi"></div>
           </div>
 
           <form class="ts-form" id="ts-form" autocomplete="off">
             <label class="ts-sr" for="ts-input">Câu hỏi của bạn</label>
             <input class="ts-input" id="ts-input" type="text" maxlength="${MAX_INPUT}"
-              placeholder="Hỏi về Thoại Sơn, An Giang…" enterkeyhint="send" />
+              placeholder="Nhập câu hỏi về điểm đến, món ăn, giá vé…" enterkeyhint="send" />
             <button class="ts-send" id="ts-send" type="submit" aria-label="Gửi câu hỏi" disabled>
               <i class="fa-solid fa-paper-plane" aria-hidden="true"></i>
             </button>
           </form>
           <div class="ts-foot">
-            <span id="ts-foot-text">Thông tin mang tính tham khảo</span>
+            <span id="ts-foot-text">Đối chiếu dữ liệu bản đồ &amp; giá dịch vụ Thoại Sơn</span>
           </div>
         </section>`;
       document.body.appendChild(root);
@@ -593,7 +603,7 @@
       this.modelLabel = null;
       this.el.msgs.innerHTML = "";
       this.addBot(
-        "<p>🗑️ Lịch sử trò chuyện đã được xóa. Bạn có thể bắt đầu cuộc hội thoại mới!</p>",
+        "<p>Đã xóa lịch sử trò chuyện. Bạn có thể đặt câu hỏi mới bất cứ lúc nào.</p>",
       );
       this.setChips(null);
       this.updateStatus();
@@ -613,19 +623,19 @@
       const hasErr = isOffline || isQuota || isTimeout || mode === ERR_SERVER;
       this.el.status.classList.toggle("is-offline", hasErr);
       if (isOffline)
-        span.textContent = "📶 Offline – dùng dữ liệu có sẵn";
+        span.textContent = "Ngoại tuyến • dùng dữ liệu đã lưu";
       else if (isQuota)
-        span.textContent = "⚡ AI quá tải – dùng dữ liệu nội bộ";
+        span.textContent = "AI đang bận • dùng dữ liệu nội bộ";
       else if (isTimeout)
-        span.textContent = "⏱️ AI chậm – dùng dữ liệu nội bộ";
+        span.textContent = "Mạng chậm • dùng dữ liệu nội bộ";
       else if (mode === ERR_SERVER)
-        span.textContent = "⚠️ AI gián đoạn – dùng dữ liệu nội bộ";
+        span.textContent = "Tạm gián đoạn • dùng dữ liệu nội bộ";
       else
         span.textContent = n
           ? `Thoại Sơn & An Giang • ${n} địa điểm`
           : "Thoại Sơn & An Giang";
-      let foot = "Thông tin mang tính tham khảo";
-      if (this.modelLabel) foot = `Trả lời bởi ${this.modelLabel} • ` + foot;
+      let foot = "Đối chiếu dữ liệu bản đồ & giá dịch vụ Thoại Sơn";
+      if (this.modelLabel) foot = `${this.modelLabel} • ` + foot;
       this.el.foot.textContent = foot;
     },
 
@@ -650,7 +660,7 @@
     addBot(html, cards = []) {
       const row = document.createElement("div");
       row.className = "ts-row bot";
-      row.innerHTML = `<div class="ts-mini-avatar" aria-hidden="true"><i class="fa-solid fa-mountain-sun"></i></div>
+      row.innerHTML = `<div class="ts-mini-avatar" aria-hidden="true"><svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2L14.4 9.6L22 12L14.4 14.4L12 22L9.6 14.4L2 12L9.6 9.6L12 2Z"/></svg></div>
         <div class="ts-col"><div class="ts-bubble">${html}</div></div>`;
       const col = row.querySelector(".ts-col");
       cards.forEach((c) => col.appendChild(this.renderCard(c)));
@@ -664,7 +674,7 @@
       const row = document.createElement("div");
       row.className = "ts-row bot";
       row.id = "ts-typing";
-      row.innerHTML = `<div class="ts-mini-avatar" aria-hidden="true"><i class="fa-solid fa-mountain-sun"></i></div>
+      row.innerHTML = `<div class="ts-mini-avatar" aria-hidden="true"><svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2L14.4 9.6L22 12L14.4 14.4L12 22L9.6 14.4L2 12L9.6 9.6L12 2Z"/></svg></div>
         <div class="ts-col"><div class="ts-bubble"><span class="ts-dots" role="img" aria-label="Trợ lý đang soạn câu trả lời"><span></span><span></span><span></span></span></div></div>`;
       this.el.msgs.appendChild(row);
       this.scrollTo();
@@ -677,19 +687,19 @@
       this.el.msgs.innerHTML = "";
       this.welcomed = true;
       this.addBot(
-        `<p>Chào bạn! 👋 Mình là <strong>Trợ lý Thoại Sơn</strong>.</p>
-         <p>Mình giúp bạn tìm chỗ chơi, chỗ ăn, chỗ ở, xem giá và tìm hiểu lịch sử – văn hóa ở <strong>Thoại Sơn</strong> và <strong>An Giang</strong>. Bạn chọn gợi ý bên dưới hoặc gõ câu hỏi nhé!</p>`,
+        `<p>Xin chào, mình là <strong>Trợ lý AI Thoại Sơn</strong>.</p>
+         <p>Bạn có thể hỏi nhanh về điểm tham quan, quán ăn, bảng giá niêm yết, đặc sản làm quà hoặc nhờ gợi ý lịch trình quanh <strong>Núi Sập – Thoại Sơn</strong>.</p>`,
       );
       const wrap = document.createElement("div");
       wrap.className = "ts-tpl-wrap";
-      wrap.innerHTML = `<div class="ts-tpl-label"><i class="fa-solid fa-lightbulb" aria-hidden="true"></i> Gợi ý cho bạn</div>
+      wrap.innerHTML = `<div class="ts-tpl-label">Chủ đề hỏi nhanh</div>
         <div class="ts-tpl-grid"></div>`;
       const grid = wrap.querySelector(".ts-tpl-grid");
       TEMPLATES.forEach((t) => {
         const b = document.createElement("button");
         b.type = "button";
         b.className = "ts-tpl";
-        b.innerHTML = `<span class="ts-tpl-emoji" aria-hidden="true">${t.emoji}</span>
+        b.innerHTML = `<span class="ts-tpl-emoji" aria-hidden="true"><i class="fa-solid ${t.icon}"></i></span>
           <span class="ts-tpl-text"><span class="ts-tpl-title">${esc(t.title)}</span>
           <span class="ts-tpl-hint">${esc(t.hint)}</span></span>`;
         b.addEventListener("click", () => this.ask(t.q));
@@ -762,19 +772,19 @@
           ? `${Math.round(c.dist * 1000)} m`
           : `${c.dist.toFixed(1)} km`;
       const meta = [
-        `<span>📏 Cách ${c.fromUser ? "bạn" : "Núi Sập"} ${distText}</span>`,
+        `<span>Cách ${c.fromUser ? "bạn" : "Núi Sập"} ${distText}</span>`,
       ];
       if (c.rating)
         meta.push(
-          `<span>⭐ ${c.rating.avg.toFixed(1)} (${c.rating.count})</span>`,
+          `<span>★ ${c.rating.avg.toFixed(1)} (${c.rating.count})</span>`,
         );
       card.innerHTML = `
         <div class="ts-card-top">
-          <span class="ts-card-name">📍 ${esc(c.name)}</span>
+          <span class="ts-card-name">${esc(c.name)}</span>
           <span class="ts-pill">${esc(c.category)}</span>
         </div>
-        <div class="ts-card-meta">${meta.join("")}</div>
-        ${c.priceHtml ? `<div class="ts-card-price">🏷️ ${c.priceHtml}</div>` : ""}
+        <div class="ts-card-meta">${meta.join(" · ")}</div>
+        ${c.priceHtml ? `<div class="ts-card-price">${c.priceHtml}</div>` : ""}
         <div class="ts-card-actions">
           <button type="button" class="ts-btn" data-act="view"><i class="fa-solid fa-location-arrow" aria-hidden="true"></i> Xem bản đồ</button>
           <button type="button" class="ts-btn green" data-act="route"><i class="fa-solid fa-route" aria-hidden="true"></i> Chỉ đường</button>
@@ -1126,16 +1136,16 @@ ${rows || "(chưa có dữ liệu)"}`;
       const detailUrl = `specialties.html?spec=${encodeURIComponent(spec.id)}`;
       card.innerHTML = `
         <div class="ts-card-top">
-          <div class="ts-card-name">${esc(spec.name)}${isFeat ? ' <span style="font-size:10px;background:#fef3c7;color:#92400e;padding:1px 6px;border-radius:999px;font-weight:700;margin-left:4px;">★ Nổi bật</span>' : ""}</div>
-          <span class="ts-card-cat" style="background:#fef3c7;color:#92400e;">Đặc sản</span>
+          <div class="ts-card-name">${esc(spec.name)}${isFeat ? ' <span class="ts-feat-tag">★ Nổi bật</span>' : ""}</div>
+          <span class="ts-pill ts-pill--gold">Đặc sản</span>
         </div>
         <div class="ts-card-meta">
-          <span><i class="fa-solid fa-tag"></i> ${esc(spec.price_range || "Liên hệ")}</span>
-          ${spec.seller_name ? `<span><i class="fa-solid fa-store"></i> ${esc(spec.seller_name)}</span>` : ""}
+          <span>${esc(spec.price_range || "Liên hệ")}</span>
+          ${spec.seller_name ? `<span>· ${esc(spec.seller_name)}</span>` : ""}
         </div>
         <div class="ts-card-actions">
-          <a href="${detailUrl}" class="ts-card-btn primary" style="text-decoration:none;display:inline-flex;align-items:center;gap:5px;">
-            <i class="fa-solid fa-gift"></i> Xem đặc sản
+          <a href="${detailUrl}" class="ts-btn" style="text-decoration:none;">
+            Xem chi tiết đặc sản
           </a>
         </div>`;
       return card;

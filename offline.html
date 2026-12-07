@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#0b2e22" />
+    <title>Ngoại tuyến - NUISAPMAPTRAVEL</title>
+    <link rel="icon" type="image/svg+xml" href="icons/icon.svg" />
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        min-height: 100dvh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 20px;
+        background: #fafafa;
+        color: #1f2937;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      }
+      .card {
+        width: 100%;
+        max-width: 420px;
+        background: #ffffff;
+        border: 1px solid #e5e7eb;
+        border-radius: 14px;
+        padding: 28px 22px;
+        text-align: center;
+        box-shadow: 0 12px 28px -6px rgba(17, 24, 39, 0.1);
+      }
+      .app-icon {
+        width: 64px;
+        height: 64px;
+        border-radius: 16px;
+        margin: 0 auto 14px;
+        display: block;
+        box-shadow: 0 6px 16px rgba(11, 46, 34, 0.22);
+      }
+      .badge {
+        display: inline-block;
+        padding: 4px 10px;
+        border-radius: 999px;
+        background: #fffbeb;
+        border: 1px solid #fde68a;
+        color: #92400e;
+        font-size: 12px;
+        font-weight: 700;
+        margin-bottom: 10px;
+      }
+      h1 {
+        margin: 0 0 8px;
+        font-size: 20px;
+        color: #0b2e22;
+      }
+      p {
+        margin: 0 0 22px;
+        font-size: 14px;
+        line-height: 1.55;
+        color: #4b5563;
+      }
+      .actions {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 100%;
+        min-height: 42px;
+        padding: 10px 16px;
+        border-radius: 9px;
+        font-size: 14px;
+        font-weight: 700;
+        text-decoration: none;
+        cursor: pointer;
+        border: 1px solid transparent;
+      }
+      .btn-primary {
+        background: #0b2e22;
+        color: #ffffff;
+      }
+      .btn-outline {
+        background: #ffffff;
+        border-color: #d1d5db;
+        color: #1f2937;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="card">
+      <img src="icons/icon-192.png" alt="NUISAPMAPTRAVEL" class="app-icon" />
+      <span class="badge">Chế độ Ngoại tuyến</span>
+      <h1>Thiết bị đang mất kết nối mạng</h1>
+      <p>
+        Bạn vẫn có thể mở Bản đồ hoặc danh mục Đặc sản Thoại Sơn từ dữ liệu đã lưu sẵn trên máy, hoặc kiểm tra lại Wi-Fi / 4G để đồng bộ giá mới nhất.
+      </p>
+      <div class="actions">
+        <a href="index.html" class="btn btn-primary">Mở Bản đồ đã lưu</a>
+        <a href="specialties.html" class="btn btn-outline">Xem Đặc sản Thoại Sơn</a>
+        <button type="button" class="btn btn-outline" onclick="window.location.reload()">
+          Thử kết nối lại
+        </button>
+      </div>
+    </main>
+  </body>
+</html>
