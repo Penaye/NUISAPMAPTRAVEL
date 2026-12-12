@@ -411,12 +411,19 @@
         if (!forceOverwrite && addrInput.value.trim() !== "") return;
 
         try {
-          const url = `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${encodeURIComponent(
-            lat,
-          )}&lon=${encodeURIComponent(lng)}&accept-language=vi`;
-          const res = await fetch(url);
-          if (!res.ok) return;
-          const data = await res.json();
+          if (!window.supabaseClient?.functions) return;
+          const { data, error } = await window.supabaseClient.functions.invoke(
+            "api-proxy",
+            {
+              body: {
+                action: "reverse-geocode",
+                lat,
+                lng,
+                lang: "vi",
+              },
+            },
+          );
+          if (error) return;
           if (data && data.display_name) {
             addrInput.value = data.display_name;
             if (forceOverwrite) {

@@ -6,7 +6,6 @@ window.DashboardApp = {
 
 document.addEventListener("DOMContentLoaded", async () => {
   const supabase = window.DashboardApp.supabase;
-  const logoutBtn = document.getElementById("logout-btn");
   const currentRoleBadge = document.getElementById("current-role-badge");
   const userEmailSpan = document.getElementById("user-email");
 
@@ -144,21 +143,6 @@ document.addEventListener("DOMContentLoaded", async () => {
   if (window.AdminB2B && userRole === "admin") {
     safeInit("AdminB2B", () => window.AdminB2B.init());
   }
-
-  // 4. XỬ LÝ LOGOUT CÓ MODAL XÁC NHẬN
-  logoutBtn?.addEventListener("click", async () => {
-    const isConfirmed = await window.ConfirmModal.show(
-      "Bạn có chắc chắn muốn thoát phiên quản trị?",
-      "Thoát ngay",
-      "Hủy",
-      "danger",
-    );
-
-    if (isConfirmed) {
-      await supabase.auth.signOut();
-      window.location.href = "auth.html";
-    }
-  });
 
   // 7. PHÂN QUYỀN GIAO DIỆN
   function applyRolePermissions(role) {

@@ -54,14 +54,22 @@ export async function drawMultiStopRoute(coordsList, mode = "driving") {
     return;
   }
 
-  const osrmProfile = mode === "walking" ? "foot" : "driving";
-  const coordString = validCoords.map((c) => `${c[0]},${c[1]}`).join(";");
-  const url = `https://router.project-osrm.org/route/v1/${osrmProfile}/${coordString}?geometries=geojson&overview=full`;
-
   try {
-    const res = await fetch(url);
-    const data = await res.json();
-    if (data.routes && data.routes.length > 0 && AppState.map) {
+    if (!window.supabaseClient?.functions) {
+      throw new Error("Backend proxy chưa sẵn sàng.");
+    }
+    const { data, error } = await window.supabaseClient.functions.invoke(
+      "api-proxy",
+      {
+        body: {
+          action: "route",
+          mode,
+          coords: validCoords.map((c) => [parseFloat(c[0]), parseFloat(c[1])]),
+        },
+      },
+    );
+    if (error) throw error;
+    if (data?.routes && data.routes.length > 0 && AppState.map) {
       const route = data.routes[0].geometry;
       if (AppState.map.getSource("route-src")) {
         AppState.map.getSource("route-src").setData(route);

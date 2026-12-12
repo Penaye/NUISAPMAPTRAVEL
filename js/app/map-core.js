@@ -502,7 +502,9 @@ function mapRawLocationsToGeoJSON(rawRows) {
       return !isNaN(lat) && !isNaN(lng) && isFinite(lat) && isFinite(lng);
     })
     .map((item) => {
-      let arrUrls = ["https://placehold.co/600x400/ccc/white?text=No+Image"];
+      let arrUrls = [
+        "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='400' viewBox='0 0 600 400'%3E%3Crect width='600' height='400' fill='%23e2e8f0'/%3E%3Ctext x='50%25' y='50%25' dominant-baseline='middle' text-anchor='middle' fill='%2364748b' font-family='sans-serif' font-size='24'%3ECh%C6%B0a c%C3%B3 %E1%BA%A3nh%3C/text%3E%3C/svg%3E",
+      ];
       if (item.image_urls && item.image_urls.length > 0) {
         arrUrls = item.image_urls;
       } else if (item.image_url) {

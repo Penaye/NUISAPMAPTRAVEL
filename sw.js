@@ -1,4 +1,4 @@
-const CACHE_NAME = "nuisap-map-v69";
+const CACHE_NAME = "nuisap-map-v73";
 const ASSETS_TO_CACHE = [
   "./",
   "./index.html",
@@ -103,14 +103,7 @@ self.addEventListener("fetch", (event) => {
 
   // Chỉ xử lý cache cho file nội bộ cùng origin (App Shell); KHÔNG chặn tile bản đồ (CartoDB, ArcGIS, OSM), font CDN hoặc API ngoài
   const isSameOrigin = url.startsWith(self.location.origin);
-  if (
-    req.method !== "GET" ||
-    !isSameOrigin ||
-    url.includes("supabase.co") ||
-    url.includes("project-osrm.org") ||
-    url.includes("api.mapbox.com") ||
-    url.includes("placehold.co")
-  ) {
+  if (req.method !== "GET" || !isSameOrigin) {
     return;
   }
 

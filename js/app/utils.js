@@ -77,10 +77,10 @@ export function updateAudioBtnUI(isPlaying) {
   const btn = document.getElementById("btn-audio");
   if (!btn) return;
   if (isPlaying) {
-    btn.textContent = "Dừng nghe";
+    btn.innerHTML = '<i class="fa-solid fa-stop"></i><span>Dừng</span>';
     btn.classList.add("active");
   } else {
-    btn.textContent = "Nghe thuyết minh";
+    btn.innerHTML = '<i class="fa-solid fa-volume-high"></i><span>Nghe</span>';
     btn.classList.remove("active");
   }
 }

@@ -52,7 +52,6 @@
     <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
     <link rel="preconnect" href="https://unpkg.com" crossorigin />
     <link rel="dns-prefetch" href="https://cdnjs.cloudflare.com" />
-    <link rel="dns-prefetch" href="https://whlwyxmergmnnapblurd.supabase.co" />
 
     <!-- 1. THƯ VIỆN FONT & MAPLIBRE -->
     <link
@@ -106,7 +105,7 @@
       media="print"
       onload="this.media='all'"
     />
-    <link rel="stylesheet" href="theme.css?v=17" />
+    <link rel="stylesheet" href="theme.css?v=18" />
     <noscript>
       <link rel="stylesheet" href="toast.css?v=2" />
       <link rel="stylesheet" href="css/modals.css?v=1" />
@@ -485,25 +484,44 @@
       </div>
 
       <div class="sb-content">
-        <h2 id="sb-title">Tên địa điểm</h2>
-        <span id="sb-sponsored-badge" class="sponsored-badge" style="display:none;">
-          Địa điểm được tài trợ
-        </span>
-        <div style="display: flex; align-items: center; gap: 10px">
-          <span id="sb-category" class="sb-badge"></span>
-          <span
-            id="sb-distance"
-            class="sb-distance-badge"
-            style="display: none"
-          ></span>
+        <div class="sb-header-block">
+          <h2 id="sb-title">Tên địa điểm</h2>
+          <span id="sb-sponsored-badge" class="sponsored-badge" style="display:none;">
+            Địa điểm được tài trợ
+          </span>
+          <div class="sb-meta-row">
+            <span id="sb-category" class="sb-badge"></span>
+            <span
+              id="sb-distance"
+              class="sb-distance-badge"
+              style="display: none"
+            ></span>
+          </div>
         </div>
 
         <div class="sb-actions">
-          <button id="btn-checkin">Check-in</button>
-          <button id="btn-bookmark">Lưu</button>
-          <button id="btn-directions">Chỉ đường</button>
-          <button id="btn-audio">Nghe thuyết minh</button>
-          <button id="btn-copy-loc-link" type="button">Sao chép liên kết</button>
+          <button id="btn-directions" class="sb-btn-primary-action" type="button">
+            <i class="fa-solid fa-diamond-turn-right"></i>
+            <span>Chỉ đường</span>
+          </button>
+          <div class="sb-quick-actions">
+            <button id="btn-checkin" type="button">
+              <i class="fa-solid fa-location-dot"></i>
+              <span>Check-in</span>
+            </button>
+            <button id="btn-bookmark" type="button">
+              <i class="fa-regular fa-bookmark"></i>
+              <span>Lưu</span>
+            </button>
+            <button id="btn-audio" type="button">
+              <i class="fa-solid fa-volume-high"></i>
+              <span>Nghe</span>
+            </button>
+            <button id="btn-copy-loc-link" type="button">
+              <i class="fa-solid fa-share-nodes"></i>
+              <span>Chia sẻ</span>
+            </button>
+          </div>
         </div>
 
         <p id="sb-desc"></p>
@@ -512,56 +530,50 @@
         <div id="sb-contact-info" class="sb-contact-info" style="display:none;"></div>
 
         <!-- KHU VỰC BẢNG GIÁ & XÁC MINH GIÁ CỘNG ĐỒNG -->
-        <div id="sb-prices"></div>
-
-        <div class="price-community-actions">
-          <button id="btn-open-actual-price" class="btn-community-price">
-            Gửi giá thực trả
-          </button>
-          <button id="btn-open-discrepancy-report" class="btn-report-price">
-            Báo cáo giá sai
-          </button>
+        <div class="sb-price-card">
+          <div id="sb-prices"></div>
+          <div class="price-community-actions">
+            <button id="btn-open-actual-price" class="btn-community-price" type="button">
+              <i class="fa-solid fa-plus"></i> Gửi giá thực tế
+            </button>
+            <button id="btn-open-discrepancy-report" class="btn-report-price" type="button">
+              <i class="fa-regular fa-flag"></i> Báo giá sai
+            </button>
+          </div>
         </div>
 
         <!-- KHU VỰC ĐÁNH GIÁ -->
         <div class="reviews-section">
-          <h3 style="font-size: 16px; margin-bottom: 10px">
-            Đánh giá (<span id="review-count">0</span>)
-          </h3>
+          <div class="sb-section-head">
+            <h3>Đánh giá (<span id="review-count">0</span>)</h3>
+          </div>
           <div id="reviews-list"></div>
 
           <div class="review-form-modern">
-            <h4
-              style="
-                margin-top: 0;
-                margin-bottom: 14px;
-                font-size: 15px;
-                color: #1f2937;
-              "
-            >
-              Viết đánh giá
-            </h4>
+            <h4 class="review-form-title">Viết đánh giá</h4>
 
-            <input
-              type="text"
-              id="reviewer-name"
-              class="modern-input"
-              placeholder="Tên của bạn..."
-            />
+            <div class="review-form-row">
+              <input
+                type="text"
+                id="reviewer-name"
+                class="modern-input"
+                placeholder="Tên của bạn..."
+              />
 
-            <select id="review-rating" class="modern-input">
-              <option value="5">5 sao - Rất hài lòng</option>
-              <option value="4">4 sao - Tốt</option>
-              <option value="3">3 sao - Bình thường</option>
-              <option value="2">2 sao - Chưa tốt</option>
-              <option value="1">1 sao - Kém</option>
-            </select>
+              <select id="review-rating" class="modern-input">
+                <option value="5">5★ Rất hài lòng</option>
+                <option value="4">4★ Tốt</option>
+                <option value="3">3★ Bình thường</option>
+                <option value="2">2★ Chưa tốt</option>
+                <option value="1">1★ Kém</option>
+              </select>
+            </div>
 
             <textarea
               id="review-text"
               class="modern-input"
-              rows="3"
-              placeholder="Chia sẻ trải nghiệm của bạn về địa điểm này..."
+              rows="2"
+              placeholder="Chia sẻ trải nghiệm của bạn..."
             ></textarea>
 
             <div class="file-upload-wrapper">
@@ -573,7 +585,8 @@
                 hidden
               />
               <label for="review-image" class="modern-file-label">
-                <span id="review-file-name">Đính kèm ảnh (Tùy chọn)</span>
+                <i class="fa-regular fa-image"></i>
+                <span id="review-file-name">Đính kèm ảnh (tùy chọn)</span>
               </label>
             </div>
 

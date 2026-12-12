@@ -28,30 +28,34 @@
   function getVietQrConfig() {
     return (
       window.VIETQR_CONFIG || {
-        bankId: "MB",
-        bankName: "MB Bank",
-        accountNo: "090123456789",
-        accountName: "BAN QUAN LY DU LICH SO THOAI SON",
-        template: "compact2",
         packages: [
           { days: 7, amount: 50000, label_vi: "Gói 7 ngày", badge: "Dùng thử" },
           { days: 30, amount: 150000, label_vi: "Gói 30 ngày", badge: "Phổ biến", popular: true },
-          { days: 90, amount: 390000, label_vi: "Gói 90 ngày", badge: "Tiết kiệm" },
+          { days: 90, amount: 390000, label_vi: "Gói Quý 90 ngày", badge: "Tiết kiệm" },
         ],
       }
     );
   }
 
-  // Tạo URL ảnh QR chuẩn Napas VietQR Quick Link
-  function buildVietQrImageUrl({ amount, transferContent }) {
-    const cfg = getVietQrConfig();
-    const bankId = encodeURIComponent(cfg.bankId || "MB");
-    const accNo = encodeURIComponent(cfg.accountNo || "");
-    const tpl = encodeURIComponent(cfg.template || "compact2");
-    const amt = Math.max(0, Math.round(Number(amount) || 0));
-    const info = encodeURIComponent(transferContent || "");
-    const accName = encodeURIComponent(cfg.accountName || "");
-    return `https://img.vietqr.io/image/${bankId}-${accNo}-${tpl}.png?amount=${amt}&addInfo=${info}&accountName=${accName}`;
+  // Gọi Backend (Supabase Edge Function api-proxy) để lấy ảnh VietQR & thông tin tài khoản
+  async function fetchVietQrFromBackend({ amount, transferContent }) {
+    if (!window.supabaseClient?.functions) {
+      throw new Error("Kết nối máy chủ thanh toán chưa sẵn sàng.");
+    }
+    const { data, error } = await window.supabaseClient.functions.invoke(
+      "api-proxy",
+      {
+        body: {
+          action: "vietqr",
+          amount: Math.max(0, Math.round(Number(amount) || 0)),
+          transferContent: transferContent || "",
+        },
+      },
+    );
+    if (error || !data?.qrDataUrl) {
+      throw new Error(data?.error || error?.message || "Không thể tạo mã VietQR từ máy chủ.");
+    }
+    return data;
   }
 
   async function copyText(text, successMsg) {
@@ -400,22 +404,33 @@
       }
     },
 
-    _displayOrderVietQr(order) {
-      const cfg = getVietQrConfig();
-      const qrUrl = buildVietQrImageUrl({
-        amount: order.amount,
-        transferContent: order.transfer_content,
-      });
-
+    async _displayOrderVietQr(order) {
       document.getElementById("mer-step-choose").style.display = "none";
       document.getElementById("mer-step-qr").style.display = "block";
-      document.getElementById("mer-qr-img").src = qrUrl;
-      document.getElementById("mer-qr-bank").textContent = cfg.bankName || cfg.bankId;
-      document.getElementById("mer-qr-acc").textContent = cfg.accountNo;
-      document.getElementById("mer-qr-name").textContent = cfg.accountName;
+      document.getElementById("mer-qr-img").removeAttribute("src");
+      document.getElementById("mer-qr-bank").textContent = "Đang tải...";
+      document.getElementById("mer-qr-acc").textContent = "...";
+      document.getElementById("mer-qr-name").textContent = "...";
       document.getElementById("mer-qr-amount").textContent = fmtMoney(order.amount);
       document.getElementById("mer-qr-content").textContent = order.transfer_content;
       document.getElementById("mer-vietqr-modal")?.classList.add("open");
+
+      try {
+        const qrData = await fetchVietQrFromBackend({
+          amount: order.amount,
+          transferContent: order.transfer_content,
+        });
+        document.getElementById("mer-qr-img").src = qrData.qrDataUrl;
+        document.getElementById("mer-qr-bank").textContent =
+          qrData.bankName || qrData.bankId || "";
+        document.getElementById("mer-qr-acc").textContent = qrData.accountNo || "";
+        document.getElementById("mer-qr-name").textContent = qrData.accountName || "";
+      } catch (err) {
+        window.Toast?.show(
+          err.message || "Không thể tải mã VietQR từ máy chủ.",
+          "error",
+        );
+      }
     },
 
     async _submitApplication() {

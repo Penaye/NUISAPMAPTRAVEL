@@ -848,6 +848,9 @@
       }
       this.lastAskAt = now;
 
+      // Ẩn khối "Chủ đề hỏi nhanh" ngay khi người dùng bắt đầu đặt câu hỏi
+      this.el.msgs.querySelector(".ts-tpl-wrap")?.remove();
+
       this.addUser(text);
       this.setBusy(true);
       this.showTyping();

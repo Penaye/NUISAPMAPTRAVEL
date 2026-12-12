@@ -1,0 +1,67 @@
+name: Deploy to GitHub Pages
+
+on:
+  push:
+    branches: ["main"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "pages"
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Generate config.js from GitHub Secrets
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: |
+          if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_ANON_KEY" ]; then
+            echo "Missing SUPABASE_URL or SUPABASE_ANON_KEY in GitHub Repository Secrets"
+            exit 1
+          fi
+          cat <<EOF > config.js
+          window.SUPABASE_URL = "${SUPABASE_URL}";
+          window.SUPABASE_ANON_KEY = "${SUPABASE_ANON_KEY}";
+          window.__INITIAL_AUTH_HASH__ = window.location.hash || "";
+          window.__INITIAL_AUTH_SEARCH__ = window.location.search || "";
+          if (!window.supabaseClient && window.supabase) {
+            window.supabaseClient = window.supabase.createClient(
+              window.SUPABASE_URL,
+              window.SUPABASE_ANON_KEY,
+            );
+          }
+          window.USE_SUPABASE_EDGE_GEMINI = true;
+          window.VIETQR_CONFIG = {
+            packages: [
+              { days: 7, amount: 50000, label_vi: "Gói Trải nghiệm 7 ngày", label_en: "7-Day Starter Boost", badge: "Dùng thử" },
+              { days: 30, amount: 150000, label_vi: "Gói Tiêu chuẩn 30 ngày", label_en: "30-Day Standard Featured", badge: "Phổ biến nhất", popular: true },
+              { days: 90, amount: 390000, label_vi: "Gói Quý 90 ngày (Tiết kiệm 13%)", label_en: "90-Day Seasonal Featured (-13%)", badge: "Tiết kiệm" },
+            ],
+          };
+          EOF
+
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: "."
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

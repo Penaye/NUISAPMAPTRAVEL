@@ -1,9 +1,11 @@
 # Legacy backup from modular refactoring
 _legacy_backup/
 
-# Environment & secrets
+# Environment & secrets (KHÔNG đưa lên Git)
 .env
 .env.*
+config.js
+config.local.js
 
 # Dependencies
 node_modules/

@@ -63,16 +63,25 @@ window.DashboardReviews = {
       return;
     }
 
+    const esc = (s) =>
+      String(s ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+
     data.forEach((item) => {
       const tr = document.createElement("tr");
+      const safeRating = Math.max(1, Math.min(5, Math.round(Number(item.rating) || 1)));
       tr.innerHTML = `
-        <td style="font-size: 13px; color: #666;">#${item.id}</td>
-        <td><strong>${item.locations?.name || "Đã bị xóa"}</strong></td>
-        <td>${item.guest_name}</td>
-        <td style="color: #f59e0b; font-size: 12px;">${"⭐".repeat(item.rating)}</td>
-        <td style="max-width: 250px; overflow: hidden; text-overflow: ellipsis;">${item.comment}</td>
+        <td style="font-size: 13px; color: #666;">#${esc(item.id)}</td>
+        <td><strong>${esc(item.locations?.name || "Đã bị xóa")}</strong></td>
+        <td>${esc(item.guest_name || "Ẩn danh")}</td>
+        <td style="color: #f59e0b; font-size: 12px;">${"⭐".repeat(safeRating)}</td>
+        <td style="max-width: 250px; overflow: hidden; text-overflow: ellipsis;">${esc(item.comment || "")}</td>
         <td>
-          <button class="btn-icon delete-review" data-id="${item.id}" style="color: #ef4444;"><i class="fa-solid fa-trash"></i></button>
+          <button class="btn-icon delete-review" data-id="${esc(item.id)}" style="color: #ef4444;"><i class="fa-solid fa-trash"></i></button>
         </td>
       `;
       reviewsTableBody.appendChild(tr);

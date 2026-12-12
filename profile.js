@@ -292,6 +292,11 @@ document.addEventListener("DOMContentLoaded", async () => {
           `;
         }
 
+        const safeImgUrl =
+          r.image_url && /^https?:\/\//i.test(String(r.image_url).trim())
+            ? escHtml(String(r.image_url).trim())
+            : "";
+
         return `
           <div class="review-item">
             <div class="review-header">
@@ -305,7 +310,7 @@ document.addEventListener("DOMContentLoaded", async () => {
               <div class="review-stars">★ ${Number(r.rating) || 5}/5</div>
             </div>
             <p class="review-text">${escHtml(r.comment || "")}</p>
-            ${r.image_url ? `<img src="${escHtml(r.image_url)}" class="review-img" alt="Ảnh đánh giá" />` : ""}
+            ${safeImgUrl ? `<img src="${safeImgUrl}" class="review-img" alt="Ảnh đánh giá" />` : ""}
             
             ${deleteBtnHtml}
           </div>

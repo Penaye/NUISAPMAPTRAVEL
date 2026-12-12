@@ -320,10 +320,10 @@ export function updateBookmarkButtonUI() {
   if (!btn) return;
   if (AppState.userBookmarkedIds.includes(AppState.activeLocationId)) {
     btn.classList.add("active");
-    btn.textContent = "Đã lưu";
+    btn.innerHTML = '<i class="fa-solid fa-bookmark"></i><span>Đã lưu</span>';
   } else {
     btn.classList.remove("active");
-    btn.textContent = "Lưu";
+    btn.innerHTML = '<i class="fa-regular fa-bookmark"></i><span>Lưu</span>';
   }
 }
 
@@ -402,7 +402,9 @@ export function openLocationSidebar(feature) {
     distanceTag.style.display = "none";
   }
 
-  let images = ["https://placehold.co/600x400/ccc/white?text=No+Image"];
+  const FALLBACK_IMG =
+    "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='400' viewBox='0 0 600 400'%3E%3Crect width='600' height='400' fill='%23e2e8f0'/%3E%3Ctext x='50%25' y='50%25' dominant-baseline='middle' text-anchor='middle' fill='%2364748b' font-family='sans-serif' font-size='24'%3ECh%C6%B0a c%C3%B3 %E1%BA%A3nh%3C/text%3E%3C/svg%3E";
+  let images = [FALLBACK_IMG];
   try {
     if (feature.properties.imageUrls) {
       images = JSON.parse(feature.properties.imageUrls);
@@ -418,9 +420,7 @@ export function openLocationSidebar(feature) {
   indContainer.innerHTML = "";
 
   const safeImages = images.map(
-    (url) =>
-      sanitizeUrl(url) ||
-      "https://placehold.co/600x400/ccc/white?text=No+Image",
+    (url) => sanitizeUrl(url) || FALLBACK_IMG,
   );
 
   safeImages.forEach((safeSrc, index) => {
@@ -472,26 +472,65 @@ export function openLocationSidebar(feature) {
 
   updateBookmarkButtonUI();
 
-  if (synth && synth.speaking) synth.cancel();
+  if (synth && (synth.speaking || synth.paused)) synth.cancel();
   updateAudioBtnUI(false);
   document.getElementById("btn-audio").onclick = () => {
-    if (!synth) return;
-    if (synth.speaking && !synth.paused) {
-      synth.pause();
-      updateAudioBtnUI(false);
-    } else if (synth.paused) {
-      synth.resume();
-      updateAudioBtnUI(true);
-    } else {
-      const textToRead = document.getElementById("sb-desc").textContent;
-      if (!textToRead) return;
-      AppState.currentUtterance = new SpeechSynthesisUtterance(textToRead);
-      AppState.currentUtterance.lang = "vi-VN";
-      AppState.currentUtterance.onend = () => updateAudioBtnUI(false);
-      AppState.currentUtterance.onerror = () => updateAudioBtnUI(false);
-      synth.speak(AppState.currentUtterance);
-      updateAudioBtnUI(true);
+    if (!synth || typeof SpeechSynthesisUtterance === "undefined") {
+      window.Toast?.show("Trình duyệt chưa hỗ trợ đọc thuyết minh.", "warning");
+      return;
     }
+
+    const audioBtn = document.getElementById("btn-audio");
+    const isCurrentlyPlaying =
+      audioBtn?.classList.contains("active") || synth.speaking;
+
+    if (isCurrentlyPlaying) {
+      synth.cancel();
+      AppState.currentUtterance = null;
+      updateAudioBtnUI(false);
+      return;
+    }
+
+    const titleText = (document.getElementById("sb-title")?.textContent || "").trim();
+    const catText = (document.getElementById("sb-category")?.textContent || "").trim();
+    const descText = (document.getElementById("sb-desc")?.textContent || "").trim();
+    const parts = [titleText, catText, descText].filter(Boolean);
+    const textToRead = parts.join(". ");
+
+    if (!textToRead) {
+      window.Toast?.show("Địa điểm này chưa có nội dung thuyết minh.", "info");
+      return;
+    }
+
+    synth.cancel();
+    const utter = new SpeechSynthesisUtterance(textToRead);
+    const isEn = window.I18n?.getLang?.() === "en";
+    utter.lang = isEn ? "en-US" : "vi-VN";
+    utter.rate = 0.98;
+
+    const voices = synth.getVoices ? synth.getVoices() : [];
+    const targetPrefix = isEn ? "en" : "vi";
+    const matchedVoice = voices.find((v) =>
+      String(v.lang || "").toLowerCase().startsWith(targetPrefix),
+    );
+    if (matchedVoice) utter.voice = matchedVoice;
+
+    utter.onstart = () => updateAudioBtnUI(true);
+    utter.onend = () => {
+      AppState.currentUtterance = null;
+      updateAudioBtnUI(false);
+    };
+    utter.onerror = (e) => {
+      AppState.currentUtterance = null;
+      updateAudioBtnUI(false);
+      if (e?.error && e.error !== "canceled" && e.error !== "interrupted") {
+        window.Toast?.show("Không thể phát giọng đọc trên thiết bị này.", "warning");
+      }
+    };
+
+    AppState.currentUtterance = utter;
+    updateAudioBtnUI(true);
+    synth.speak(utter);
   };
 
   document.getElementById("btn-directions").onclick = () => {
@@ -536,7 +575,7 @@ export function openLocationSidebar(feature) {
       console.error(err);
     } finally {
       btnCheckin.disabled = false;
-      btnCheckin.innerHTML = `<i class="fa-solid fa-map-pin"></i> Check-in`;
+      btnCheckin.innerHTML = '<i class="fa-solid fa-location-dot"></i><span>Check-in</span>';
     }
   };
 
