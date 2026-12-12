@@ -23,7 +23,7 @@
 
   const DEFAULT_CENTER = [105.267768, 10.262644]; // Núi Sập [kinh độ, vĩ độ]
   const MAX_INPUT = 300;
-  const AI_TIMEOUT_MS = 13500;
+  const AI_TIMEOUT_MS = 18000;
   const ASK_COOLDOWN_MS = 1800;
 
   // ---------- Phân loại lỗi API ----------
@@ -142,8 +142,10 @@
     if (/^gemini/i.test(n))
       return n
         .replace(/^gemini-?/i, "Gemini ")
+        .replace(/flash-lite/i, "Flash-Lite")
+        .replace(/-preview.*$/i, "")
         .replace(/-/g, " ")
-        .replace(/\b\w/g, (c) => c.toUpperCase())
+        .replace(/\b[a-z]/g, (c) => c.toUpperCase())
         .trim();
     return n || "AI";
   };
@@ -420,7 +422,7 @@
                 <h2 class="ts-title" id="ts-title">Trợ lý AI Thoại Sơn</h2>
                 <span class="ts-ai-badge">AI</span>
               </div>
-              <div class="ts-status" id="ts-status"><i></i><span>Thoại Sơn &amp; An Giang</span></div>
+              <div class="ts-status" id="ts-status"><i></i><span>Xã Thoại Sơn, An Giang</span></div>
             </div>
             <button type="button" class="ts-head-btn" id="ts-reset" title="Cuộc trò chuyện mới" aria-label="Cuộc trò chuyện mới">
               <i class="fa-solid fa-rotate-right" aria-hidden="true"></i>
@@ -580,10 +582,21 @@
         this.el.fab.classList.remove("is-new");
         return;
       }
-      setTimeout(() => {
-        if (!this.isOpen) this.el.teaser.classList.add("show");
-      }, 4000);
-      setTimeout(() => this.hideTeaser(), 14000);
+      // Chỉ hiện thẻ chào sau tương tác đầu tiên để không làm sai lệch chỉ số LCP lúc tải trang
+      let triggered = false;
+      const events = ["pointerdown", "touchstart", "keydown", "wheel"];
+      const triggerShow = () => {
+        if (triggered) return;
+        triggered = true;
+        events.forEach((ev) => window.removeEventListener(ev, triggerShow));
+        setTimeout(() => {
+          if (!this.isOpen) this.el.teaser.classList.add("show");
+        }, 600);
+        setTimeout(() => this.hideTeaser(), 10600);
+      };
+      events.forEach((ev) =>
+        window.addEventListener(ev, triggerShow, { once: true, passive: true }),
+      );
     },
     hideTeaser() {
       this.el.teaser.classList.remove("show");
@@ -632,8 +645,8 @@
         span.textContent = "Tạm gián đoạn • dùng dữ liệu nội bộ";
       else
         span.textContent = n
-          ? `Thoại Sơn & An Giang • ${n} địa điểm`
-          : "Thoại Sơn & An Giang";
+          ? `Xã Thoại Sơn • ${n} địa điểm`
+          : "Xã Thoại Sơn, An Giang";
       let foot = "Đối chiếu dữ liệu bản đồ & giá dịch vụ Thoại Sơn";
       if (this.modelLabel) foot = `${this.modelLabel} • ` + foot;
       this.el.foot.textContent = foot;

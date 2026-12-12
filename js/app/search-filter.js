@@ -63,6 +63,37 @@ export function flyToTourismZone(zoneKey) {
   applyCombinedFilters();
 
   if (!map) return;
+
+  // Ưu tiên bay chính xác tới tọa độ thực của các địa điểm thuộc khu vực được chọn
+  if (z.id !== "all") {
+    const zoneLocs = (AppState.allLocations || []).filter(
+      (l) =>
+        (l.properties.zone || "ho_ong_thoai") === z.id &&
+        Array.isArray(l.geometry?.coordinates) &&
+        l.geometry.coordinates.length === 2,
+    );
+    if (zoneLocs.length === 1) {
+      map.flyTo({
+        center: zoneLocs[0].geometry.coordinates,
+        zoom: 15.6,
+        duration: 950,
+      });
+      return;
+    }
+    if (zoneLocs.length >= 2) {
+      const zLngs = zoneLocs.map((l) => l.geometry.coordinates[0]);
+      const zLats = zoneLocs.map((l) => l.geometry.coordinates[1]);
+      map.fitBounds(
+        [
+          [Math.min(...zLngs), Math.min(...zLats)],
+          [Math.max(...zLngs), Math.max(...zLats)],
+        ],
+        { padding: 76, duration: 950, maxZoom: 15.6 },
+      );
+      return;
+    }
+  }
+
   if (z.bounds) {
     map.fitBounds(z.bounds, { padding: 48, duration: 950, maxZoom: 15 });
   } else if (z.center) {

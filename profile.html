@@ -2,517 +2,623 @@
 <html lang="vi">
   <head>
     <meta charset="utf-8" />
-    <title>Trang cá nhân - NUISAPMAPTRAVEL</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Hồ sơ cá nhân - NUISAPMAPTRAVEL</title>
     <meta name="theme-color" content="#0b2e22" />
+    <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <link rel="manifest" href="manifest.json" />
     <link rel="icon" type="image/svg+xml" href="icons/icon.svg" />
     <link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png" />
-    <meta
-      name="viewport"
-      content="width=device-width, initial-scale=1.0"
-    />
-    <!-- Thư viện và logic -->
-    <link rel="stylesheet" href="toast.css" />
-    <script src="toast.js" defer></script>
+
+    <!-- Chặn sớm trước khi render nếu chưa đăng nhập -->
+    <script>
+      (function () {
+        try {
+          var q = (location.search || "") + "&" + (location.hash || "");
+          if (/(access_token|refresh_token|token_hash|code=|type=recovery|type=signup|type=email|type=invite)/i.test(q)) return;
+          for (var i = 0; i < localStorage.length; i++) {
+            var k = localStorage.key(i);
+            if (k && /^sb-.*-auth-token$/i.test(k)) {
+              var v = localStorage.getItem(k);
+              if (v && v.indexOf("access_token") !== -1) return;
+            }
+          }
+          localStorage.setItem("nuisap_auth_return_url", location.href);
+          document.documentElement.style.visibility = "hidden";
+          var dst = new URL("auth.html", location.href);
+          dst.searchParams.set("redirect", location.pathname + location.search + location.hash);
+          location.replace(dst.href);
+        } catch (_) {}
+      })();
+    </script>
+
+    <!-- Stylesheets đồng bộ hệ thống -->
     <link
       rel="stylesheet"
       href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
     />
+    <link rel="stylesheet" href="toast.css?v=2" />
+    <link rel="stylesheet" href="css/tokens-base.css?v=3" />
+    <link rel="stylesheet" href="theme.css?v=17" />
+
+    <!-- Thư viện & Logic -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="config.js?v=13" defer></script>
-    <script src="auth.js?v=5" defer></script>
-    <script src="profile.js?v=3" defer></script>
+    <script src="toast.js?v=2" defer></script>
+    <script src="config.js?v=14" defer></script>
+    <script src="auth.js?v=8" defer></script>
+    <script src="profile.js?v=4" defer></script>
 
     <style>
-      /* CSS Biến toàn cục */
-      :root {
-        --primary: #0052cc;
-        --surface: #ffffff;
-        --bg: #f4f7fe;
-        --text-main: #1e293b;
-        --text-sub: #64748b;
-      }
-
-      body {
-        background: var(--bg);
-        font-family:
-          -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      html,
+      body.profile-page-body {
         margin: 0;
         padding: 0;
+        min-height: 100vh;
+        overflow-x: hidden !important;
+        overflow-y: auto !important;
+        height: auto !important;
+        background: #fafafa !important;
+        color: #1f2937;
       }
 
-      .profile-wrapper {
-        max-width: 700px;
-        margin: 0 auto;
-        padding: 20px;
-        padding-bottom: 80px; /* Chừa khoảng trống dưới cùng */
+      /* ---------- HEADER RIÊNG GỌN 1 DÒNG CHO TRANG HỒ SƠ ---------- */
+      .site-navbar.profile-navbar {
+        position: fixed !important;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 58px !important;
+        min-height: 58px !important;
+        flex-direction: row !important;
+        align-items: center !important;
+        justify-content: space-between !important;
+        padding: 0 20px !important;
+        gap: 12px !important;
       }
 
-      .top-nav {
-        display: flex;
-        align-items: center;
-        margin-bottom: 20px;
-      }
-
-      .back-btn {
+      .site-navbar.profile-navbar .site-brand {
+        width: auto !important;
+        padding-right: 0 !important;
         text-decoration: none;
-        color: var(--text-sub);
-        font-weight: 600;
-        display: flex;
+        min-width: 0;
+      }
+
+      .profile-exit-btn {
+        position: relative;
+        z-index: 2;
+        flex-shrink: 0;
+        display: inline-flex;
         align-items: center;
-        gap: 8px;
-        transition: 0.2s;
-        font-size: 15px;
-      }
-      .back-btn:hover {
-        color: var(--primary);
+        justify-content: center;
+        gap: 7px;
+        height: 36px;
+        padding: 0 14px;
+        border-radius: 8px;
+        border: 1px solid rgba(246, 226, 156, 0.5);
+        background: rgba(255, 255, 255, 0.1);
+        color: #ffffff;
+        font-size: 13.5px;
+        font-weight: 600;
+        text-decoration: none;
+        cursor: pointer;
+        transition: background-color 0.18s ease, border-color 0.18s ease, transform 0.18s ease;
       }
 
-      /* Thiết kế Card chính */
+      .profile-exit-btn:hover {
+        background: rgba(255, 255, 255, 0.2);
+        border-color: #f6e29c;
+        color: #fef3c7;
+      }
+
+      .profile-exit-btn:active {
+        transform: translateY(1px);
+      }
+
+      /* ---------- KHUNG NỘI DUNG CHÍNH ---------- */
+      .profile-wrapper {
+        max-width: 660px;
+        margin: 0 auto;
+        padding: 82px 18px 48px;
+      }
+
       .card {
-        background: var(--surface);
-        border-radius: 20px;
-        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.05);
+        background: #ffffff;
+        border: 1px solid #e5e7eb;
+        border-radius: 14px;
+        box-shadow: 0 4px 16px -4px rgba(15, 23, 42, 0.05);
         overflow: hidden;
-        margin-bottom: 24px;
+        margin-bottom: 18px;
       }
 
-      /* Khu vực Ảnh bìa và Avatar */
-      .card-cover {
-        height: 140px;
-        background: linear-gradient(135deg, #0052cc, #3b82f6);
+      /* ---------- 1. CARD THÔNG TIN HỒ SƠ ---------- */
+      .profile-hero-banner {
+        height: 92px;
+        background: linear-gradient(120deg, #0b2e22 0%, #144d38 56%, #0f766e 100%);
+        border-bottom: 1px solid rgba(235, 208, 124, 0.55);
         position: relative;
       }
-      .avatar-section {
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        margin-top: -60px; /* Kéo avatar lẹm lên ảnh bìa */
-        padding: 0 20px 24px;
+
+      .profile-identity-body {
+        padding: 0 24px 24px;
       }
+
+      .profile-top-row {
+        display: flex;
+        align-items: flex-end;
+        gap: 16px;
+        margin-top: -42px;
+        margin-bottom: 18px;
+        flex-wrap: wrap;
+      }
+
       .avatar-container {
         position: relative;
-        width: 120px;
-        height: 120px;
+        width: 92px;
+        height: 92px;
         border-radius: 50%;
-        border: 4px solid white;
-        background: white;
-        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+        border: 3.5px solid #ffffff;
+        background: #f1f5f9;
+        box-shadow: 0 6px 16px -4px rgba(11, 46, 34, 0.25);
+        flex-shrink: 0;
       }
+
       .avatar-img {
         width: 100%;
         height: 100%;
         border-radius: 50%;
         object-fit: cover;
+        display: block;
       }
 
-      /* Nút Upload đè lên Avatar */
       .upload-btn-overlay {
         position: absolute;
-        bottom: 0;
-        right: 0;
-        background: var(--primary);
-        color: white;
-        width: 36px;
-        height: 36px;
+        bottom: -2px;
+        right: -2px;
+        width: 32px;
+        height: 32px;
         border-radius: 50%;
-        display: flex;
-        justify-content: center;
-        align-items: center;
+        background: #0f766e;
+        color: #ffffff;
+        border: 2.5px solid #ffffff;
+        display: grid;
+        place-items: center;
+        font-size: 12.5px;
         cursor: pointer;
-        border: 3px solid white;
-        transition: 0.2s ease;
-        box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
-      }
-      .upload-btn-overlay:hover {
-        transform: scale(1.1);
-        background: #003d99;
+        box-shadow: 0 2px 6px rgba(15, 23, 42, 0.22);
+        transition: background-color 0.18s ease, transform 0.18s ease;
       }
 
-      /* Form Input Tên */
+      .upload-btn-overlay:hover {
+        background: #115e59;
+        transform: scale(1.06);
+      }
+
+      .profile-meta-info {
+        flex: 1;
+        min-width: 180px;
+        padding-bottom: 4px;
+      }
+
+      .profile-badge-row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+        margin-bottom: 3px;
+      }
+
+      .profile-role-pill {
+        display: inline-flex;
+        align-items: center;
+        padding: 2px 9px;
+        border-radius: 999px;
+        font-size: 11.5px;
+        font-weight: 700;
+        background: #f0fdfa;
+        color: #0f766e;
+        border: 1px solid #99f6e4;
+      }
+
+      .profile-email-sub {
+        font-size: 13px;
+        color: #6b7280;
+        word-break: break-all;
+      }
+
+      /* Form chung */
       .form-group {
         width: 100%;
-        max-width: 400px;
-        margin-top: 15px;
-        text-align: center;
+        margin-bottom: 14px;
+        text-align: left;
       }
+
       .form-label {
         display: block;
         font-size: 13px;
         font-weight: 600;
-        color: var(--text-sub);
-        margin-bottom: 8px;
-        text-align: left;
+        color: #374151;
+        margin-bottom: 6px;
       }
+
       .form-input {
         width: 100%;
-        padding: 12px 16px;
-        border: 1.5px solid #e2e8f0;
-        border-radius: 10px;
-        font-size: 16px;
-        font-weight: 600;
-        color: var(--text-main);
-        transition: 0.3s;
-        background: #f8fafc;
-        box-sizing: border-box;
-      }
-      .form-input:focus {
-        border-color: var(--primary);
-        outline: none;
-        background: white;
-        box-shadow: 0 0 0 3px rgba(0, 82, 204, 0.1);
-      }
-
-      /* Nút Lưu */
-      .btn-save {
-        margin-top: 20px;
-        background: var(--primary);
-        color: white;
-        border: none;
-        padding: 14px 30px;
-        border-radius: 10px;
-        font-weight: 600;
+        min-height: 44px;
+        padding: 10px 14px;
+        border: 1px solid #d1d5db;
+        border-radius: 9px;
         font-size: 15px;
-        cursor: pointer;
-        transition: 0.2s;
-        width: 100%;
-        max-width: 400px;
-        display: flex;
-        justify-content: center;
-        align-items: center;
-        gap: 8px;
-      }
-      .btn-save:hover {
-        background: #003d99;
-        transform: translateY(-2px);
-        box-shadow: 0 4px 15px rgba(0, 82, 204, 0.3);
+        font-weight: 500;
+        color: #1f2937;
+        background: #fafafa;
+        transition: border-color 0.18s ease, background-color 0.18s ease, box-shadow 0.18s ease;
       }
 
-      /* Khu vực Đánh giá */
-      .reviews-section {
-        padding: 24px;
+      .form-input:focus {
+        outline: none;
+        background: #ffffff;
+        border-color: #0f766e;
+        box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.12);
       }
-      .section-title {
-        font-size: 18px;
-        font-weight: 700;
-        color: var(--text-main);
-        margin: 0 0 20px 0;
-        display: flex;
+
+      .btn-save {
+        width: 100%;
+        min-height: 44px;
+        padding: 11px 20px;
+        border: 1px solid #0f766e;
+        border-radius: 9px;
+        background: #0f766e;
+        color: #ffffff;
+        font-size: 14.5px;
+        font-weight: 600;
+        cursor: pointer;
+        display: inline-flex;
         align-items: center;
-        gap: 10px;
+        justify-content: center;
+        gap: 8px;
+        transition: background-color 0.18s ease, border-color 0.18s ease;
+      }
+
+      .btn-save:hover:not(:disabled) {
+        background: #115e59;
+        border-color: #115e59;
+      }
+
+      .btn-save:disabled {
+        opacity: 0.6;
+        cursor: not-allowed;
+      }
+
+      /* ---------- 2. CARD BẢO MẬT & OTP ---------- */
+      .security-card,
+      .reviews-section {
+        padding: 22px 24px;
+      }
+
+      .section-title {
+        margin: 0 0 14px;
         padding-bottom: 12px;
         border-bottom: 1px solid #f1f5f9;
+        font-size: 16.5px;
+        font-weight: 700;
+        color: #1f2937;
+        display: flex;
+        align-items: center;
+        gap: 9px;
       }
 
-      /* Lưới danh sách Review */
-      .review-item {
-        background: #f8fafc;
-        border: 1px solid #e2e8f0;
-        border-radius: 12px;
-        padding: 16px;
-        margin-bottom: 16px;
-        transition: 0.2s;
-      }
-      .review-item:hover {
-        border-color: #cbd5e1;
-        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.04);
-      }
-      .review-header {
-        display: flex;
-        justify-content: space-between;
-        align-items: flex-start;
-        margin-bottom: 12px;
-      }
-      .loc-name {
-        font-weight: 700;
-        color: var(--text-main);
-        font-size: 16px;
-        display: flex;
-        align-items: center;
-        gap: 6px;
-      }
-      .loc-date {
-        font-size: 12px;
-        color: var(--text-sub);
-        margin-top: 4px;
-        display: block;
-      }
-      .review-stars {
-        color: #f59e0b;
-        font-size: 12px;
-        background: #fef3c7;
-        padding: 4px 8px;
-        border-radius: 20px;
-        font-weight: 700;
-      }
-      .review-text {
-        font-size: 14.5px;
-        color: #334155;
-        line-height: 1.5;
-        margin: 0 0 12px 0;
-      }
-      .review-img {
-        max-width: 120px;
-        height: 100px;
-        object-fit: cover;
-        border-radius: 8px;
-        margin-bottom: 12px;
-        border: 1px solid #e2e8f0;
-      }
-      .btn-delete {
-        background: #fee2e2;
-        color: #ef4444;
-        border: none;
-        padding: 8px 16px;
-        border-radius: 8px;
-        font-size: 13px;
-        font-weight: 600;
-        cursor: pointer;
-        transition: 0.2s;
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
-      }
-      .btn-delete:hover {
-        background: #f87171;
-        color: white;
-      }
-
-      .site-navbar {
-        position: sticky;
-        top: 0;
-        left: 0;
-        right: 0;
-        height: 56px;
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        padding: 0 20px;
-        z-index: var(--z-header, 200);
-      }
-      .site-brand {
-        display: flex;
-        align-items: center;
-        gap: 10px;
-        text-decoration: none;
-      }
-      .brand-logo-icon {
-        width: 36px;
-        height: 36px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        font-size: 17px;
-      }
-      .brand-text {
-        display: flex;
-        flex-direction: column;
-      }
-      .brand-title {
+      .section-title i {
+        color: #0f766e;
         font-size: 15px;
-        line-height: 1.2;
       }
-      .brand-subtitle {
-        font-size: 11px;
-      }
-      .site-nav-links {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-      }
-      .nav-link-btn {
-        min-height: 44px;
-        padding: 8px 14px;
-        font-size: 13.5px;
-        display: inline-flex;
-        align-items: center;
-        gap: 7px;
-        text-decoration: none;
-      }
-      .back-btn,
-      .btn-save,
-      .btn-delete {
-        min-height: 44px;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-      }
-      .upload-btn-overlay {
-        width: 44px !important;
-        height: 44px !important;
-      }
-      .security-card {
-        padding: 24px;
-        margin-bottom: 24px;
-      }
+
       .security-desc {
+        margin: 0 0 14px;
         font-size: 13.5px;
-        color: var(--text-sub);
-        margin: 0 0 16px;
-        line-height: 1.5;
+        line-height: 1.55;
+        color: #4b5563;
       }
+
       .security-email-pill {
         display: inline-flex;
         align-items: center;
         gap: 8px;
-        padding: 8px 14px;
-        background: #eff6ff;
-        border: 1px solid #bfdbfe;
-        color: #1e40af;
+        padding: 6px 13px;
+        margin-bottom: 14px;
         border-radius: 999px;
-        font-size: 13.5px;
+        background: #f0fdfa;
+        border: 1px solid #ccfbf1;
+        color: #0f766e;
+        font-size: 13px;
         font-weight: 600;
-        margin-bottom: 16px;
         max-width: 100%;
         word-break: break-all;
       }
+
       .otp-step-actions {
         display: flex;
         flex-wrap: wrap;
         align-items: center;
-        gap: 12px;
+        gap: 10px 14px;
       }
+
       .btn-outline-otp {
-        min-height: 44px;
-        padding: 10px 18px;
-        border-radius: 12px;
-        border: 1.5px solid #2563eb;
+        min-height: 42px;
+        padding: 9px 16px;
+        border-radius: 9px;
+        border: 1px solid #0f766e;
         background: #ffffff;
-        color: #2563eb;
-        font-weight: 700;
-        font-size: 14px;
+        color: #0f766e;
+        font-size: 13.5px;
+        font-weight: 600;
         cursor: pointer;
         display: inline-flex;
         align-items: center;
         gap: 8px;
-        transition: all 0.2s;
+        transition: background-color 0.18s ease, color 0.18s ease;
       }
+
       .btn-outline-otp:hover:not(:disabled) {
-        background: #eff6ff;
+        background: #f0fdfa;
       }
+
       .btn-outline-otp:disabled {
         opacity: 0.55;
         cursor: not-allowed;
       }
+
       .otp-toggle-link {
         background: none;
         border: none;
-        color: var(--text-sub);
+        padding: 6px 2px;
+        color: #4b5563;
         font-size: 13px;
         font-weight: 600;
         text-decoration: underline;
         cursor: pointer;
-        padding: 8px 4px;
-        min-height: 40px;
       }
+
+      .otp-toggle-link:hover {
+        color: #0f766e;
+      }
+
       .otp-step2-box {
         display: none;
-        margin-top: 18px;
-        padding-top: 18px;
-        border-top: 1px dashed #cbd5e1;
+        margin-top: 16px;
+        padding-top: 16px;
+        border-top: 1px dashed #d1d5db;
       }
+
       .otp-step2-box.active {
         display: block;
       }
+
       .otp-code-input {
         letter-spacing: 6px;
-        font-size: 20px !important;
-        font-weight: 800;
+        font-size: 19px !important;
+        font-weight: 700;
         text-align: center;
         font-variant-numeric: tabular-nums;
       }
 
-      /* Tối ưu riêng cho Mobile */
+      /* ---------- 3. LỊCH SỬ ĐÁNH GIÁ ---------- */
+      .review-item {
+        background: #fafafa;
+        border: 1px solid #e5e7eb;
+        border-radius: 10px;
+        padding: 14px 16px;
+        margin-bottom: 12px;
+      }
+
+      .review-item:last-child {
+        margin-bottom: 0;
+      }
+
+      .review-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 10px;
+        margin-bottom: 8px;
+      }
+
+      .loc-name {
+        font-weight: 700;
+        color: #1f2937;
+        font-size: 14.5px;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+
+      .loc-name i {
+        color: #0f766e;
+      }
+
+      .loc-date {
+        font-size: 12px;
+        color: #6b7280;
+        margin-top: 2px;
+        display: block;
+      }
+
+      .review-stars {
+        flex-shrink: 0;
+        color: #b45309;
+        font-size: 12px;
+        background: #fef3c7;
+        border: 1px solid #fde68a;
+        padding: 2px 8px;
+        border-radius: 999px;
+        font-weight: 700;
+      }
+
+      .review-text {
+        font-size: 14px;
+        color: #374151;
+        line-height: 1.5;
+        margin: 0 0 10px;
+        word-break: break-word;
+      }
+
+      .review-img {
+        max-width: 128px;
+        height: 92px;
+        object-fit: cover;
+        border-radius: 8px;
+        margin-bottom: 10px;
+        border: 1px solid #e5e7eb;
+        display: block;
+      }
+
+      .btn-delete {
+        background: #fff1f2;
+        color: #be123c;
+        border: 1px solid #fecdd3;
+        padding: 6px 13px;
+        border-radius: 8px;
+        font-size: 12.5px;
+        font-weight: 600;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        transition: background-color 0.18s ease, color 0.18s ease;
+      }
+
+      .btn-delete:hover {
+        background: #ffe4e6;
+      }
+
+      /* ---------- 4. NÚT ĐĂNG XUẤT NGANG Ở PHÍA DƯỚI ---------- */
+      .logout-footer-box {
+        margin-top: 22px;
+      }
+
+      .btn-logout-horizontal {
+        width: 100%;
+        min-height: 48px;
+        padding: 12px 20px;
+        border-radius: 12px;
+        border: 1.5px solid #fecdd3;
+        background: #ffffff;
+        color: #be123c;
+        font-size: 15px;
+        font-weight: 700;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 9px;
+        box-shadow: 0 2px 8px -2px rgba(190, 18, 60, 0.08);
+        transition:
+          background-color 0.18s ease,
+          border-color 0.18s ease,
+          color 0.18s ease,
+          transform 0.15s ease;
+      }
+
+      .btn-logout-horizontal:hover {
+        background: #fff1f2;
+        border-color: #fda4af;
+        color: #9f1239;
+      }
+
+      .btn-logout-horizontal:active {
+        transform: translateY(1px);
+      }
+
       @media (max-width: 640px) {
-        .site-navbar {
-          height: 52px;
-          padding: 0 12px;
+        .site-navbar.profile-navbar {
+          height: 54px !important;
+          min-height: 54px !important;
+          padding: 0 12px !important;
+        }
+        .profile-wrapper {
+          padding: 72px 12px calc(36px + env(safe-area-inset-bottom, 0px));
+        }
+        .profile-identity-body,
+        .security-card,
+        .reviews-section {
+          padding-left: 16px;
+          padding-right: 16px;
         }
         .form-input {
           font-size: 16px;
-          min-height: 48px;
         }
-      }
-      @media (max-width: 480px) {
-        .profile-wrapper {
-          padding: 15px;
-          padding-bottom: calc(48px + env(safe-area-inset-bottom, 0px));
-        }
-        .card-cover {
-          height: 100px;
-        }
-        .avatar-container {
-          width: 100px;
-          height: 100px;
-        }
-        .avatar-section {
-          margin-top: -50px;
-        }
-        .loc-name {
-          font-size: 14px;
+        .btn-outline-otp {
+          width: 100%;
+          justify-content: center;
         }
       }
     </style>
-    <link rel="stylesheet" href="theme.css?v=2" />
   </head>
-  <body>
-    <header class="site-navbar">
-      <a href="index.html" class="site-brand">
-        <div class="brand-logo-icon">
-          <i class="fa-solid fa-map-location-dot"></i>
-        </div>
+  <body class="profile-page-body">
+    <!-- THANH ĐẦU TRANG: THƯƠNG HIỆU + NÚT THOÁT (TRỞ LẠI TRANG TRƯỚC) -->
+    <header class="site-navbar profile-navbar">
+      <a href="index.html" class="site-brand" title="Về Bản đồ Du lịch Núi Sập">
+        <span class="brand-logo-mark" aria-hidden="true"></span>
         <div class="brand-text">
-          <span class="brand-title">Du lịch Núi Sập</span>
+          <div class="brand-title-row">
+            <span class="brand-title">NUISAPMAPTRAVEL</span>
+            <svg class="xmas-brand-star" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M12 2L14.4 9.6L22 12L14.4 14.4L12 22L9.6 14.4L2 12L9.6 9.6L12 2Z" />
+            </svg>
+          </div>
           <span class="brand-subtitle">Hồ sơ cá nhân</span>
         </div>
       </a>
-      <nav class="site-nav-links">
-        <a href="index.html" class="nav-link-btn">
-          <i class="fa-solid fa-arrow-left"></i>
-          <span>Bản đồ</span>
-        </a>
-        <button
-          id="btn-logout-profile"
-          class="btn-delete"
-          style="margin: 0; padding: 8px 14px"
-        >
-          <i class="fa-solid fa-right-from-bracket"></i> Thoát
-        </button>
-      </nav>
+
+      <button
+        type="button"
+        id="btn-back-profile"
+        class="profile-exit-btn"
+        title="Trở lại trang trước"
+      >
+        <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>
+        <span>Thoát</span>
+      </button>
     </header>
 
-    <div class="profile-wrapper">
+    <main class="profile-wrapper">
+      <!-- 1. THÔNG TIN HỒ SƠ -->
+      <section class="card">
+        <div class="profile-hero-banner"></div>
+        <div class="profile-identity-body">
+          <div class="profile-top-row">
+            <div class="avatar-container">
+              <img
+                id="profile-avatar-preview"
+                class="avatar-img"
+                alt="Ảnh đại diện"
+                src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'%3E%3Crect width='120' height='120' fill='%23e2e8f0'/%3E%3Ccircle cx='60' cy='46' r='20' fill='%2394a3b8'/%3E%3Cpath d='M24 106c6-20 22-31 36-31s30 11 36 31' fill='%2394a3b8'/%3E%3C/svg%3E"
+              />
+              <label
+                for="profile-avatar-file"
+                class="upload-btn-overlay"
+                title="Thay đổi ảnh đại diện"
+              >
+                <i class="fa-solid fa-camera" aria-hidden="true"></i>
+              </label>
+              <input
+                type="file"
+                id="profile-avatar-file"
+                accept="image/*"
+                style="display: none"
+              />
+            </div>
 
-      <!-- Khối Hồ sơ cá nhân -->
-      <div class="card">
-        <div class="card-cover"></div>
-        <div class="avatar-section">
-          <div class="avatar-container">
-            <img
-              id="profile-avatar-preview"
-              class="avatar-img"
-              src="https://placehold.co/200x200/e2e8f0/a3aed1?text=User"
-            />
-            <!-- Nút Camera bấm vào sẽ kích hoạt thẻ input file đang bị ẩn -->
-            <label
-              for="profile-avatar-file"
-              class="upload-btn-overlay"
-              title="Thay đổi ảnh đại diện"
-            >
-              <i class="fa-solid fa-camera"></i>
-            </label>
-            <!-- Ẩn hoàn toàn ô Choose File xấu xí -->
-            <input
-              type="file"
-              id="profile-avatar-file"
-              accept="image/*"
-              style="display: none"
-            />
+            <div class="profile-meta-info">
+              <div class="profile-badge-row">
+                <span id="profile-role-badge" class="profile-role-pill">Thành viên</span>
+              </div>
+              <div id="profile-header-email" class="profile-email-sub">Đang tải tài khoản...</div>
+            </div>
           </div>
 
           <div class="form-group">
-            <label class="form-label">Tên hiển thị của bạn</label>
+            <label class="form-label" for="profile-name">Tên hiển thị của bạn</label>
             <input
               type="text"
               id="profile-name"
@@ -521,31 +627,31 @@
             />
           </div>
 
-          <button id="btn-save-profile" class="btn-save">
-            <i class="fa-solid fa-floppy-disk"></i> Lưu Thay Đổi
+          <button type="button" id="btn-save-profile" class="btn-save">
+            <i class="fa-solid fa-floppy-disk" aria-hidden="true"></i>
+            <span>Lưu thay đổi</span>
           </button>
         </div>
-      </div>
+      </section>
 
-      <!-- Khối Bảo mật & Đổi mật khẩu bằng OTP (Reauthentication) -->
-      <div class="card security-card">
-        <h3 class="section-title" style="margin-top: 0">
-          <i class="fa-solid fa-shield-halved" style="color: #059669"></i>
-          Bảo mật & Đổi mật khẩu (OTP Email)
+      <!-- 2. BẢO MẬT & ĐỔI MẬT KHẨU (OTP EMAIL) -->
+      <section class="card security-card">
+        <h3 class="section-title">
+          <i class="fa-solid fa-shield-halved" aria-hidden="true"></i>
+          <span>Bảo mật &amp; Đổi mật khẩu</span>
         </h3>
         <p class="security-desc">
-          Để bảo vệ tài khoản khi đổi mật khẩu mới, hệ thống sẽ gửi mã xác minh
-          <strong>OTP 6 chữ số</strong> đến hộp thư email đăng nhập của bạn.
+          Hệ thống gửi mã xác minh <strong>OTP 6 chữ số</strong> về email đăng nhập để xác nhận trước khi đặt mật khẩu mới.
         </p>
 
         <div class="security-email-pill">
-          <i class="fa-solid fa-envelope"></i>
+          <i class="fa-solid fa-envelope" aria-hidden="true"></i>
           <span id="security-user-email">Đang tải email...</span>
         </div>
 
         <div class="otp-step-actions">
           <button type="button" id="btn-send-reauth-otp" class="btn-outline-otp">
-            <i class="fa-solid fa-paper-plane"></i>
+            <i class="fa-solid fa-paper-plane" aria-hidden="true"></i>
             <span class="otp-btn-label">Gửi mã OTP 6 số qua Email</span>
           </button>
           <button type="button" id="btn-already-have-otp" class="otp-toggle-link">
@@ -555,9 +661,9 @@
 
         <!-- Bước 2: Nhập OTP 6 số + Mật khẩu mới -->
         <div id="reauth-step2-box" class="otp-step2-box">
-          <div class="form-group" style="text-align: left">
+          <div class="form-group">
             <label class="form-label" for="reauth-otp-input">
-              1. Mã OTP xác minh (6 chữ số từ Email)
+              1. Mã OTP xác minh (6 chữ số)
             </label>
             <input
               type="text"
@@ -571,7 +677,7 @@
             />
           </div>
 
-          <div class="form-group" style="text-align: left">
+          <div class="form-group">
             <label class="form-label" for="reauth-new-password">
               2. Mật khẩu mới (tối thiểu 6 ký tự)
             </label>
@@ -584,7 +690,7 @@
             />
           </div>
 
-          <div class="form-group" style="text-align: left">
+          <div class="form-group">
             <label class="form-label" for="reauth-confirm-password">
               3. Xác nhận mật khẩu mới
             </label>
@@ -598,27 +704,35 @@
           </div>
 
           <button type="button" id="btn-confirm-password-change" class="btn-save">
-            <i class="fa-solid fa-key"></i> Xác Nhận Đổi Mật Khẩu
+            <i class="fa-solid fa-key" aria-hidden="true"></i>
+            <span>Xác nhận đổi mật khẩu</span>
           </button>
         </div>
-      </div>
+      </section>
 
-      <!-- Khối Đánh giá -->
-      <div class="card reviews-section">
+      <!-- 3. LỊCH SỬ ĐÁNH GIÁ -->
+      <section class="card reviews-section">
         <h3 class="section-title">
-          <i class="fa-solid fa-comment-dots" style="color: var(--primary)"></i>
-          Lịch sử Đánh giá
+          <i class="fa-solid fa-comment-dots" aria-hidden="true"></i>
+          <span>Lịch sử đánh giá</span>
         </h3>
         <div id="my-reviews-list">
-          <p
-            style="text-align: center; color: var(--text-sub); padding: 20px 0"
-          >
-            <i class="fa-solid fa-spinner fa-spin"></i> Đang tải dữ liệu...
+          <p style="text-align: center; color: #6b7280; padding: 16px 0; margin: 0">
+            <i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i> Đang tải dữ liệu...
           </p>
         </div>
+      </section>
+
+      <!-- 4. NÚT ĐĂNG XUẤT ĐỂ NGANG Ở PHÍA DƯỚI -->
+      <div class="logout-footer-box">
+        <button type="button" id="btn-logout-profile" class="btn-logout-horizontal">
+          <i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i>
+          <span>Đăng xuất</span>
+        </button>
       </div>
-    </div>
-      <script src="js/pwa.js?v=1" defer></script>
-      <script src="motion.js?v=1" defer></script>
+    </main>
+
+    <script src="js/pwa.js?v=1" defer></script>
+    <script src="motion.js?v=4" defer></script>
   </body>
 </html>

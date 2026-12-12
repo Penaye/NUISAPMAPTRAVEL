@@ -7,7 +7,7 @@
 //   3. Rate Limit kép: PostgreSQL RPC check_ai_rate_limit + RAM isolate fallback
 //   4. Pre-filter 0-token: chặn tức thì Prompt Injection & câu hỏi đốt token lạc đề
 //   5. RAG gọn nhẹ + RAM Cache dữ liệu DB (TTL 90s) + Cache câu trả lời phổ biến (TTL 10m)
-//   6. Ưu tiên gemini-2.5-flash-lite & tắt thinkingBudget (0) + AbortController 6.5s/model
+//   6. Ưu tiên gemini-3.5-flash-lite -> gemini-2.5-flash-lite -> gemma-4 + tự cách ly model 404/5xx + tự quét model sống
 // ============================================================
 // Truy cập Deno qua globalThis để VS Code không báo đỏ mà vẫn tương thích 100% khi deploy lên Supabase Deno
 // deno-lint-ignore no-explicit-any
@@ -20,17 +20,17 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 type AnySupabaseClient = any;
 
 const DEFAULT_MODELS = [
+  "gemini-3.5-flash-lite",
   "gemini-2.5-flash-lite",
-  "gemini-2.5-flash",
-  "gemma-3-27b-it",
-  "gemma-3-12b-it",
+  "gemma-4-26b-a4b-it",
+  "gemma-4-31b-it",
 ];
 
-const PER_MODEL_TIMEOUT_MS = 6500;
+const PER_MODEL_TIMEOUT_MS = 5500;
 const MAX_USER_MSG_CHARS = 300;
 const MAX_HISTORY_TURNS = 6;
 const MAX_HISTORY_ITEM_CHARS = 250;
-const MAX_OUTPUT_TOKENS = 320;
+const MAX_OUTPUT_TOKENS = 512;
 
 const STATIC_ALLOWED_ORIGINS = [
   "https://nuisapmaptravel.vercel.app",
@@ -79,6 +79,82 @@ const DB_CACHE_TTL_MS = 90_000; // 90 giây
 
 const answerCache = new Map<string, { ts: number; replyText: string; model: string }>();
 const ANSWER_CACHE_TTL_MS = 10 * 60_000; // 10 phút
+
+// Cách ly tạm thời các model trả về 404/410 (30 phút) hoặc quá tải 429/5xx (20 giây)
+const deadModelsMap = new Map<string, number>();
+const DEAD_MODEL_TTL_MS = 30 * 60_000;
+const COOLDOWN_MODEL_TTL_MS = 20_000;
+
+let discoveredModelsCache: { ts: number; models: string[] } | null = null;
+const DISCOVERY_TTL_MS = 30 * 60_000;
+
+function isModelQuarantined(model: string): boolean {
+  const until = deadModelsMap.get(model);
+  if (!until) return false;
+  if (Date.now() >= until) {
+    deadModelsMap.delete(model);
+    return false;
+  }
+  return true;
+}
+
+// Tự động quét danh sách model đang hoạt động trên Google AI Studio nếu danh sách tĩnh gặp 404/5xx
+async function discoverLiveModels(apiKey: string): Promise<string[]> {
+  if (discoveredModelsCache && Date.now() - discoveredModelsCache.ts < DISCOVERY_TTL_MS) {
+    return discoveredModelsCache.models;
+  }
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 3500);
+  try {
+    const resp = await fetch("https://generativelanguage.googleapis.com/v1beta/models?pageSize=100", {
+      headers: { "x-goog-api-key": apiKey },
+      signal: ctrl.signal,
+    });
+    clearTimeout(timer);
+    if (!resp.ok) return [];
+    const data = await resp.json();
+    const rawList: Array<{ name?: string; supportedGenerationMethods?: string[] }> = Array.isArray(
+      data?.models,
+    )
+      ? data.models
+      : [];
+
+    const excludeRe =
+      /(tts|image|imagen|veo|embedding|aqa|lyria|audio|Nano|banana|robotics|computer-use|learnlm|1\.5|2\.0|gemini-2\.5-flash$)/i;
+
+    const candidates = rawList
+      .filter(
+        (m) =>
+          typeof m?.name === "string" &&
+          Array.isArray(m?.supportedGenerationMethods) &&
+          m.supportedGenerationMethods.includes("generateContent"),
+      )
+      .map((m) => String(m.name).replace(/^models\//, ""))
+      .filter((id) => /^(gemini|gemma)-/i.test(id) && !excludeRe.test(id) && !isModelQuarantined(id));
+
+    const scoreModel = (id: string): number => {
+      const s = id.toLowerCase();
+      if (s === "gemini-3.5-flash-lite") return 100;
+      if (s.includes("flash-lite")) return 90;
+      if (s.includes("flash")) return 80;
+      if (s.includes("hydrogen")) return 75;
+      if (s.startsWith("gemma-4-26b")) return 70;
+      if (s.startsWith("gemma-4")) return 65;
+      if (s.startsWith("gemma-")) return 50;
+      return 40;
+    };
+
+    candidates.sort((a, b) => scoreModel(b) - scoreModel(a));
+    const top = candidates.slice(0, 4);
+    if (top.length > 0) {
+      discoveredModelsCache = { ts: Date.now(), models: top };
+    }
+    return top;
+  } catch (_) {
+    clearTimeout(timer);
+    return [];
+  }
+}
 
 // Fallback rate limit trong RAM phòng khi bảng SQL 08 chưa chạy
 const memRateMap = new Map<string, { winStart: number; count: number }>();
@@ -542,26 +618,37 @@ denoRuntime.serve(async (req: Request) => {
       lang,
     );
 
-    // 6. Gọi chuỗi model ưu tiên tốc độ cao (tắt thinking ở Gemini 2.5 + timeout 6.5s/model)
+    // 6. Gọi chuỗi model ưu tiên tốc độ cao + tự cách ly model lỗi 404/505/5xx + tự dò model sống dự phòng
     let lastStatus = 500;
     let lastErrorText = "Không thể kết nối mô hình AI.";
+    let sawRateLimit429 = false;
+    const attemptedModels = new Set<string>();
 
-    for (const model of DEFAULT_MODELS) {
-      const isGemma = /^gemma/i.test(model);
+    const buildModelPayload = (
+      model: string,
+      useThinkingConfig: boolean,
+      forceInlineSystem = false,
+    ): Record<string, unknown> => {
+      const isLegacyGemma = forceInlineSystem || /^gemma-[123]\b/i.test(model);
       const isGemini25 = /^gemini-2\.5/i.test(model);
-      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
+      const isGemini3OrNewer = /^gemini-([3-9]|\d{2,})/i.test(model);
 
       const generationConfig: Record<string, unknown> = {
         temperature: 0.4,
         maxOutputTokens: MAX_OUTPUT_TOKENS,
       };
-      if (isGemini25) {
-        generationConfig.thinkingConfig = { thinkingBudget: 0 };
+      if (useThinkingConfig) {
+        if (isGemini25) {
+          generationConfig.thinkingConfig = { thinkingBudget: 0 };
+        } else if (isGemini3OrNewer) {
+          // Gemini 3.x / 4.x dùng thinkingLevel thay cho thinkingBudget
+          generationConfig.thinkingConfig = { thinkingLevel: "minimal" };
+        }
       }
 
       const payload: Record<string, unknown> = { generationConfig };
 
-      if (isGemma) {
+      if (isLegacyGemma) {
         const cloned = cleanContents.map((m) => ({
           role: m.role,
           parts: m.parts.map((p) => ({ text: p.text })),
@@ -569,9 +656,20 @@ denoRuntime.serve(async (req: Request) => {
         cloned[0].parts.unshift({ text: `[HƯỚNG DẪN HỆ THỐNG]\n${systemPrompt}\n\n[HỘI THOẠI]\n` });
         payload.contents = cloned;
       } else {
+        // Gemini & Gemma 4 đều hỗ trợ systemInstruction gốc trên v1beta
         payload.systemInstruction = { parts: [{ text: systemPrompt }] };
         payload.contents = cleanContents;
       }
+      return payload;
+    };
+
+    const invokeSingleModel = async (
+      model: string,
+      useThinkingConfig = true,
+      forceInlineSystem = false,
+    ): Promise<{ ok: boolean; replyText?: string; fatalAuth?: boolean }> => {
+      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
+      const payload = buildModelPayload(model, useThinkingConfig, forceInlineSystem);
 
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), PER_MODEL_TIMEOUT_MS);
@@ -579,7 +677,10 @@ denoRuntime.serve(async (req: Request) => {
       try {
         const resp = await fetch(endpoint, {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: {
+            "Content-Type": "application/json",
+            "x-goog-api-key": apiKey,
+          },
           body: JSON.stringify(payload),
           signal: controller.signal,
         });
@@ -595,34 +696,99 @@ denoRuntime.serve(async (req: Request) => {
               .trim() || "";
 
           if (replyText) {
-            if (!isLocationSensitive && cleanContents.length <= 2) {
-              if (answerCache.size > 80) answerCache.clear();
-              answerCache.set(cacheKey, { ts: Date.now(), replyText, model });
-            }
-            return new Response(
-              JSON.stringify({ replyText, model, specialtiesInjected }),
-              { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } },
-            );
+            return { ok: true, replyText };
+          }
+          lastStatus = 502;
+          lastErrorText = `Empty response from ${model}`;
+          return { ok: false };
+        }
+
+        const errBody = await resp.text().catch(() => `HTTP ${resp.status}`);
+        lastStatus = resp.status;
+        lastErrorText = `[${model}] HTTP ${resp.status}: ${errBody.slice(0, 240)}`;
+
+        // Nếu khóa API không hợp lệ -> dừng ngay không cần thử model khác
+        if (resp.status === 401 || /API_KEY_INVALID|API key not valid/i.test(errBody)) {
+          return { ok: false, fatalAuth: true };
+        }
+
+        // Nếu model từ chối thinkingConfig hoặc systemInstruction (HTTP 400) -> tự động lược bỏ và thử lại ngay
+        if (resp.status === 400) {
+          if (useThinkingConfig && /thinking/i.test(errBody)) {
+            return await invokeSingleModel(model, false, forceInlineSystem);
+          }
+          if (!forceInlineSystem && /developer instruction|system_instruction|systemInstruction/i.test(errBody)) {
+            return await invokeSingleModel(model, false, true);
           }
         }
 
-        lastStatus = resp.status;
-        lastErrorText = await resp.text().catch(() => `HTTP ${resp.status}`);
-        if (![429, 500, 503, 404].includes(resp.status)) {
-          break;
+        // Đánh dấu cách ly model bị gỡ bỏ (404 / 410) hoặc lỗi server/quota (429, 500..599 gồm cả 503, 505)
+        if (resp.status === 404 || resp.status === 410) {
+          deadModelsMap.set(model, Date.now() + DEAD_MODEL_TTL_MS);
+        } else if (resp.status === 429) {
+          sawRateLimit429 = true;
+          deadModelsMap.set(model, Date.now() + COOLDOWN_MODEL_TTL_MS);
+        } else if (resp.status >= 500 && resp.status <= 599) {
+          deadModelsMap.set(model, Date.now() + COOLDOWN_MODEL_TTL_MS);
         }
+
+        return { ok: false };
       } catch (fetchErr) {
         clearTimeout(timer);
         lastStatus = 504;
-        lastErrorText = fetchErr instanceof Error ? fetchErr.message : "Model timeout";
-        // Tự động chuyển sang model kế tiếp ngay lập tức
+        lastErrorText = `[${model}] ${fetchErr instanceof Error ? fetchErr.message : "Model timeout"}`;
+        return { ok: false };
+      }
+    };
+
+    const candidateQueue = DEFAULT_MODELS.filter((m) => !isModelQuarantined(m));
+    // Nếu tất cả model mặc định đều đang trong thời gian cooldown ngắn, vẫn thử lại từ đầu
+    if (candidateQueue.length === 0) {
+      candidateQueue.push(...DEFAULT_MODELS);
+    }
+
+    for (const model of candidateQueue) {
+      attemptedModels.add(model);
+      const res = await invokeSingleModel(model);
+      if (res.ok && res.replyText) {
+        if (!isLocationSensitive && cleanContents.length <= 2) {
+          if (answerCache.size > 80) answerCache.clear();
+          answerCache.set(cacheKey, { ts: Date.now(), replyText: res.replyText, model });
+        }
+        return new Response(
+          JSON.stringify({ replyText: res.replyText, model, specialtiesInjected }),
+          { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } },
+        );
+      }
+      if (res.fatalAuth) break;
+    }
+
+    // Bước cứu hộ tự động: nếu chuỗi tĩnh thất bại (do model mới cập nhật hoặc 404/505), tự quét /v1beta/models
+    if (lastStatus !== 401 && !/API_KEY_INVALID/i.test(lastErrorText)) {
+      const liveModels = await discoverLiveModels(apiKey);
+      for (const liveModel of liveModels) {
+        if (attemptedModels.has(liveModel)) continue;
+        attemptedModels.add(liveModel);
+        const res = await invokeSingleModel(liveModel);
+        if (res.ok && res.replyText) {
+          if (!isLocationSensitive && cleanContents.length <= 2) {
+            if (answerCache.size > 80) answerCache.clear();
+            answerCache.set(cacheKey, { ts: Date.now(), replyText: res.replyText, model: liveModel });
+          }
+          return new Response(
+            JSON.stringify({ replyText: res.replyText, model: liveModel, specialtiesInjected }),
+            { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } },
+          );
+        }
+        if (res.fatalAuth) break;
       }
     }
 
+    const finalHttpStatus = sawRateLimit429 || lastStatus === 429 ? 429 : 502;
     return new Response(
-      JSON.stringify({ error: lastErrorText, status: lastStatus }),
+      JSON.stringify({ error: lastErrorText, status: sawRateLimit429 ? 429 : lastStatus }),
       {
-        status: lastStatus === 429 ? 429 : 502,
+        status: finalHttpStatus,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       },
     );

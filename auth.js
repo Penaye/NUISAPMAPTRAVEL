@@ -14,17 +14,35 @@
 
   const AUTH_RETURN_KEY = "nuisap_auth_return_url";
 
-  function getDefaultHomeUrl() {
-    return new URL("index.html", window.location.href).href;
+  function isAuthExemptPage() {
+    const path = (window.location.pathname || "").toLowerCase();
+    return /(^|\/)(auth|offline)(\.html)?$/i.test(path);
   }
 
-  // Chỉ chấp nhận URL cùng origin và không trỏ ngược về auth.html (chống Open Redirect & vòng lặp)
+  function hasCachedSupabaseSession() {
+    try {
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (k && /^sb-.*-auth-token$/i.test(k)) {
+          const raw = localStorage.getItem(k);
+          if (raw && raw.includes("access_token")) return true;
+        }
+      }
+    } catch (_) {}
+    return false;
+  }
+
+  function getDefaultHomeUrl() {
+    return new URL("about.html", window.location.href).href;
+  }
+
+  // Chỉ chấp nhận URL cùng origin, không trỏ ngược về auth.html; mặc định sau đăng nhập vào about.html (trừ link quét QR ?loc= / ?spec=)
   function sanitizeReturnUrl(rawUrl) {
     if (!rawUrl) return null;
     try {
       const parsed = new URL(String(rawUrl).trim(), window.location.href);
       if (parsed.origin !== window.location.origin) return null;
-      if (/\/auth\.html$/i.test(parsed.pathname)) return null;
+      if (/(^|\/)(auth|offline)(\.html)?$/i.test(parsed.pathname)) return null;
       ["code", "token_hash", "type", "error", "error_code", "error_description"].forEach((k) =>
         parsed.searchParams.delete(k),
       );
@@ -35,6 +53,13 @@
         )
       ) {
         parsed.hash = "";
+      }
+      const isQrDeepLink =
+        parsed.searchParams.has("loc") ||
+        parsed.searchParams.has("spec") ||
+        parsed.searchParams.has("zone");
+      if (!isQrDeepLink) {
+        return getDefaultHomeUrl();
       }
       return parsed.href;
     } catch (_) {
@@ -77,10 +102,6 @@
       searchParams.get("next");
     if (fromQuery && rememberReturnUrl(fromQuery)) {
       return getReturnUrl();
-    }
-    if (document.referrer) {
-      const fromRef = rememberReturnUrl(document.referrer);
-      if (fromRef) return fromRef;
     }
     const existing = getReturnUrl();
     rememberReturnUrl(existing);
@@ -252,6 +273,111 @@
     return raw || "Thao tác xác thực thất bại. Vui lòng thử lại!";
   }
 
+  function redirectToAuthGate() {
+    if (isAuthExemptPage()) return;
+    rememberReturnUrl(window.location.href);
+    try {
+      document.documentElement.style.visibility = "hidden";
+    } catch (_) {}
+    const authUrl = new URL("auth.html", window.location.href);
+    const relTarget =
+      window.location.pathname + window.location.search + window.location.hash;
+    authUrl.searchParams.set("redirect", relTarget);
+    window.location.replace(authUrl.href);
+  }
+
+  async function enforceMandatoryAuth() {
+    if (isAuthExemptPage()) return true;
+
+    const urlInfo = parseInitialUrlAuthInfo();
+    const isAuthCallback =
+      urlInfo.hasAuthTokens || urlInfo.isRecovery || urlInfo.isEmailConfirm;
+
+    // Chặn ngay lập tức nếu không có token callback trên URL và không có phiên lưu trong máy
+    if (!isAuthCallback && !hasCachedSupabaseSession()) {
+      redirectToAuthGate();
+      return false;
+    }
+
+    const db = getClient();
+    if (!db) {
+      if (!hasCachedSupabaseSession()) {
+        redirectToAuthGate();
+        return false;
+      }
+      return true;
+    }
+
+    // Tự động chuyển về trang đăng nhập ngay khi người dùng đăng xuất
+    db.auth.onAuthStateChange((event) => {
+      if (event === "SIGNED_OUT") {
+        redirectToAuthGate();
+      }
+    });
+
+    try {
+      const {
+        data: { session },
+      } = await db.auth.getSession();
+
+      if (session) {
+        document.documentElement.style.visibility = "";
+        return true;
+      }
+
+      // Nếu đang quay về từ Google OAuth / link xác nhận email, chờ SDK đổi mã sang session
+      if (isAuthCallback) {
+        const resolvedSession = await new Promise((resolve) => {
+          let settled = false;
+          const timer = setTimeout(() => {
+            if (!settled) {
+              settled = true;
+              sub?.subscription?.unsubscribe?.();
+              resolve(null);
+            }
+          }, 3000);
+
+          const { data: sub } = db.auth.onAuthStateChange((event, nextSession) => {
+            if (
+              nextSession &&
+              (event === "SIGNED_IN" ||
+                event === "INITIAL_SESSION" ||
+                event === "PASSWORD_RECOVERY")
+            ) {
+              if (!settled) {
+                settled = true;
+                clearTimeout(timer);
+                sub?.subscription?.unsubscribe?.();
+                resolve(nextSession);
+              }
+            }
+          });
+        });
+
+        if (resolvedSession) {
+          document.documentElement.style.visibility = "";
+          return true;
+        }
+      }
+
+      // Giữ quyền xem ngoại tuyến nếu máy đang mất mạng nhưng vẫn còn phiên đã lưu trước đó
+      if (navigator.onLine === false && hasCachedSupabaseSession()) {
+        document.documentElement.style.visibility = "";
+        return true;
+      }
+
+      redirectToAuthGate();
+      return false;
+    } catch (_) {
+      if (navigator.onLine === false && hasCachedSupabaseSession()) {
+        document.documentElement.style.visibility = "";
+        return true;
+      }
+      redirectToAuthGate();
+      return false;
+    }
+  }
+
   // ============================================================
   // PUBLIC SERVICE: window.AuthService
   // ============================================================
@@ -262,6 +388,7 @@
     rememberReturnUrl,
     getReturnUrl,
     consumeReturnUrl,
+    enforceMandatoryAuth,
 
     async getSession() {
       const db = getClient();
@@ -480,29 +607,25 @@
             onSessionConfirmed(session);
           }
 
-          // Nếu người dùng trước đó xuất phát từ một trang cụ thể (vd profile.html / dashboard.html)
-          // mà Supabase fallback redirect về trang chủ, tự động đưa họ quay lại đúng trang ban đầu
-          if (!window.location.pathname.endsWith("auth.html")) {
+          // Nếu Supabase OAuth / Email Confirm fallback redirect về trang chủ, tự động đưa người dùng tới trang đích (mặc định about.html)
+          if (!/(^|\/)auth(\.html)?$/i.test(window.location.pathname)) {
             let savedRaw = null;
             try {
               savedRaw = localStorage.getItem(AUTH_RETURN_KEY);
             } catch (_) {}
-            const savedTarget = sanitizeReturnUrl(savedRaw);
-            if (savedTarget) {
-              try {
-                localStorage.removeItem(AUTH_RETURN_KEY);
-              } catch (_) {}
-              const curUrl = new URL(window.location.href);
-              const dstUrl = new URL(savedTarget);
-              const isSamePage =
-                curUrl.pathname.replace(/\/$/, "/index.html") ===
-                  dstUrl.pathname.replace(/\/$/, "/index.html") &&
-                curUrl.search === dstUrl.search;
-              if (!isSamePage) {
-                setTimeout(() => {
-                  window.location.href = savedTarget;
-                }, 900);
-              }
+            const savedTarget = sanitizeReturnUrl(savedRaw) || getDefaultHomeUrl();
+            try {
+              localStorage.removeItem(AUTH_RETURN_KEY);
+            } catch (_) {}
+            const curUrl = new URL(window.location.href);
+            const dstUrl = new URL(savedTarget);
+            const normPath = (p) =>
+              p.replace(/\/$/, "/index").replace(/\.html$/i, "").toLowerCase();
+            const isSamePage =
+              normPath(curUrl.pathname) === normPath(dstUrl.pathname) &&
+              curUrl.search === dstUrl.search;
+            if (!isSamePage) {
+              window.location.replace(savedTarget);
             }
           }
         } else if (event === "SIGNED_IN" && session && typeof onSessionConfirmed === "function") {
@@ -583,7 +706,7 @@
 
       if (mode === "login") {
         formTitle.textContent = "Chào mừng trở lại! 👋";
-        formSubtitle.textContent = "Đăng nhập để quản lý & trải nghiệm Bản đồ Núi Sập";
+        formSubtitle.textContent = "Vui lòng đăng nhập để truy cập hệ thống NUISAPMAPTRAVEL";
         btnText.textContent = "Đăng nhập ngay";
         if (emailGroup) emailGroup.style.display = "block";
         if (passwordGroup) passwordGroup.style.display = "block";
@@ -690,7 +813,7 @@
           const targetUrl = consumeReturnUrl();
           if (urlInfo.isEmailConfirm) {
             cleanAuthUrlParams();
-            notify("Xác thực email thành công! Đang quay lại trang ban đầu...", "success");
+            notify("Xác thực email thành công! Đang chuyển tới trang giới thiệu...", "success");
             setTimeout(() => {
               window.location.href = targetUrl;
             }, 1100);
@@ -757,7 +880,7 @@
         setLoading(true);
         try {
           await AuthService.signIn(email, password);
-          notify("Đăng nhập thành công! Đang quay lại trang ban đầu...", "success", 2200);
+          notify("Đăng nhập thành công! Đang chuyển tới trang giới thiệu...", "success", 2200);
           setTimeout(() => {
             window.location.href = consumeReturnUrl();
           }, 900);
@@ -809,7 +932,7 @@
               true,
             );
           } else {
-            notify("Đăng ký thành công! Đang quay lại trang ban đầu...", "success", 2500);
+            notify("Đăng ký thành công! Đang chuyển tới trang giới thiệu...", "success", 2500);
             setTimeout(() => {
               window.location.href = consumeReturnUrl();
             }, 1000);
@@ -865,7 +988,7 @@
           }
           await AuthService.updatePassword(password);
           cleanAuthUrlParams();
-          notify("Đặt lại mật khẩu mới thành công! Đang quay lại trang ban đầu...", "success", 3500);
+          notify("Đặt lại mật khẩu mới thành công! Đang chuyển tới trang giới thiệu...", "success", 3500);
           setTimeout(() => {
             window.location.href = consumeReturnUrl();
           }, 1200);
@@ -908,6 +1031,9 @@
       }
     });
   }
+
+  // Bắt buộc đăng nhập ngay khi vào mọi trang (trừ auth.html & offline.html)
+  enforceMandatoryAuth();
 
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", initAuthPageController);

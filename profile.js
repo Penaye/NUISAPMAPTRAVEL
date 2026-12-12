@@ -1,6 +1,30 @@
 document.addEventListener("DOMContentLoaded", async () => {
   const supabase = window.supabaseClient;
 
+  const escHtml = (s) =>
+    String(s ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+
+  // Nút "Thoát" ở góc trên: trở lại trang trước đó (hoặc về Bản đồ nếu mở trực tiếp)
+  document.getElementById("btn-back-profile")?.addEventListener("click", () => {
+    try {
+      if (document.referrer) {
+        const refUrl = new URL(document.referrer);
+        const isSameOrigin = refUrl.origin === window.location.origin;
+        const isAuthOrSelf = /(^|\/)(auth|profile)(\.html)?$/i.test(refUrl.pathname);
+        if (isSameOrigin && !isAuthOrSelf && window.history.length > 1) {
+          window.history.back();
+          return;
+        }
+      }
+    } catch (_) {}
+    window.location.href = "index.html";
+  });
+
   // 1. Kiểm tra đăng nhập, chưa đăng nhập thì đuổi ra trang auth
   const {
     data: { session },
@@ -20,6 +44,10 @@ document.addEventListener("DOMContentLoaded", async () => {
   if (emailDisplayEl) {
     emailDisplayEl.textContent = user.email || "Tài khoản hiện tại";
   }
+  const headerEmailEl = document.getElementById("profile-header-email");
+  if (headerEmailEl) {
+    headerEmailEl.textContent = user.email || "Tài khoản đã xác thực";
+  }
 
   // 2. TẢI THÔNG TIN PROFILE HIỆN TẠI
   const { data: profile } = await supabase
@@ -33,6 +61,15 @@ document.addEventListener("DOMContentLoaded", async () => {
     if (profile.avatar_url) {
       document.getElementById("profile-avatar-preview").src =
         profile.avatar_url;
+    }
+    const roleBadgeEl = document.getElementById("profile-role-badge");
+    if (roleBadgeEl) {
+      const roleLabels = {
+        admin: "Quản trị viên",
+        manager: "Tiểu thương / Chủ quản",
+        user: "Thành viên",
+      };
+      roleBadgeEl.textContent = roleLabels[profile.role] || "Thành viên";
     }
   }
 
@@ -260,15 +297,15 @@ document.addEventListener("DOMContentLoaded", async () => {
             <div class="review-header">
               <div>
                 <div class="loc-name">
-                  <i class="fa-solid fa-location-dot" style="color: #0052cc;"></i> 
-                  ${r.locations?.name || "Địa điểm không xác định"}
+                  <i class="fa-solid fa-location-dot"></i>
+                  ${escHtml(r.locations?.name || "Địa điểm không xác định")}
                 </div>
                 <span class="loc-date">${new Date(r.created_at).toLocaleDateString("vi-VN")}</span>
               </div>
-              <div class="review-stars">${"⭐".repeat(r.rating)}</div>
+              <div class="review-stars">★ ${Number(r.rating) || 5}/5</div>
             </div>
-            <p class="review-text">${r.comment}</p>
-            ${r.image_url ? `<img src="${r.image_url}" class="review-img" />` : ""}
+            <p class="review-text">${escHtml(r.comment || "")}</p>
+            ${r.image_url ? `<img src="${escHtml(r.image_url)}" class="review-img" alt="Ảnh đánh giá" />` : ""}
             
             ${deleteBtnHtml}
           </div>
@@ -312,17 +349,21 @@ document.addEventListener("DOMContentLoaded", async () => {
   if (btnLogout) {
     btnLogout.addEventListener("click", async () => {
       const isConfirmed = await window.ConfirmModal.show(
-        "Bạn có chắc chắn muốn thoát tài khoản?",
-        "Thoát ngay",
+        "Bạn có chắc chắn muốn đăng xuất khỏi tài khoản?",
+        "Đăng xuất",
         "Hủy",
         "danger",
       );
 
       if (isConfirmed) {
+        btnLogout.disabled = true;
         btnLogout.innerHTML =
-          '<i class="fa-solid fa-spinner fa-spin"></i> Đang thoát...';
+          '<i class="fa-solid fa-spinner fa-spin"></i> <span>Đang đăng xuất...</span>';
+        try {
+          localStorage.removeItem("nuisap_auth_return_url");
+        } catch (_) {}
         await supabase.auth.signOut();
-        window.location.href = "index.html"; // Chuyển về trang bản đồ sau khi thoát
+        window.location.replace("auth.html");
       }
     });
   }

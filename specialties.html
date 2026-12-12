@@ -13,6 +13,28 @@
     <link rel="icon" type="image/svg+xml" href="icons/icon.svg" />
     <link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png" />
 
+    <!-- Chặn sớm trước khi render nếu chưa đăng nhập -->
+    <script>
+      (function () {
+        try {
+          var q = (location.search || "") + "&" + (location.hash || "");
+          if (/(access_token|refresh_token|token_hash|code=|type=recovery|type=signup|type=email|type=invite)/i.test(q)) return;
+          for (var i = 0; i < localStorage.length; i++) {
+            var k = localStorage.key(i);
+            if (k && /^sb-.*-auth-token$/i.test(k)) {
+              var v = localStorage.getItem(k);
+              if (v && v.indexOf("access_token") !== -1) return;
+            }
+          }
+          localStorage.setItem("nuisap_auth_return_url", location.href);
+          document.documentElement.style.visibility = "hidden";
+          var dst = new URL("auth.html", location.href);
+          dst.searchParams.set("redirect", location.pathname + location.search + location.hash);
+          location.replace(dst.href);
+        } catch (_) {}
+      })();
+    </script>
+
     <!-- FontAwesome chỉ dùng cho nút chức năng tìm kiếm / đóng -->
     <link
       href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
@@ -25,7 +47,7 @@
     <script src="toast.js" defer></script>
 
     <!-- Stylesheets đồng bộ hệ thống -->
-    <link rel="stylesheet" href="css/tokens-base.css?v=3" />
+    <link rel="stylesheet" href="css/tokens-base.css?v=4" />
     <link rel="stylesheet" href="css/specialties.css?v=4" />
     <link rel="stylesheet" href="theme.css?v=17" />
   </head>
@@ -184,6 +206,45 @@
       </section>
     </main>
 
+    <footer class="site-footer">
+      <div class="site-footer-wrap">
+        <div class="footer-grid">
+          <div class="footer-brand-col">
+            <span class="footer-brand-title" data-i18n="nav.brand">NUISAPMAPTRAVEL</span>
+            <p class="footer-brand-desc">
+              Bản đồ Du lịch Số &amp; Minh bạch Giá dịch vụ dành cho du khách tự túc.
+            </p>
+          </div>
+
+          <div>
+            <h3 class="footer-col-title">Điều hướng</h3>
+            <ul class="footer-links">
+              <li><a href="index.html" data-i18n="nav.map">Bản đồ</a></li>
+              <li><a href="specialties.html" data-i18n="nav.specialties">Đặc sản</a></li>
+              <li><a href="merchant.html" data-i18n="nav.merchant">Tiểu thương</a></li>
+              <li><a href="about.html" data-i18n="nav.about">Về chúng tôi</a></li>
+              <li><a href="profile.html" data-i18n="action.profile">Hồ sơ</a></li>
+            </ul>
+          </div>
+
+          <div>
+            <h3 class="footer-col-title">Tiện ích</h3>
+            <ul class="footer-links">
+              <li><a href="index.html">Tra cứu bảng giá</a></li>
+              <li><a href="index.html">Chỉ đường &amp; dự toán</a></li>
+              <li><a href="specialties.html">Khám phá đặc sản</a></li>
+              <li><a href="merchant.html">Đăng ký gian hàng</a></li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="footer-bottom">
+          <span>© 2026 NUISAPMAPTRAVEL</span>
+          <span>Bản đồ Du lịch Số &amp; Tra cứu Giá dịch vụ</span>
+        </div>
+      </div>
+    </footer>
+
     <!-- MODAL / DRAWER CHI TIẾT ĐẶC SẢN -->
     <div
       id="spec-detail-modal"
@@ -215,7 +276,7 @@
     <script src="config.js?v=14"></script>
     <script src="js/i18n.js?v=2"></script>
     <script src="js/offline-cache.js?v=1"></script>
-    <script src="auth.js?v=5"></script>
+    <script src="auth.js?v=7"></script>
     <script src="js/specialties.js?v=5" defer></script>
     <script src="js/pwa.js?v=1" defer></script>
     <script src="motion.js?v=4" defer></script>

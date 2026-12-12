@@ -13,8 +13,33 @@
     <link rel="icon" type="image/svg+xml" href="icons/icon.svg" />
     <link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png" />
 
+    <!-- Chặn sớm trước khi render nếu chưa đăng nhập -->
+    <script>
+      (function () {
+        try {
+          var q = (location.search || "") + "&" + (location.hash || "");
+          if (/(access_token|refresh_token|token_hash|code=|type=recovery|type=signup|type=email|type=invite)/i.test(q)) return;
+          for (var i = 0; i < localStorage.length; i++) {
+            var k = localStorage.key(i);
+            if (k && /^sb-.*-auth-token$/i.test(k)) {
+              var v = localStorage.getItem(k);
+              if (v && v.indexOf("access_token") !== -1) return;
+            }
+          }
+          localStorage.setItem("nuisap_auth_return_url", location.href);
+          document.documentElement.style.visibility = "hidden";
+          var dst = new URL("auth.html", location.href);
+          dst.searchParams.set("redirect", location.pathname + location.search + location.hash);
+          location.replace(dst.href);
+        } catch (_) {}
+      })();
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <link rel="stylesheet" href="toast.css?v=2" />
+    <script src="toast.js" defer></script>
+
     <!-- Stylesheets đồng bộ toàn hệ thống -->
-    <link rel="stylesheet" href="css/tokens-base.css?v=3" />
+    <link rel="stylesheet" href="css/tokens-base.css?v=4" />
     <link rel="stylesheet" href="theme.css?v=17" />
 
     <style>
@@ -32,9 +57,9 @@
         overflow-x: hidden !important;
         overflow-y: auto !important;
         height: auto !important;
-        background: #fafafa !important;
+        background: #f8faf9 !important;
         color: #1f2937;
-        line-height: 1.65;
+        line-height: 1.6;
       }
 
       .about-main {
@@ -42,52 +67,57 @@
       }
 
       .about-wrap {
-        max-width: 1120px;
+        max-width: 1080px;
         margin: 0 auto;
         padding: 0 24px;
       }
 
-      .about-kicker {
-        display: inline-block;
-        font-size: 13px;
-        font-weight: 600;
-        color: #0f766e;
-        margin-bottom: 12px;
-      }
-
-      /* ---------- 1. HERO BẤT ĐỐI XỨNG (46 / 54) ---------- */
+      /* ---------- 1. HERO GỌN GÀNG & BỘ ẢNH CẢNH QUAN ---------- */
       .about-hero {
-        padding: 56px 0 64px;
-        border-bottom: 1px solid #e5e7eb;
+        padding: 48px 0 44px;
         background: #ffffff;
+        border-bottom: 1px solid #e5e7eb;
       }
 
-      .hero-split {
-        display: grid;
-        grid-template-columns: 0.92fr 1.08fr;
-        gap: 48px;
-        align-items: center;
+      .hero-header {
+        max-width: 680px;
+        margin: 0 auto 32px;
+        text-align: center;
       }
 
-      .hero-copy h1 {
-        margin: 0 0 16px;
-        font-size: clamp(28px, 3.8vw, 40px);
-        font-weight: 700;
-        line-height: 1.22;
-        letter-spacing: -0.02em;
-        color: #1f2937;
+      .about-pill {
+        display: inline-block;
+        padding: 5px 14px;
+        border-radius: 999px;
+        background: #ecfdf5;
+        color: #0f766e;
+        font-size: 12.5px;
+        font-weight: 600;
+        letter-spacing: 0.01em;
+        margin-bottom: 14px;
       }
 
-      .hero-copy p {
-        margin: 0 0 28px;
+      .hero-header h1 {
+        margin: 0 0 12px;
+        font-size: clamp(28px, 4vw, 40px);
+        font-weight: 800;
+        line-height: 1.18;
+        letter-spacing: -0.025em;
+        color: #0b2e22;
+      }
+
+      .hero-header p {
+        margin: 0 auto 24px;
+        max-width: 560px;
         font-size: 15.5px;
         color: #4b5563;
-        max-width: 480px;
       }
 
       .about-actions {
         display: flex;
         flex-wrap: wrap;
+        align-items: center;
+        justify-content: center;
         gap: 12px;
       }
 
@@ -95,13 +125,13 @@
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        min-height: 42px;
-        padding: 10px 20px;
-        border-radius: 6px;
-        font-size: 14px;
+        min-height: 44px;
+        padding: 10px 22px;
+        border-radius: 10px;
+        font-size: 14.5px;
         font-weight: 600;
         text-decoration: none;
-        transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+        transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, transform 0.2s ease;
       }
 
       .about-btn.primary {
@@ -111,8 +141,8 @@
       }
 
       .about-btn.primary:hover {
-        background: #115e59;
-        border-color: #115e59;
+        background: #0b5d56;
+        border-color: #0b5d56;
       }
 
       .about-btn.secondary {
@@ -122,30 +152,38 @@
       }
 
       .about-btn.secondary:hover {
-        background: #f9fafb;
+        background: #f3f4f6;
         border-color: #9ca3af;
       }
 
-      /* Lưới ảnh bất đối xứng: 1 ảnh lớn trái + 2 ảnh nhỏ phải */
-      .hero-mosaic {
+      /* Lưới ảnh thoáng, bo tròn mềm, chú thích phủ nhẹ */
+      .hero-gallery {
         display: grid;
-        grid-template-columns: 1.25fr 0.75fr;
-        grid-template-rows: 1fr 1fr;
-        gap: 12px;
-        height: 380px;
+        grid-template-columns: 1.2fr 1fr;
+        gap: 14px;
+        height: 420px;
+      }
+
+      .hero-gallery-right {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        grid-template-rows: 1.05fr 1fr;
+        gap: 14px;
+        min-height: 0;
       }
 
       .hero-photo {
         position: relative;
-        border-radius: 8px;
+        margin: 0;
+        height: 100%;
+        min-height: 0;
+        border-radius: 14px;
         overflow: hidden;
         background: #e5e7eb;
-        border: 1px solid #e5e7eb;
-        margin: 0;
       }
 
-      .hero-photo.main {
-        grid-row: 1 / -1;
+      .hero-photo.wide {
+        grid-column: 1 / -1;
       }
 
       .hero-photo img {
@@ -153,228 +191,129 @@
         height: 100%;
         object-fit: cover;
         display: block;
+        transition: transform 0.45s ease;
+      }
+
+      .hero-photo:hover img {
+        transform: scale(1.03);
       }
 
       .hero-photo figcaption {
         position: absolute;
-        left: 10px;
-        bottom: 10px;
-        padding: 4px 10px;
-        border-radius: 6px;
-        background: rgba(17, 24, 39, 0.72);
+        left: 0;
+        right: 0;
+        bottom: 0;
+        padding: 24px 14px 10px;
+        background: linear-gradient(180deg, rgba(11, 46, 34, 0) 0%, rgba(11, 46, 34, 0.72) 100%);
         color: #ffffff;
-        font-size: 12px;
-        font-weight: 500;
-      }
-
-      /* ---------- 2. CÁC KHỐI NỘI DUNG BẤT ĐỐI XỨNG ---------- */
-      .about-section {
-        padding: 68px 0;
-        border-bottom: 1px solid #e5e7eb;
-      }
-
-      .about-section.surface-white {
-        background: #ffffff;
-      }
-
-      .split-40-60 {
-        display: grid;
-        grid-template-columns: 0.8fr 1.2fr;
-        gap: 56px;
-        align-items: start;
-      }
-
-      .split-heading h2 {
-        margin: 0 0 14px;
-        font-size: clamp(22px, 2.8vw, 30px);
-        font-weight: 700;
-        line-height: 1.28;
-        letter-spacing: -0.015em;
-        color: #1f2937;
-      }
-
-      .split-heading p {
-        margin: 0;
-        font-size: 14.5px;
-        color: #4b5563;
-      }
-
-      .editorial-figure {
-        margin: 24px 0 0;
-      }
-
-      .editorial-figure img {
-        width: 100%;
-        height: 240px;
-        object-fit: cover;
-        border-radius: 8px;
-        border: 1px solid #e5e7eb;
-        display: block;
-      }
-
-      .editorial-figure figcaption {
-        margin-top: 8px;
-        font-size: 12.5px;
-        color: #6b7280;
-      }
-
-      .editorial-body p {
-        margin: 0 0 18px;
-        font-size: 15px;
-        color: #374151;
-      }
-
-      .editorial-body strong {
-        color: #1f2937;
-      }
-
-      /* Danh sách 3 tầng dùng đường kẻ mảnh */
-      .tier-list {
-        margin: 28px 0 0;
-        padding: 0;
-        list-style: none;
-        border-top: 1px solid #e5e7eb;
-      }
-
-      .tier-list li {
-        display: grid;
-        grid-template-columns: 88px 1fr;
-        gap: 16px;
-        padding: 18px 0;
-        border-bottom: 1px solid #e5e7eb;
-      }
-
-      .tier-tag {
-        font-size: 12.5px;
-        font-weight: 700;
-        color: #0f766e;
-        padding-top: 2px;
-      }
-
-      .tier-text strong {
-        display: block;
-        font-size: 15px;
-        margin-bottom: 4px;
-        color: #1f2937;
-      }
-
-      .tier-text span {
-        font-size: 14px;
-        color: #4b5563;
-      }
-
-      /* ---------- 3. NGUYÊN TẮC VẬN HÀNH (SỐ THỨ TỰ THAY CHO ICON ĐẠI TRÀ) ---------- */
-      .principle-list {
-        border-top: 1px solid #e5e7eb;
-      }
-
-      .principle-row {
-        display: grid;
-        grid-template-columns: 44px 1fr;
-        gap: 16px;
-        padding: 22px 0;
-        border-bottom: 1px solid #e5e7eb;
-      }
-
-      .principle-num {
-        font-family: "Be Vietnam Pro", sans-serif;
-        font-size: 14px;
-        font-weight: 700;
-        color: #0f766e;
-        padding-top: 2px;
-      }
-
-      .principle-row h3 {
-        margin: 0 0 6px;
-        font-size: 16.5px;
-        font-weight: 700;
-        color: #1f2937;
-      }
-
-      .principle-row p {
-        margin: 0;
-        font-size: 14.5px;
-        color: #4b5563;
-      }
-
-      /* ---------- 4. THÔNG SỐ HỆ THỐNG ---------- */
-      .spec-matrix {
-        display: grid;
-        grid-template-columns: repeat(2, 1fr);
-        border-top: 1px solid #e5e7eb;
-        border-left: 1px solid #e5e7eb;
-        background: #ffffff;
-        border-radius: 8px;
-        overflow: hidden;
-      }
-
-      .spec-cell {
-        padding: 24px;
-        border-right: 1px solid #e5e7eb;
-        border-bottom: 1px solid #e5e7eb;
-      }
-
-      .spec-cell-label {
-        display: block;
         font-size: 12.5px;
         font-weight: 600;
-        color: #0f766e;
-        margin-bottom: 6px;
+        line-height: 1.3;
       }
 
-      .spec-cell h3 {
-        margin: 0 0 6px;
-        font-size: 16px;
+      /* ---------- 2. 4 ĐIỂM CHÍNH DỄ HIỂU ---------- */
+      .about-features {
+        padding: 56px 0 48px;
+      }
+
+      .section-intro {
+        text-align: center;
+        max-width: 540px;
+        margin: 0 auto 32px;
+      }
+
+      .section-intro h2 {
+        margin: 0 0 8px;
+        font-size: clamp(22px, 2.6vw, 28px);
         font-weight: 700;
-        color: #1f2937;
+        letter-spacing: -0.015em;
+        color: #0b2e22;
       }
 
-      .spec-cell p {
+      .section-intro p {
         margin: 0;
-        font-size: 13.5px;
+        font-size: 14.5px;
         color: #4b5563;
       }
 
-      /* ---------- 5. CÔNG NGHỆ & KÊU GỌI HÀNH ĐỘNG ---------- */
-      .tech-inline {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 8px;
-        margin-top: 20px;
+      .feature-grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 16px;
       }
 
-      .tech-tag {
-        padding: 6px 12px;
-        border-radius: 6px;
-        border: 1px solid #e5e7eb;
+      .feature-card {
         background: #ffffff;
-        font-size: 13px;
-        font-weight: 500;
-        color: #374151;
+        border: 1px solid #e5e7eb;
+        border-radius: 14px;
+        padding: 22px 20px;
+        transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
+      }
+
+      .feature-card:hover {
+        border-color: #cbd5e1;
+        box-shadow: 0 8px 24px rgba(11, 46, 34, 0.06);
+        transform: translateY(-2px);
+      }
+
+      .feature-icon {
+        width: 40px;
+        height: 40px;
+        border-radius: 10px;
+        background: #ecfdf5;
+        color: #0f766e;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin-bottom: 14px;
+      }
+
+      .feature-icon svg {
+        width: 20px;
+        height: 20px;
+      }
+
+      .feature-card h3 {
+        margin: 0 0 6px;
+        font-size: 15.5px;
+        font-weight: 700;
+        color: #111827;
+      }
+
+      .feature-card p {
+        margin: 0;
+        font-size: 13.5px;
+        line-height: 1.55;
+        color: #4b5563;
+      }
+
+      /* ---------- 3. CTA CUỐI TRANG GỌN NHẸ ---------- */
+      .about-cta-wrap {
+        padding-bottom: 56px;
       }
 
       .about-cta-panel {
-        margin: 56px 0 40px;
-        padding: 36px 40px;
+        padding: 28px 32px;
         background: #ffffff;
         border: 1px solid #e5e7eb;
-        border-radius: 8px;
-        display: grid;
-        grid-template-columns: 1.35fr 0.65fr;
-        gap: 32px;
+        border-radius: 16px;
+        display: flex;
+        flex-wrap: wrap;
         align-items: center;
+        justify-content: space-between;
+        gap: 20px;
       }
 
       .about-cta-panel h2 {
-        margin: 0 0 8px;
-        font-size: 24px;
+        margin: 0 0 4px;
+        font-size: 20px;
         font-weight: 700;
-        color: #1f2937;
+        color: #0b2e22;
       }
 
       .about-cta-panel p {
         margin: 0;
-        font-size: 14.5px;
+        font-size: 14px;
         color: #4b5563;
       }
 
@@ -382,25 +321,25 @@
         justify-content: flex-end;
       }
 
-      .about-footer {
-        padding: 24px 20px 36px;
-        text-align: center;
-        font-size: 13px;
-        color: #6b7280;
-      }
-
-      @media (max-width: 900px) {
-        .hero-split,
-        .split-40-60,
-        .about-cta-panel {
+      @media (max-width: 960px) {
+        .feature-grid {
+          grid-template-columns: repeat(2, 1fr);
+        }
+        .hero-gallery {
           grid-template-columns: 1fr;
-          gap: 32px;
+          height: auto;
         }
-        .about-cta-panel .about-actions {
-          justify-content: flex-start;
+        .hero-gallery-right {
+          grid-template-rows: auto auto;
         }
-        .hero-mosaic {
-          height: 300px;
+        .hero-photo.main img {
+          aspect-ratio: 16 / 10;
+        }
+        .hero-photo.wide img {
+          aspect-ratio: 16 / 9;
+        }
+        .hero-gallery-right .hero-photo:not(.wide) img {
+          aspect-ratio: 4 / 3;
         }
       }
 
@@ -409,22 +348,31 @@
           padding: 0 16px;
         }
         .about-hero {
-          padding: 32px 0 40px;
+          padding: 32px 0 32px;
         }
-        .about-section {
-          padding: 44px 0;
+        .hero-header {
+          margin-bottom: 24px;
         }
-        .spec-matrix {
+        .hero-gallery,
+        .hero-gallery-right {
+          gap: 10px;
+        }
+        .about-features {
+          padding: 40px 0 32px;
+        }
+        .feature-grid {
           grid-template-columns: 1fr;
+          gap: 12px;
         }
-        .tier-list li {
-          grid-template-columns: 1fr;
-          gap: 6px;
+        .about-cta-wrap {
+          padding-bottom: 40px;
         }
         .about-cta-panel {
-          padding: 24px 20px;
+          padding: 22px 20px;
         }
+        .about-cta-panel .about-actions,
         .about-actions {
+          width: 100%;
           flex-direction: column;
         }
         .about-btn {
@@ -440,8 +388,6 @@
           `images/nui-sap-${num}.jpg`,
           `files/nui-sap-${num}.jpg`,
           `assets/nui-sap-${num}.jpg`,
-          `_KHKT2/nui-sap-${num}.jpg`,
-          `_KHKT2/images/nui-sap-${num}.jpg`,
           `../nui-sap-${num}.jpg`,
           `../images/nui-sap-${num}.jpg`,
           `../files/nui-sap-${num}.jpg`,
@@ -471,7 +417,7 @@
         href="index.html"
         class="site-brand"
         style="text-decoration: none"
-        title="Quay về Bản đồ Du lịch Núi Sập"
+        title="Quay về Bản đồ Du lịch"
       >
         <span class="brand-logo-mark" aria-hidden="true"></span>
         <div class="brand-text">
@@ -512,254 +458,183 @@
     </header>
 
     <main class="about-main">
-      <!-- 1. HERO BẤT ĐỐI XỨNG -->
+      <!-- 1. HERO GỌN GÀNG & BỘ ẢNH CẢNH QUAN -->
       <section class="about-hero">
-        <div class="about-wrap hero-split">
-          <div class="hero-copy">
-            <span class="about-kicker">Xã Thoại Sơn, tỉnh An Giang</span>
-            <h1>Bản đồ du lịch và tra cứu giá dịch vụ tại Núi Sập</h1>
+        <div class="about-wrap">
+          <div class="hero-header">
+            <span class="about-pill">Bản đồ Du lịch Số &amp; Tra cứu Giá</span>
+            <h1>Khám phá điểm đến dễ dàng và rõ giá</h1>
             <p>
-              Trang web tổng hợp vị trí điểm tham quan, quán ăn, nhà nghỉ và đặc
-              sản quanh khu vực Núi Sập, kèm bảng giá tham khảo do cộng đồng đối
-              chiếu trực tiếp tại chỗ.
+              Bản đồ điểm tham quan, quán ăn, đặc sản và bảng giá thực tế, giúp
+              bạn chủ động cho mọi chuyến đi tự túc.
             </p>
             <div class="about-actions">
               <a href="index.html" class="about-btn primary">Mở bản đồ</a>
-              <a href="specialties.html" class="about-btn secondary">Xem đặc sản Thoại Sơn</a>
+              <a href="specialties.html" class="about-btn secondary">Xem đặc sản</a>
             </div>
           </div>
 
-          <div class="hero-mosaic">
+          <div class="hero-gallery">
             <figure class="hero-photo main">
               <img
                 src="nui-sap-1.jpg"
                 onerror="resolveSapImg(this, 1)"
-                alt="Hồ Ông Thoại tại Núi Sập"
+                alt="Cảnh quan mặt hồ khu du lịch"
               />
-              <figcaption>Hồ Ông Thoại</figcaption>
+              <figcaption>Cảnh quan mặt hồ</figcaption>
             </figure>
-            <figure class="hero-photo">
-              <img
-                src="nui-sap-2.jpg"
-                onerror="resolveSapImg(this, 2)"
-                alt="Cảnh quan mặt hồ Núi Sập"
-              />
-              <figcaption>Khu vực Núi Sập</figcaption>
-            </figure>
-            <figure class="hero-photo">
-              <img
-                src="nui-sap-3.jpg"
-                onerror="resolveSapImg(this, 3)"
-                alt="Đường tham quan xã Thoại Sơn"
-              />
-              <figcaption>Tuyến tham quan địa phương</figcaption>
-            </figure>
+
+            <div class="hero-gallery-right">
+              <figure class="hero-photo wide">
+                <img
+                  src="nui-sap-3.jpg"
+                  onerror="resolveSapImg(this, 3)"
+                  alt="Tuyến đường tham quan khu du lịch"
+                  style="object-position: center 45%"
+                />
+                <figcaption>Tuyến đường tham quan</figcaption>
+              </figure>
+              <figure class="hero-photo">
+                <img
+                  src="nui-sap-2.jpg"
+                  onerror="resolveSapImg(this, 2)"
+                  alt="Không gian ven hồ xanh mát"
+                />
+                <figcaption>Không gian ven hồ</figcaption>
+              </figure>
+              <figure class="hero-photo">
+                <img
+                  src="nui-sap-4.jpg"
+                  onerror="resolveSapImg(this, 4)"
+                  alt="Du khách trải nghiệm không gian thiên nhiên"
+                  style="object-position: center 60%"
+                />
+                <figcaption>Khám phá thiên nhiên</figcaption>
+              </figure>
+            </div>
           </div>
         </div>
       </section>
 
-      <!-- 2. LÝ DO XÂY DỰNG & CƠ CHẾ 3 TẦNG (40 / 60) -->
-      <section id="mission" class="about-section">
-        <div class="about-wrap split-40-60">
-          <div class="split-heading">
-            <span class="about-kicker">Mục đích dự án</span>
-            <h2>Giúp khách nắm rõ giá và đường đi trước khi đến</h2>
+      <!-- 2. 4 ĐIỂM CHÍNH DỄ HIỂU -->
+      <section id="mission" class="about-features">
+        <div class="about-wrap">
+          <div class="section-intro">
+            <h2>Mọi thứ bạn cần trên một bản đồ</h2>
             <p>
-              Dự án được học sinh địa phương thực hiện nhằm gom thông tin rời rạc
-              về một địa chỉ dễ tra cứu trên điện thoại.
-            </p>
-            <figure class="editorial-figure">
-              <img
-                src="nui-sap-4.jpg"
-                onerror="resolveSapImg(this, 4)"
-                alt="Du khách tham quan tại Núi Sập"
-              />
-              <figcaption>
-                Khu vực Hồ Ông Thoại, Đền thờ Thoại Ngọc Hầu và Thiền viện Trúc
-                Lâm là các điểm dừng chính trên bản đồ.
-              </figcaption>
-            </figure>
-          </div>
-
-          <div class="editorial-body">
-            <p>
-              Khi ghé Núi Sập lần đầu, nhiều du khách ngại hỏi giá ăn uống, gửi
-              xe hoặc thuê dịch vụ vì không có bảng giá tham khảo sẵn. Ngược lại,
-              các quán ăn và hộ bán đặc sản làm ăn đàng hoàng lại ít có kênh để
-              khách biết tới.
-            </p>
-            <p>
-              Để hai bên dễ gặp nhau hơn, hệ thống áp dụng cách đối chiếu giá theo
-              3 tầng dữ liệu rõ ràng:
-            </p>
-
-            <ul class="tier-list">
-              <li>
-                <span class="tier-tag">Tầng 1</span>
-                <div class="tier-text">
-                  <strong>Giá niêm yết theo thời điểm</strong>
-                  <span>
-                    Ghi rõ đơn vị tính (ly, phần, phòng) và tách riêng ngày
-                    thường, cuối tuần hay dịp lễ Tết.
-                  </span>
-                </div>
-              </li>
-              <li>
-                <span class="tier-tag">Tầng 2</span>
-                <div class="tier-text">
-                  <strong>Giá thực trả từ du khách</strong>
-                  <span>
-                    Người dùng đã trải nghiệm có thể gửi mức tiền thực tế kèm ảnh
-                    hóa đơn và tọa độ GPS khi đang ở gần quán.
-                  </span>
-                </div>
-              </li>
-              <li>
-                <span class="tier-tag">Tầng 3</span>
-                <div class="tier-text">
-                  <strong>Lọc nhiễu bằng thống kê IQR</strong>
-                  <span>
-                    Hệ thống loại bỏ các mức giá gửi sai lệch bất thường, tính
-                    trung vị và chỉ hiện cảnh báo khi đủ số mẫu xác minh.
-                  </span>
-                </div>
-              </li>
-            </ul>
-          </div>
-        </div>
-      </section>
-
-      <!-- 3. NGUYÊN TẮC HOẠT ĐỘNG (40 / 60) -->
-      <section class="about-section surface-white">
-        <div class="about-wrap split-40-60">
-          <div class="split-heading">
-            <span class="about-kicker">Nguyên tắc vận hành</span>
-            <h2>Ba điểm giữ cho dữ liệu đáng tin cậy</h2>
-            <p>
-              Mọi tính năng đều bám sát nhu cầu đi lại thực tế quanh xã Thoại Sơn.
+              Thiết kế gọn nhẹ để du khách tra cứu nhanh trước và trong chuyến đi.
             </p>
           </div>
 
-          <div class="principle-list">
-            <article class="principle-row">
-              <span class="principle-num">01</span>
-              <div>
-                <h3>Đối chiếu bằng số liệu, không quy chụp</h3>
-                <p>
-                  Cảnh báo chênh lệch giá chỉ bật lên khi có đủ mẫu phản hồi đã
-                  duyệt và mức trung vị vượt ngưỡng quy định, tránh làm ảnh hưởng
-                  oan đến cơ sở kinh doanh.
-                </p>
+          <div class="feature-grid">
+            <article class="feature-card">
+              <div class="feature-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" />
+                </svg>
               </div>
+              <h3>Giá dịch vụ rõ ràng</h3>
+              <p>Xem trước giá vé, gửi xe và ăn uống được cập nhật từ thực tế.</p>
             </article>
 
-            <article class="principle-row">
-              <span class="principle-num">02</span>
-              <div>
-                <h3>Giữ kín danh tính người phản ánh</h3>
-                <p>
-                  Dữ liệu báo cáo giá sai được tách riêng bằng phân quyền
-                  Row-Level Security ở tầng cơ sở dữ liệu; chỉ quản trị viên có
-                  quyền kiểm tra để xử lý.
-                </p>
+            <article class="feature-card">
+              <div class="feature-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <polygon points="3 11 22 2 13 21 11 13 3 11" />
+                </svg>
               </div>
+              <h3>Chỉ đường &amp; dự toán</h3>
+              <p>Tìm đường nhanh và ước tính sẵn tổng chi phí theo số người đi.</p>
             </article>
 
-            <article class="principle-row">
-              <span class="principle-num">03</span>
-              <div>
-                <h3>Lập lộ trình theo số người và túi tiền</h3>
-                <p>
-                  Công cụ lập lộ trình chia theo từng câu hỏi ngắn, tự tính dự
-                  toán ăn uống, vé tham quan, lưu trú và gợi ý quán đặc sản nằm
-                  gần chặng cuối.
-                </p>
+            <article class="feature-card">
+              <div class="feature-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M2 8.82a15 15 0 0 1 20 0" />
+                  <path d="M5 12.86a10 10 0 0 1 14 0" />
+                  <path d="M8.5 16.43a5 5 0 0 1 7 0" />
+                  <line x1="12" y1="20" x2="12.01" y2="20" />
+                </svg>
               </div>
+              <h3>Xem khi mất sóng</h3>
+              <p>Vẫn xem được bản đồ và thông tin cơ bản ở khu vực chân núi sóng yếu.</p>
+            </article>
+
+            <article class="feature-card">
+              <div class="feature-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+                  <polyline points="9 22 9 12 15 12 15 22" />
+                </svg>
+              </div>
+              <h3>Đặc sản &amp; tiểu thương</h3>
+              <p>Gợi ý đặc sản địa phương và hỗ trợ hộ kinh doanh tự đăng ký điểm bán.</p>
             </article>
           </div>
         </div>
       </section>
 
-      <!-- 4. THÔNG SỐ KỸ THUẬT (40 / 60) -->
-      <section class="about-section">
-        <div class="about-wrap split-40-60">
-          <div class="split-heading">
-            <span class="about-kicker">Kỹ thuật hệ thống</span>
-            <h2>Gọn nhẹ để mở nhanh bằng mạng di động</h2>
-            <p>
-              Xây dựng bằng chuẩn web thuần, không cần cài ứng dụng nặng máy.
-            </p>
-            <div class="tech-inline">
-              <span class="tech-tag">HTML5 · CSS3 · JS</span>
-              <span class="tech-tag">MapLibre GL</span>
-              <span class="tech-tag">Supabase PostgreSQL</span>
-              <span class="tech-tag">PWA Offline</span>
-              <span class="tech-tag">Trợ lý hỏi đáp</span>
-            </div>
-          </div>
-
-          <div class="spec-matrix">
-            <div class="spec-cell">
-              <span class="spec-cell-label">Bản đồ Web GIS</span>
-              <h3>Đường phố &amp; Vệ tinh</h3>
-              <p>
-                Chuyển đổi trực tiếp giữa hai lớp nền, lọc bán kính 1 km quanh vị
-                trí GPS và mở chỉ đường.
-              </p>
-            </div>
-
-            <div class="spec-cell">
-              <span class="spec-cell-label">Hỗ trợ sóng yếu</span>
-              <h3>Lưu đệm ngoại tuyến</h3>
-              <p>
-                Dữ liệu địa điểm và bảng giá được lưu sẵn trên trình duyệt để xem
-                lại khi khu vực đồi núi mất sóng.
-              </p>
-            </div>
-
-            <div class="spec-cell">
-              <span class="spec-cell-label">Phân quyền RLS</span>
-              <h3>Bảo vệ dữ liệu cá nhân</h3>
-              <p>
-                Tách biệt dữ liệu công khai và thông tin người gửi báo cáo ngay
-                tại máy chủ PostgreSQL.
-              </p>
-            </div>
-
-            <div class="spec-cell">
-              <span class="spec-cell-label">Cổng tiểu thương</span>
-              <h3>Tự đăng ký gian hàng</h3>
-              <p>
-                Hộ kinh doanh địa phương có thể gửi thông tin quán hoặc đặc sản
-                và theo dõi trạng thái duyệt trực tuyến.
-              </p>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- 5. CTA GỌN GÀNG -->
-      <div class="about-wrap">
+      <!-- 3. CTA CUỐI TRANG GỌN NHẸ -->
+      <div class="about-wrap about-cta-wrap">
         <section class="about-cta-panel">
           <div>
-            <h2>Bắt đầu tra cứu tại Núi Sập</h2>
-            <p>
-              Xem vị trí các điểm tham quan, quán ăn có niêm yết giá hoặc danh
-              sách đặc sản làm quà của xã Thoại Sơn.
-            </p>
+            <h2>Bạn là chủ quán hoặc hộ kinh doanh địa phương?</h2>
+            <p>Đăng ký thông tin và bảng giá để du khách dễ tìm thấy gian hàng của bạn.</p>
           </div>
           <div class="about-actions">
-            <a href="index.html" class="about-btn primary">Mở bản đồ</a>
-            <a href="merchant.html" class="about-btn secondary">Đăng ký gian hàng</a>
+            <a href="merchant.html" class="about-btn primary">Đăng ký gian hàng</a>
+            <a href="index.html" class="about-btn secondary">Mở bản đồ</a>
           </div>
         </section>
       </div>
     </main>
 
-    <footer class="about-footer">
-      NUISAPMAPTRAVEL · Xã Thoại Sơn, tỉnh An Giang
+    <footer class="site-footer">
+      <div class="site-footer-wrap">
+        <div class="footer-grid">
+          <div class="footer-brand-col">
+            <span class="footer-brand-title" data-i18n="nav.brand">NUISAPMAPTRAVEL</span>
+            <p class="footer-brand-desc">
+              Bản đồ Du lịch Số &amp; Minh bạch Giá dịch vụ dành cho du khách tự túc.
+            </p>
+          </div>
+
+          <div>
+            <h3 class="footer-col-title">Điều hướng</h3>
+            <ul class="footer-links">
+              <li><a href="index.html" data-i18n="nav.map">Bản đồ</a></li>
+              <li><a href="specialties.html" data-i18n="nav.specialties">Đặc sản</a></li>
+              <li><a href="merchant.html" data-i18n="nav.merchant">Tiểu thương</a></li>
+              <li><a href="about.html" data-i18n="nav.about">Về chúng tôi</a></li>
+              <li><a href="profile.html" data-i18n="action.profile">Hồ sơ</a></li>
+            </ul>
+          </div>
+
+          <div>
+            <h3 class="footer-col-title">Tiện ích</h3>
+            <ul class="footer-links">
+              <li><a href="index.html">Tra cứu bảng giá</a></li>
+              <li><a href="index.html">Chỉ đường &amp; dự toán</a></li>
+              <li><a href="specialties.html">Khám phá đặc sản</a></li>
+              <li><a href="merchant.html">Đăng ký gian hàng</a></li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="footer-bottom">
+          <span>© 2026 NUISAPMAPTRAVEL</span>
+          <span>Bản đồ Du lịch Số &amp; Tra cứu Giá dịch vụ</span>
+        </div>
+      </div>
     </footer>
 
+    <script src="config.js?v=14"></script>
+    <script src="auth.js?v=8"></script>
+    <script>
+      window.addEventListener("DOMContentLoaded", function () {
+        window.AuthService?.initGlobalAuthListener();
+      });
+    </script>
     <script src="js/offline-cache.js?v=1" defer></script>
     <script src="js/pwa.js?v=1" defer></script>
     <script src="motion.js?v=4" defer></script>

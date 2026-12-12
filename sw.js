@@ -1,4 +1,4 @@
-const CACHE_NAME = "nuisap-map-v57";
+const CACHE_NAME = "nuisap-map-v66";
 const ASSETS_TO_CACHE = [
   "./",
   "./index.html",

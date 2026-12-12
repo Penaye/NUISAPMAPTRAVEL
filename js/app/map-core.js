@@ -5,6 +5,7 @@
 import {
   AppState,
   DEFAULT_CENTER,
+  TOURISM_ZONES,
   regionCoords,
   lngs,
   lats,
@@ -13,6 +14,7 @@ import { removeLoadingScreen } from "./utils.js";
 import { initGeolocation } from "./routing.js";
 import { openLocationSidebar, closeSidebar } from "./location-sidebar.js";
 import { checkGlobalAuth } from "./auth-bookmarks-ui.js";
+import { flyToTourismZone } from "./search-filter.js";
 
 const ONLINE_MAP_STYLE =
   "https://basemaps.cartocdn.com/gl/voyager-gl-style/style.json";
@@ -452,7 +454,7 @@ export function updateMapSourceData() {
 }
 
 function inferTourismZone(item) {
-  if (item.zone && ["ho_ong_thoai", "truc_lam", "trung_tam"].includes(item.zone)) {
+  if (item.zone === "truc_lam" || item.zone === "trung_tam") {
     return item.zone;
   }
   const text = `${item.name || ""} ${item.description || ""}`.toLowerCase();
@@ -465,6 +467,7 @@ function inferTourismZone(item) {
   ) {
     return "trung_tam";
   }
+  if (item.zone === "ho_ong_thoai") return "ho_ong_thoai";
   return "ho_ong_thoai";
 }
 
@@ -620,14 +623,27 @@ export function initBrandReset() {
   });
 }
 
-// Đọc tham số URL ?loc=<id> khi vào trang và tự động bay tới + mở chi tiết địa điểm
+// Đọc tham số URL ?loc=<id> hoặc ?zone=<zoneKey> khi vào trang để tự động bay tới đúng địa điểm / khu vực
 export function handleInitialLocationDeepLink() {
   let rawLocId = null;
+  let rawZone = null;
   try {
     const params = new URLSearchParams(window.location.search);
-    if (!params.has("loc")) return;
-    rawLocId = (params.get("loc") || "").trim();
+    if (params.has("loc")) {
+      rawLocId = (params.get("loc") || "").trim();
+    } else if (params.has("zone")) {
+      rawZone = (params.get("zone") || "").trim();
+    } else {
+      return;
+    }
   } catch (_) {
+    return;
+  }
+
+  if (rawZone !== null) {
+    if (TOURISM_ZONES[rawZone]) {
+      flyToTourismZone(rawZone);
+    }
     return;
   }
 
