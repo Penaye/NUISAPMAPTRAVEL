@@ -542,22 +542,27 @@ function mapRawLocationsToGeoJSON(rawRows) {
 }
 
 async function fetchLocationsAndPricesFromNetwork() {
-  if (!AppState.supabase) throw new Error("SUPABASE_UNINITIALIZED");
+  const sb = AppState.supabase || window.supabaseClient;
+  if (!sb) throw new Error("SUPABASE_UNINITIALIZED");
+  if (!AppState.supabase) AppState.supabase = sb;
 
-  let data, error;
-  ({ data, error } = await AppState.supabase
-    .from("locations")
-    .select("*, categories!locations_category_id_fkey(name)")
-    .eq("status", "active")
-    .order("sponsored_priority", { ascending: false })
-    .order("id", { ascending: false }));
+  const [locRes, priceRes] = await Promise.all([
+    sb
+      .from("locations")
+      .select("*, categories!locations_category_id_fkey(name)")
+      .eq("status", "active")
+      .order("sponsored_priority", { ascending: false })
+      .order("id", { ascending: false }),
+    sb.from("price_items").select("*"),
+  ]);
 
+  let { data, error } = locRes;
   if (error) {
     console.warn(
       "sponsored_priority chưa tồn tại, dùng query cơ bản:",
       error.message,
     );
-    ({ data, error } = await AppState.supabase
+    ({ data, error } = await sb
       .from("locations")
       .select("*, categories!locations_category_id_fkey(name)")
       .eq("status", "active")
@@ -565,9 +570,7 @@ async function fetchLocationsAndPricesFromNetwork() {
   }
   if (error) throw error;
 
-  const { data: priceData, error: priceErr } = await AppState.supabase
-    .from("price_items")
-    .select("*");
+  const { data: priceData, error: priceErr } = priceRes;
   if (priceErr) console.warn("Không tải được price_items:", priceErr.message);
 
   // Chỉ đóng gói các trường công khai, không lưu thông tin nhạy cảm

@@ -13,7 +13,7 @@
   const DB_VERSION = 1;
   const STORE_NAME = "public_snapshots";
   const LS_PREFIX = "nuisap_pub_snap_";
-  const DEFAULT_TIMEOUT_MS = 6500;
+  const DEFAULT_TIMEOUT_MS = 12000;
 
   // Whitelist cứng: chặn tuyệt đối việc cache nhầm dữ liệu Auth hoặc Admin
   const ALLOWED_CACHE_KEYS = new Set([
@@ -176,11 +176,16 @@
     banner
       .querySelector("#nuisap-offline-retry-btn")
       ?.addEventListener("click", () => {
-        if (!navigator.onLine) {
+        if (navigator.onLine === false) {
           window.Toast?.show(
             "Thiết bị vẫn đang mất kết nối mạng. Vui lòng bật Wi-Fi/4G!",
             "info",
           );
+          return;
+        }
+        hideOfflineBanner();
+        if (reconnectCallbacks.size === 0) {
+          window.location.reload();
           return;
         }
         reconnectCallbacks.forEach((fn) => {
@@ -194,6 +199,12 @@
   }
 
   function showOfflineBanner(lastUpdated) {
+    // Không bao giờ hiện banner ngoại tuyến khi trình duyệt đang có kết nối mạng
+    if (typeof navigator !== "undefined" && navigator.onLine !== false) {
+      hideOfflineBanner();
+      return;
+    }
+
     activeOfflineTimestamp = lastUpdated || activeOfflineTimestamp;
     const banner = ensureBannerDOM();
     if (!banner) return;
@@ -274,6 +285,13 @@
         } catch (_) {}
       });
     });
+
+    // Khi quay lại tab lúc đã có mạng, tự ẩn banner offline nếu còn sót
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible" && navigator.onLine !== false) {
+        hideOfflineBanner();
+      }
+    });
   }
 
   function registerServiceWorkerSafely() {
@@ -325,14 +343,19 @@
         fromCache: false,
       };
     } catch (networkErr) {
-      // Mạng chập chờn / timeout / máy chủ gián đoạn -> tự lùi về bản cache gần nhất
+      // Mạng chập chờn / timeout / máy chủ phản hồi chậm -> lùi về bản cache gần nhất
       const cached = await readSnapshot(key);
       if (cached) {
         console.warn(
-          `[OfflineCache] Chuyển sang bản lưu ngoại tuyến "${key}":`,
+          `[OfflineCache] Dùng tạm bản lưu "${key}" do lỗi mạng/timeout:`,
           networkErr.message || networkErr,
         );
-        showOfflineBanner(cached.lastUpdated);
+        // Chỉ hiện banner "ngoại tuyến" khi thiết bị thực sự mất mạng; nếu vẫn online thì không khóa UI
+        if (typeof navigator !== "undefined" && navigator.onLine === false) {
+          showOfflineBanner(cached.lastUpdated);
+        } else {
+          hideOfflineBanner();
+        }
         return {
           data: cached.data,
           lastUpdated: cached.lastUpdated,
