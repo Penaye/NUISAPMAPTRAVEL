@@ -72,52 +72,71 @@
         padding: 0 24px;
       }
 
-      /* ---------- 1. HERO GỌN GÀNG & BỘ ẢNH CẢNH QUAN ---------- */
+      /* ---------- 1. HERO CẢNH QUAN FULL-BLEED ---------- */
       .about-hero {
-        padding: 48px 0 44px;
-        background: #ffffff;
-        border-bottom: 1px solid #e5e7eb;
+        position: relative;
+        overflow: hidden;
+        background: #0b2e22;
+        padding: 72px 0 108px;
       }
 
-      .hero-header {
-        max-width: 680px;
-        margin: 0 auto 32px;
-        text-align: center;
+      .hero-backdrop {
+        position: absolute;
+        inset: 0;
+        z-index: 0;
       }
 
-      .about-pill {
-        display: inline-block;
-        padding: 5px 14px;
-        border-radius: 999px;
-        background: #ecfdf5;
-        color: #0f766e;
-        font-size: 12.5px;
-        font-weight: 600;
-        letter-spacing: 0.01em;
-        margin-bottom: 14px;
+      .hero-backdrop img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        object-position: center 45%;
+        display: block;
       }
 
-      .hero-header h1 {
-        margin: 0 0 12px;
-        font-size: clamp(28px, 4vw, 40px);
+      .hero-backdrop::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(
+          108deg,
+          rgba(11, 46, 34, 0.94) 0%,
+          rgba(11, 46, 34, 0.8) 52%,
+          rgba(11, 46, 34, 0.36) 100%
+        );
+      }
+
+      .hero-inner {
+        position: relative;
+        z-index: 2;
+        max-width: 860px;
+      }
+
+      .hero-inner h1 {
+        margin: 0 0 14px;
+        font-size: clamp(24px, 3.3vw, 38px);
         font-weight: 800;
-        line-height: 1.18;
+        line-height: 1.2;
         letter-spacing: -0.025em;
-        color: #0b2e22;
+        color: #ffffff;
       }
 
-      .hero-header p {
-        margin: 0 auto 24px;
-        max-width: 560px;
+      .hero-inner h1 span {
+        color: #ebd07c;
+      }
+
+      .hero-inner p {
+        margin: 0 0 28px;
+        max-width: 520px;
         font-size: 15.5px;
-        color: #4b5563;
+        line-height: 1.65;
+        color: rgba(255, 255, 255, 0.86);
       }
 
       .about-actions {
         display: flex;
         flex-wrap: wrap;
         align-items: center;
-        justify-content: center;
         gap: 12px;
       }
 
@@ -126,12 +145,36 @@
         align-items: center;
         justify-content: center;
         min-height: 44px;
-        padding: 10px 22px;
+        padding: 11px 24px;
         border-radius: 10px;
         font-size: 14.5px;
-        font-weight: 600;
+        font-weight: 700;
         text-decoration: none;
-        transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, transform 0.2s ease;
+        transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+      }
+
+      .about-btn.gold {
+        background: #ebd07c;
+        color: #0b2e22;
+        border: 1px solid #ebd07c;
+        box-shadow: 0 8px 20px rgba(0, 0, 0, 0.18);
+      }
+
+      .about-btn.gold:hover {
+        background: #f5df98;
+        border-color: #f5df98;
+      }
+
+      .about-btn.glass {
+        background: rgba(255, 255, 255, 0.12);
+        color: #ffffff;
+        border: 1px solid rgba(255, 255, 255, 0.32);
+        backdrop-filter: blur(8px);
+      }
+
+      .about-btn.glass:hover {
+        background: rgba(255, 255, 255, 0.22);
+        border-color: rgba(255, 255, 255, 0.55);
       }
 
       .about-btn.primary {
@@ -147,29 +190,27 @@
 
       .about-btn.secondary {
         background: #ffffff;
-        color: #1f2937;
-        border: 1px solid #d1d5db;
+        color: #0b2e22;
+        border: 1px solid #cbd5e1;
       }
 
       .about-btn.secondary:hover {
-        background: #f3f4f6;
-        border-color: #9ca3af;
+        background: #f1f5f4;
+        border-color: #94a3b8;
       }
 
-      /* Lưới ảnh thoáng, bo tròn mềm, chú thích phủ nhẹ */
-      .hero-gallery {
-        display: grid;
-        grid-template-columns: 1.2fr 1fr;
-        gap: 14px;
-        height: 420px;
+      /* Dải 3 ảnh nổi giao với Hero */
+      .hero-strip-wrap {
+        position: relative;
+        z-index: 3;
+        margin-top: -54px;
       }
 
-      .hero-gallery-right {
+      .hero-strip {
         display: grid;
-        grid-template-columns: 1fr 1fr;
-        grid-template-rows: 1.05fr 1fr;
-        gap: 14px;
-        min-height: 0;
+        grid-template-columns: 1.35fr 1fr 1fr;
+        gap: 16px;
+        height: 224px;
       }
 
       .hero-photo {
@@ -177,13 +218,11 @@
         margin: 0;
         height: 100%;
         min-height: 0;
-        border-radius: 14px;
+        border-radius: 16px;
         overflow: hidden;
-        background: #e5e7eb;
-      }
-
-      .hero-photo.wide {
-        grid-column: 1 / -1;
+        background: #0b2e22;
+        border: 3px solid #ffffff;
+        box-shadow: 0 14px 32px rgba(11, 46, 34, 0.14);
       }
 
       .hero-photo img {
@@ -195,7 +234,7 @@
       }
 
       .hero-photo:hover img {
-        transform: scale(1.03);
+        transform: scale(1.04);
       }
 
       .hero-photo figcaption {
@@ -203,31 +242,42 @@
         left: 0;
         right: 0;
         bottom: 0;
-        padding: 24px 14px 10px;
-        background: linear-gradient(180deg, rgba(11, 46, 34, 0) 0%, rgba(11, 46, 34, 0.72) 100%);
+        padding: 28px 16px 12px;
+        background: linear-gradient(180deg, rgba(11, 46, 34, 0) 0%, rgba(11, 46, 34, 0.78) 100%);
         color: #ffffff;
-        font-size: 12.5px;
+        font-size: 13px;
         font-weight: 600;
         line-height: 1.3;
       }
 
       /* ---------- 2. 4 ĐIỂM CHÍNH DỄ HIỂU ---------- */
       .about-features {
-        padding: 56px 0 48px;
+        padding: 64px 0 52px;
       }
 
       .section-intro {
         text-align: center;
-        max-width: 540px;
-        margin: 0 auto 32px;
+        max-width: 560px;
+        margin: 0 auto 36px;
+      }
+
+      .section-kicker {
+        display: inline-block;
+        font-size: 12px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        color: #0f766e;
+        margin-bottom: 8px;
       }
 
       .section-intro h2 {
         margin: 0 0 8px;
-        font-size: clamp(22px, 2.6vw, 28px);
-        font-weight: 700;
-        letter-spacing: -0.015em;
+        font-size: clamp(23px, 2.8vw, 30px);
+        font-weight: 800;
+        letter-spacing: -0.02em;
         color: #0b2e22;
+        text-wrap: balance;
       }
 
       .section-intro p {
@@ -239,64 +289,80 @@
       .feature-grid {
         display: grid;
         grid-template-columns: repeat(4, 1fr);
-        gap: 16px;
+        gap: 18px;
       }
 
       .feature-card {
+        position: relative;
         background: #ffffff;
-        border: 1px solid #e5e7eb;
-        border-radius: 14px;
-        padding: 22px 20px;
-        transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
+        border: 1px solid #e2e8f0;
+        border-radius: 16px;
+        padding: 24px 20px;
+        box-shadow: 0 4px 16px rgba(11, 46, 34, 0.04);
+        transition: border-color 0.22s ease, box-shadow 0.22s ease, transform 0.22s ease;
       }
 
       .feature-card:hover {
-        border-color: #cbd5e1;
-        box-shadow: 0 8px 24px rgba(11, 46, 34, 0.06);
-        transform: translateY(-2px);
+        border-color: rgba(15, 118, 110, 0.45);
+        box-shadow: 0 12px 28px rgba(11, 46, 34, 0.09);
+        transform: translateY(-3px);
+      }
+
+      .feature-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 16px;
       }
 
       .feature-icon {
-        width: 40px;
-        height: 40px;
-        border-radius: 10px;
-        background: #ecfdf5;
+        width: 44px;
+        height: 44px;
+        border-radius: 12px;
+        background: linear-gradient(135deg, #ecfdf5 0%, #d1fae5 100%);
         color: #0f766e;
         display: flex;
         align-items: center;
         justify-content: center;
-        margin-bottom: 14px;
       }
 
       .feature-icon svg {
-        width: 20px;
-        height: 20px;
+        width: 21px;
+        height: 21px;
+      }
+
+      .feature-num {
+        font-size: 12px;
+        font-weight: 700;
+        color: #94a3b8;
+        letter-spacing: 0.04em;
       }
 
       .feature-card h3 {
-        margin: 0 0 6px;
-        font-size: 15.5px;
+        margin: 0 0 8px;
+        font-size: 16px;
         font-weight: 700;
-        color: #111827;
+        color: #0b2e22;
       }
 
       .feature-card p {
         margin: 0;
         font-size: 13.5px;
-        line-height: 1.55;
+        line-height: 1.6;
         color: #4b5563;
       }
 
-      /* ---------- 3. CTA CUỐI TRANG GỌN NHẸ ---------- */
+      /* ---------- 3. CTA CUỐI TRANG NỔI BẬT ---------- */
       .about-cta-wrap {
-        padding-bottom: 56px;
+        padding-bottom: 64px;
       }
 
       .about-cta-panel {
-        padding: 28px 32px;
-        background: #ffffff;
-        border: 1px solid #e5e7eb;
-        border-radius: 16px;
+        padding: 32px 36px;
+        background: linear-gradient(135deg, #ffffff 0%, #eff8f5 100%);
+        border: 1px solid #cce7df;
+        border-radius: 18px;
+        box-shadow: 0 10px 28px rgba(11, 46, 34, 0.06);
         display: flex;
         flex-wrap: wrap;
         align-items: center;
@@ -305,15 +371,15 @@
       }
 
       .about-cta-panel h2 {
-        margin: 0 0 4px;
-        font-size: 20px;
-        font-weight: 700;
+        margin: 0 0 6px;
+        font-size: 21px;
+        font-weight: 800;
         color: #0b2e22;
       }
 
       .about-cta-panel p {
         margin: 0;
-        font-size: 14px;
+        font-size: 14.5px;
         color: #4b5563;
       }
 
@@ -325,20 +391,17 @@
         .feature-grid {
           grid-template-columns: repeat(2, 1fr);
         }
-        .hero-gallery {
-          grid-template-columns: 1fr;
+        .hero-strip {
+          grid-template-columns: 1fr 1fr;
           height: auto;
         }
-        .hero-gallery-right {
-          grid-template-rows: auto auto;
+        .hero-strip .hero-photo:first-child {
+          grid-column: 1 / -1;
         }
-        .hero-photo.main img {
-          aspect-ratio: 16 / 10;
+        .hero-strip .hero-photo:first-child img {
+          aspect-ratio: 16 / 8;
         }
-        .hero-photo.wide img {
-          aspect-ratio: 16 / 9;
-        }
-        .hero-gallery-right .hero-photo:not(.wide) img {
+        .hero-strip .hero-photo:not(:first-child) img {
           aspect-ratio: 4 / 3;
         }
       }
@@ -348,27 +411,30 @@
           padding: 0 16px;
         }
         .about-hero {
-          padding: 32px 0 32px;
+          padding: 48px 0 76px;
         }
-        .hero-header {
-          margin-bottom: 24px;
+        .hero-strip-wrap {
+          margin-top: -36px;
         }
-        .hero-gallery,
-        .hero-gallery-right {
-          gap: 10px;
-        }
-        .about-features {
-          padding: 40px 0 32px;
-        }
-        .feature-grid {
+        .hero-strip {
           grid-template-columns: 1fr;
           gap: 12px;
         }
+        .hero-strip .hero-photo img {
+          aspect-ratio: 16 / 10 !important;
+        }
+        .about-features {
+          padding: 44px 0 36px;
+        }
+        .feature-grid {
+          grid-template-columns: 1fr;
+          gap: 14px;
+        }
         .about-cta-wrap {
-          padding-bottom: 40px;
+          padding-bottom: 44px;
         }
         .about-cta-panel {
-          padding: 22px 20px;
+          padding: 24px 20px;
         }
         .about-cta-panel .about-actions,
         .about-actions {
@@ -458,68 +524,69 @@
     </header>
 
     <main class="about-main">
-      <!-- 1. HERO GỌN GÀNG & BỘ ẢNH CẢNH QUAN -->
+      <!-- 1. HERO CẢNH QUAN FULL-BLEED -->
       <section class="about-hero">
+        <div class="hero-backdrop" aria-hidden="true">
+          <img
+            src="nui-sap-1.jpg"
+            onerror="resolveSapImg(this, 1)"
+            alt=""
+          />
+        </div>
         <div class="about-wrap">
-          <div class="hero-header">
-            <span class="about-pill">Bản đồ Du lịch Số &amp; Tra cứu Giá</span>
-            <h1>Khám phá điểm đến dễ dàng và rõ giá</h1>
+          <div class="hero-inner">
+            <h1>
+              Khám phá điểm đến <span>dễ dàng &amp; rõ giá</span>
+            </h1>
             <p>
-              Bản đồ điểm tham quan, quán ăn, đặc sản và bảng giá thực tế, giúp
-              bạn chủ động cho mọi chuyến đi tự túc.
+              Tổng hợp điểm tham quan, quán ăn, đặc sản và bảng giá thực tế trên
+              một bản đồ gọn nhẹ, giúp bạn chủ động cho mọi chuyến đi tự túc.
             </p>
             <div class="about-actions">
-              <a href="index.html" class="about-btn primary">Mở bản đồ</a>
-              <a href="specialties.html" class="about-btn secondary">Xem đặc sản</a>
-            </div>
-          </div>
-
-          <div class="hero-gallery">
-            <figure class="hero-photo main">
-              <img
-                src="nui-sap-1.jpg"
-                onerror="resolveSapImg(this, 1)"
-                alt="Cảnh quan mặt hồ khu du lịch"
-              />
-              <figcaption>Cảnh quan mặt hồ</figcaption>
-            </figure>
-
-            <div class="hero-gallery-right">
-              <figure class="hero-photo wide">
-                <img
-                  src="nui-sap-3.jpg"
-                  onerror="resolveSapImg(this, 3)"
-                  alt="Tuyến đường tham quan khu du lịch"
-                  style="object-position: center 45%"
-                />
-                <figcaption>Tuyến đường tham quan</figcaption>
-              </figure>
-              <figure class="hero-photo">
-                <img
-                  src="nui-sap-2.jpg"
-                  onerror="resolveSapImg(this, 2)"
-                  alt="Không gian ven hồ xanh mát"
-                />
-                <figcaption>Không gian ven hồ</figcaption>
-              </figure>
-              <figure class="hero-photo">
-                <img
-                  src="nui-sap-4.jpg"
-                  onerror="resolveSapImg(this, 4)"
-                  alt="Du khách trải nghiệm không gian thiên nhiên"
-                  style="object-position: center 60%"
-                />
-                <figcaption>Khám phá thiên nhiên</figcaption>
-              </figure>
+              <a href="index.html" class="about-btn gold">Mở bản đồ ngay</a>
+              <a href="specialties.html" class="about-btn glass">Xem đặc sản</a>
             </div>
           </div>
         </div>
       </section>
 
+      <!-- DẢI 3 ẢNH NỔI GIAO VỚI HERO -->
+      <div class="about-wrap hero-strip-wrap">
+        <div class="hero-strip">
+          <figure class="hero-photo">
+            <img
+              src="nui-sap-3.jpg"
+              onerror="resolveSapImg(this, 3)"
+              alt="Tuyến đường tham quan khu du lịch"
+              style="object-position: center 45%"
+            />
+            <figcaption>Tuyến đường tham quan</figcaption>
+          </figure>
+          <figure class="hero-photo">
+            <img
+              src="nui-sap-2.jpg"
+              onerror="resolveSapImg(this, 2)"
+              alt="Không gian ven hồ xanh mát"
+            />
+            <figcaption>Không gian ven hồ</figcaption>
+          </figure>
+          <figure class="hero-photo">
+            <img
+              src="nui-sap-4.jpg"
+              onerror="resolveSapImg(this, 4)"
+              alt="Du khách trải nghiệm không gian thiên nhiên"
+              style="object-position: center 60%"
+            />
+            <figcaption>Khám phá thiên nhiên</figcaption>
+          </figure>
+        </div>
+      </div>
+
       <!-- 2. 4 ĐIỂM CHÍNH DỄ HIỂU -->
       <section id="mission" class="about-features">
         <div class="about-wrap">
           <div class="section-intro">
+            <span class="section-kicker">Tính năng nổi bật</span>
             <h2>Mọi thứ bạn cần trên một bản đồ</h2>
             <p>
               Thiết kế gọn nhẹ để du khách tra cứu nhanh trước và trong chuyến đi.
@@ -528,44 +595,56 @@
 
           <div class="feature-grid">
             <article class="feature-card">
-              <div class="feature-icon" aria-hidden="true">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" />
-                </svg>
+              <div class="feature-top">
+                <div class="feature-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" />
+                  </svg>
+                </div>
+                <span class="feature-num">01</span>
               </div>
               <h3>Giá dịch vụ rõ ràng</h3>
               <p>Xem trước giá vé, gửi xe và ăn uống được cập nhật từ thực tế.</p>
             </article>
 
             <article class="feature-card">
-              <div class="feature-icon" aria-hidden="true">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <polygon points="3 11 22 2 13 21 11 13 3 11" />
-                </svg>
+              <div class="feature-top">
+                <div class="feature-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <polygon points="3 11 22 2 13 21 11 13 3 11" />
+                  </svg>
+                </div>
+                <span class="feature-num">02</span>
               </div>
               <h3>Chỉ đường &amp; dự toán</h3>
               <p>Tìm đường nhanh và ước tính sẵn tổng chi phí theo số người đi.</p>
             </article>
 
             <article class="feature-card">
-              <div class="feature-icon" aria-hidden="true">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M2 8.82a15 15 0 0 1 20 0" />
-                  <path d="M5 12.86a10 10 0 0 1 14 0" />
-                  <path d="M8.5 16.43a5 5 0 0 1 7 0" />
-                  <line x1="12" y1="20" x2="12.01" y2="20" />
-                </svg>
+              <div class="feature-top">
+                <div class="feature-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M2 8.82a15 15 0 0 1 20 0" />
+                    <path d="M5 12.86a10 10 0 0 1 14 0" />
+                    <path d="M8.5 16.43a5 5 0 0 1 7 0" />
+                    <line x1="12" y1="20" x2="12.01" y2="20" />
+                  </svg>
+                </div>
+                <span class="feature-num">03</span>
               </div>
               <h3>Xem khi mất sóng</h3>
               <p>Vẫn xem được bản đồ và thông tin cơ bản ở khu vực chân núi sóng yếu.</p>
             </article>
 
             <article class="feature-card">
-              <div class="feature-icon" aria-hidden="true">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
-                  <polyline points="9 22 9 12 15 12 15 22" />
-                </svg>
+              <div class="feature-top">
+                <div class="feature-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+                    <polyline points="9 22 9 12 15 12 15 22" />
+                  </svg>
+                </div>
+                <span class="feature-num">04</span>
               </div>
               <h3>Đặc sản &amp; tiểu thương</h3>
               <p>Gợi ý đặc sản địa phương và hỗ trợ hộ kinh doanh tự đăng ký điểm bán.</p>
